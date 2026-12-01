@@ -18,7 +18,7 @@ const seedAdmin = async () => {
     throw new Error("Admin password must be 12–72 characters long");
   }
 
-  await mongoose.connect(MONGO_URL);
+  await connectDB();
 
   const email = ADMIN_EMAIL.trim().toLowerCase();
 

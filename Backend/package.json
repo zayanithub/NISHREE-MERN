@@ -9,6 +9,7 @@
   "scripts": {
     "test": "node --test",
     "check": "node testing/check-syntax.mjs",
+    "stock:set-10": "node scripts/setProductStockToTen.js",
     "migrate:legacy-product-images": "node scripts/migrateLegacyProductImages.js",
     "seed:products": "node seed/seedProducts.js",
     "seed:blogs": "node seed/seedBlogPosts.js",

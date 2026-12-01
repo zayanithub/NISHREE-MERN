@@ -17,7 +17,7 @@ export const seedSareeCatalogue = async ({ dryRun = false, refreshImages = false
       products: catalogueProducts.length,
       modelProducts: sareeModelProducts.length,
       modelImages: sareeModelProducts.reduce((total, product) => total + product.galleryImages.length, 0),
-      initialStock: 0,
+      initialStock: 10,
       refreshImages,
       refreshProducts,
     };
@@ -136,7 +136,7 @@ export const seedSareeCatalogue = async ({ dryRun = false, refreshImages = false
 
     await Inventory.updateOne(
       { product: product._id, inventoryType: 'product' },
-      { $setOnInsert: { quantity: 0, reservedQuantity: 0, lowStockThreshold: 5 } },
+      { $setOnInsert: { quantity: 10, reservedQuantity: 0, lowStockThreshold: 5, lastRestockedAt: new Date() } },
       { upsert: true, runValidators: true, setDefaultsOnInsert: true },
     );
   }
@@ -146,7 +146,7 @@ export const seedSareeCatalogue = async ({ dryRun = false, refreshImages = false
     categories: sareeCategories.length,
     productsInserted: insertedProducts,
     productsAlreadyPresent: existingProducts,
-    initialStock: 0,
+    initialStock: 10,
     imagesRefreshed: refreshImages ? catalogueProducts.length : 0,
     productsRefreshed: refreshProducts ? catalogueProducts.length : 0,
     modelProducts: sareeModelProducts.length,

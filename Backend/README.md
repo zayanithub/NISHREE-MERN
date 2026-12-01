@@ -99,3 +99,14 @@ The local integration check uses `http://localhost:5000/api/v1/payments/razorpay
 ## Resend diagnostics
 
 `npm run resend:diagnose` reports only whether the backend key and sender are configured; it does not make a provider request or send mail. Sending a test requires explicit staging-only opt-in and a dedicated `RESEND_DIAGNOSTIC_TO` inbox as described above.
+
+## Set product stock to 10
+
+Newly seeded product inventory starts at 10. To set the effective stock pool for all existing products to 10, inspect the dry run and then explicitly apply it:
+
+```powershell
+npm.cmd run stock:set-10
+npm.cmd run stock:set-10 -- --apply
+```
+
+The command is idempotent and does not create products. It sets each active variant's inventory to 10, or product-level inventory to 10 when there are no active variants; missing applicable inventory records are created. It aborts without updating stock if a target pool has more than 10 units reserved, since setting its total quantity to 10 would violate the reservation invariant. Applying it replaces existing quantities, so review the dry-run counts and back up the database first.
