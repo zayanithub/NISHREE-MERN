@@ -6,6 +6,7 @@ import NotificationPreference from "../models/NotificationPreference.js";
 import {
   createInAppNotification,
   clearNotifications,
+  deleteNotification,
   getUnreadNotificationCount,
   listNotifications,
   markAllNotificationsRead,
@@ -230,6 +231,21 @@ test("clears notifications only for the authenticated customer", async (t) => {
   assert.deepEqual(
     await clearNotifications("user", CUSTOMER_ID),
     { deletedCount: 4 }
+  );
+});
+
+test("deletes only the authenticated customer's notification", async (t) => {
+  t.mock.method(Notification, "findOneAndDelete", async (filter) => {
+    assert.deepEqual(filter, {
+      _id: NOTIFICATION_ID,
+      user: CUSTOMER_ID,
+    });
+    return { _id: NOTIFICATION_ID };
+  });
+
+  assert.deepEqual(
+    await deleteNotification("user", CUSTOMER_ID, NOTIFICATION_ID),
+    { id: NOTIFICATION_ID }
   );
 });
 

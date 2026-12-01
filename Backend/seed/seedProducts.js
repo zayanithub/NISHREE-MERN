@@ -5,40 +5,79 @@ import Category from '../models/Category.js';
 import Inventory from '../models/Inventory.js';
 import Product from '../models/Product.js';
 import ProductImage from '../models/ProductImage.js';
-import { sareeCatalogueProducts, sareeCategories, sareeModelProducts, validateSareeCatalogue } from './sareeCatalogue.js';
+import ProductVariant from '../models/ProductVariant.js';
+import { sareeCatalogueProducts, sareeCategories, validateSareeCatalogue } from './sareeCatalogue.js';
 
-export const seedSareeCatalogue = async ({ dryRun = false, refreshImages = false, refreshProducts = false } = {}) => {
+const legacyCategorySlugs = [
+  'kanchipuram-silk-sarees',
+  'banarasi-sarees',
+  'silk-sarees',
+  'cotton-sarees',
+  'soft-silk-sarees',
+  'organza-sarees',
+  'chiffon-sarees',
+  'georgette-sarees',
+  'designer-festive-sarees',
+];
+
+export const seedSareeCatalogue = async ({ dryRun = false } = {}) => {
   validateSareeCatalogue();
-  const catalogueProducts = [...sareeCatalogueProducts, ...sareeModelProducts];
   if (dryRun) {
     return {
       dryRun: true,
       categories: sareeCategories.length,
-      products: catalogueProducts.length,
-      modelProducts: sareeModelProducts.length,
-      modelImages: sareeModelProducts.reduce((total, product) => total + product.galleryImages.length, 0),
+      products: sareeCatalogueProducts.length,
+      manualReviewProducts: sareeCatalogueProducts.filter((product) => product.status === 'draft').length,
+      productImages: sareeCatalogueProducts.reduce((total, product) => total + product.galleryImages.length, 0),
       initialStock: 10,
-      refreshImages,
-      refreshProducts,
     };
   }
   if (!process.env.MONGO_URL) throw new Error('MONGO_URL is missing from the backend environment.');
 
   await connectDB();
-  const categoryIds = new Map();
+  const sourceSkus = sareeCatalogueProducts.map((product) => product.sku);
+  const sourceSlugs = sareeCatalogueProducts.map((product) => product.slug);
+  const existingProducts = await Product.find({
+    $or: [{ sku: { $in: sourceSkus } }, { slug: { $in: sourceSlugs } }],
+  }).select('_id sku slug status variants').lean();
+  const existingBySku = new Map(existingProducts.map((product) => [product.sku, product]));
+  const existingBySlug = new Map(existingProducts.map((product) => [product.slug, product]));
+  for (const source of sareeCatalogueProducts) {
+    const skuMatch = existingBySku.get(source.sku);
+    const slugMatch = existingBySlug.get(source.slug);
+    if (skuMatch && skuMatch.slug !== source.slug) {
+      throw new Error(`Refusing to overwrite ${source.sku}: its existing slug does not match the catalogue migration.`);
+    }
+    if (slugMatch && slugMatch.sku !== source.sku) {
+      throw new Error(`Refusing to overwrite ${source.slug}: its existing SKU does not match the catalogue migration.`);
+    }
+  }
+  const familySkus = [...new Set(sareeCatalogueProducts.map((product) => product.familySku))];
+  const existingFamilies = await Product.find({ sku: { $in: familySkus } }).select('sku status variants').lean();
+  const existingFamiliesBySku = new Map(existingFamilies.map((product) => [product.sku, product]));
+  const productsWithVariants = existingProducts.filter((product) => product.variants?.length);
+  if (productsWithVariants.length) {
+    throw new Error(`Refusing to split products that still have variant relationships: ${productsWithVariants.map((product) => product.sku).join(', ')}. Migrate their inventory and order/cart references first.`);
+  }
+  const variantDocuments = await ProductVariant.exists({ product: { $in: existingProducts.map((product) => product._id) } });
+  if (variantDocuments) {
+    throw new Error('Refusing to split catalogue families while ProductVariant records still reference them. Migrate their stock and purchase references first.');
+  }
 
+  const categoryIds = new Map();
   for (const category of sareeCategories) {
     const savedCategory = await Category.findOneAndUpdate(
       { slug: category.slug },
       {
-        $set: { isActive: true },
-        $setOnInsert: {
+        $set: {
           name: category.name,
-          slug: category.slug,
           description: category.description,
+          image: { url: category.imageUrl, publicId: '' },
           sortOrder: category.sortOrder,
+          isActive: true,
           isFeatured: false,
         },
+        $setOnInsert: { slug: category.slug },
       },
       { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true },
     ).select('_id slug').lean();
@@ -46,111 +85,112 @@ export const seedSareeCatalogue = async ({ dryRun = false, refreshImages = false
   }
 
   let insertedProducts = 0;
-  let existingProducts = 0;
-  for (const sample of catalogueProducts) {
-    const image = {
-      url: sample.primaryImageUrl || sample.imageUrl,
-      publicId: '',
-    };
+  let updatedProducts = 0;
+  for (const source of sareeCatalogueProducts) {
+    const categoryId = categoryIds.get(source.categorySlug);
+    if (!categoryId) throw new Error(`Missing category ${source.categorySlug} for ${source.sku}.`);
+    const existingProduct = existingBySku.get(source.sku);
+    const existingFamily = existingFamiliesBySku.get(source.familySku);
+    const preserveArchive = existingProduct?.status === 'archived' || existingFamily?.status === 'archived';
+
     const productData = {
-      name: sample.name,
-      slug: sample.slug,
-      sku: sample.sku,
-      description: sample.description,
-      shortDescription: sample.shortDescription,
-      category: categoryIds.get(sample.categorySlug),
-      brand: sample.brand,
-      material: sample.material,
-      color: sample.color,
-      sareeLength: sample.sareeLength,
-      blouseIncluded: sample.blouseIncluded,
-      blouseType: sample.blouseType,
-      basePrice: sample.basePrice,
-      salePrice: sample.salePrice,
-      currency: 'INR',
-      primaryImage: image,
-      imageAltText: sample.imageAltText,
-      imageCredit: sample.imageCredit,
-      imageLicense: sample.imageLicense,
-      imageSourceUrl: sample.imageSourceUrl,
-      tags: sample.tags,
-      fabricCare: sample.fabricCare,
-      occasion: sample.occasion,
-      isFeatured: sample.isFeatured,
-      status: sample.status,
-      seoTitle: sample.name.slice(0, 70),
-      seoDescription: sample.shortDescription.slice(0, 200),
+      name: source.name,
+      slug: source.slug,
+      sku: source.sku,
+      description: source.description,
+      shortDescription: source.shortDescription,
+      category: categoryId,
+      brand: source.brand,
+      material: source.material === 'Not specified' ? '' : source.material,
+      color: source.color,
+      colorDetails: source.colorDetails,
+      manualReviewReason: source.manualReviewReason,
+      sareeLength: source.sareeLength,
+      blouseIncluded: source.blouseIncluded,
+      blouseType: source.blouseType,
+      basePrice: source.basePrice,
+      salePrice: source.salePrice,
+      currency: source.currency,
+      primaryImage: { url: source.primaryImageUrl, publicId: '' },
+      variants: [],
+      imageAltText: source.imageAltText,
+      imageCredit: source.imageCredit,
+      imageLicense: source.imageLicense,
+      imageSourceUrl: source.imageSourceUrl,
+      tags: source.tags,
+      fabricCare: source.fabricCare,
+      occasion: source.occasion,
+      isFeatured: source.isFeatured,
+      status: source.status === 'draft' ? 'draft' : preserveArchive ? 'archived' : source.status,
+      seoTitle: source.name.slice(0, 70),
+      seoDescription: source.shortDescription.slice(0, 200),
     };
 
-    let product = await Product.findOne({ sku: sample.sku }).select('_id').lean();
-    if (product) {
-      existingProducts += 1;
-    } else {
-      try {
-        const created = await Product.create(productData);
-        product = { _id: created._id };
-        insertedProducts += 1;
-      } catch (error) {
-        if (error.code !== 11000) throw error;
-        product = await Product.findOne({ sku: sample.sku }).select('_id').lean();
-        if (!product) throw error;
-        existingProducts += 1;
-      }
-    }
-    if (!product) throw new Error(`Could not load seeded product ${sample.sku} after upsert.`);
+    const product = await Product.findOneAndUpdate(
+      { sku: source.sku },
+      { $set: productData },
+      { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true },
+    ).select('_id').lean();
+    if (!product) throw new Error(`Could not load catalog product ${source.sku} after upsert.`);
+    if (existingProduct) updatedProducts += 1;
+    else insertedProducts += 1;
 
-    if (refreshProducts) {
-      const productDocument = await Product.findById(product._id);
-      if (!productDocument) throw new Error(`Could not load seeded product ${sample.sku} for refresh.`);
-      Object.assign(productDocument, productData);
-      await productDocument.save();
-    }
-
-    if (refreshImages && !refreshProducts) {
-      const imageProduct = await Product.findById(product._id);
-      if (!imageProduct) throw new Error(`Could not load seeded product ${sample.sku} for image refresh.`);
-      imageProduct.primaryImage = image;
-      imageProduct.imageAltText = sample.imageAltText;
-      imageProduct.imageCredit = sample.imageCredit;
-      imageProduct.imageLicense = sample.imageLicense;
-      imageProduct.imageSourceUrl = sample.imageSourceUrl;
-      await imageProduct.save();
-    }
-
-    if (sample.galleryImages) {
-      for (const galleryImage of sample.galleryImages) {
-        await ProductImage.updateOne(
-          { product: product._id, url: galleryImage.url },
-          {
-            $set: {
-              publicId: `legacy:${product._id}:model-${galleryImage.sortOrder + 1}`,
-              altText: galleryImage.altText,
-              sortOrder: galleryImage.sortOrder,
-              isPrimary: galleryImage.isPrimary,
-            },
+    const imageUrls = source.galleryImages.map((image) => image.url);
+    await ProductImage.deleteMany({
+      product: product._id,
+      publicId: { $regex: '^legacy:nishree-catalogue:' },
+      url: { $nin: imageUrls },
+    });
+    for (const image of source.galleryImages) {
+      await ProductImage.updateOne(
+        { product: product._id, url: image.url },
+        {
+          $set: {
+            publicId: `legacy:nishree-catalogue:${source.sku}:${image.sortOrder + 1}`,
+            altText: image.altText,
+            sortOrder: image.sortOrder,
+            isPrimary: image.isPrimary,
           },
-          { upsert: true, runValidators: true, setDefaultsOnInsert: true },
-        );
-      }
+          $setOnInsert: { product: product._id, url: image.url },
+        },
+        { upsert: true, runValidators: true, setDefaultsOnInsert: true },
+      );
     }
 
     await Inventory.updateOne(
       { product: product._id, inventoryType: 'product' },
-      { $setOnInsert: { quantity: 10, reservedQuantity: 0, lowStockThreshold: 5, lastRestockedAt: new Date() } },
+      {
+        $setOnInsert: {
+          quantity: 10,
+          reservedQuantity: 0,
+          lowStockThreshold: 10,
+          lastRestockedAt: new Date(),
+        },
+      },
       { upsert: true, runValidators: true, setDefaultsOnInsert: true },
     );
   }
+
+  const currentCategorySlugs = sareeCategories.map((category) => category.slug);
+  const staleCategorySlugs = legacyCategorySlugs.filter((slug) => !currentCategorySlugs.includes(slug));
+  const hiddenCategories = staleCategorySlugs.length
+    ? await Category.updateMany({ slug: { $in: staleCategorySlugs }, isActive: true }, { $set: { isActive: false } })
+    : { modifiedCount: 0 };
+  const archivedProducts = await Product.updateMany(
+    { sku: /^NIA-(?:SAMPLE|PREVIEW|MODEL)-/, status: { $ne: 'archived' } },
+    { $set: { status: 'archived' } },
+  );
 
   return {
     dryRun: false,
     categories: sareeCategories.length,
     productsInserted: insertedProducts,
-    productsAlreadyPresent: existingProducts,
+    productsUpdated: updatedProducts,
+    manualReviewProducts: sareeCatalogueProducts.filter((product) => product.status === 'draft').length,
+    legacyProductsArchived: archivedProducts.modifiedCount ?? archivedProducts.nModified ?? 0,
+    legacyCategoriesHidden: hiddenCategories.modifiedCount ?? hiddenCategories.nModified ?? 0,
+    productImages: sareeCatalogueProducts.reduce((total, product) => total + product.galleryImages.length, 0),
     initialStock: 10,
-    imagesRefreshed: refreshImages ? catalogueProducts.length : 0,
-    productsRefreshed: refreshProducts ? catalogueProducts.length : 0,
-    modelProducts: sareeModelProducts.length,
-    modelImages: sareeModelProducts.reduce((total, product) => total + product.galleryImages.length, 0),
   };
 };
 
@@ -158,13 +198,8 @@ const isDirectRun = process.argv[1] && import.meta.url === new URL(`file:///${pr
 if (isDirectRun) {
   const dryRun = process.argv.includes('--dry-run');
   try {
-    const result = await seedSareeCatalogue({
-      dryRun,
-      refreshImages: process.argv.includes('--refresh-images'),
-      refreshProducts: process.argv.includes('--refresh-sample-catalogue'),
-    });
+    const result = await seedSareeCatalogue({ dryRun });
     console.log(JSON.stringify(result, null, 2));
-    if (!dryRun) console.log('Sample listings use illustrative images and unverified details. Every new inventory record starts at zero.');
   } catch (error) {
     console.error('Saree catalogue seed failed:', error.message);
     process.exitCode = 1;

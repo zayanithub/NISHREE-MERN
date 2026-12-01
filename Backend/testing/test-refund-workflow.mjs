@@ -278,6 +278,7 @@ test("allows a failed refund to be replaced without unlinking its audit record",
       _id: ORDER_ID,
       user: "507f1f77bcf86cd799439016",
       paymentMethod: "razorpay",
+      paymentStatus: "paid",
       totalAmount: 100,
       items: [
         {
@@ -293,6 +294,9 @@ test("allows a failed refund to be replaced without unlinking its audit record",
     queryWith([
       {
         _id: "507f1f77bcf86cd799439018",
+        paymentProvider: "razorpay",
+        status: "captured",
+        razorpayPaymentId: "pay_legacy_1",
         amount: 100,
         refundAmount: 0,
         refundReservedAmount: 0,

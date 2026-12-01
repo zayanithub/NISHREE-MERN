@@ -3,7 +3,7 @@ import { renderBrandedEmail, sendTransactionalEmail } from "../service/emailServ
 
 export const submitContactMessageController = async (req, res, next) => {
   try {
-    const { fullName, email, subject, message } = req.validatedBody;
+    const { fullName, email, phone, subject, message } = req.validatedBody;
     const settings = await getPublicStoreDetails();
     if (!settings.supportEmail) {
       const error = new Error("Contact email is not configured for this store.");
@@ -16,6 +16,7 @@ export const submitContactMessageController = async (req, res, next) => {
       "",
       `Name: ${fullName}`,
       `Email: ${email}`,
+      ...(phone ? [`Phone: ${phone}`] : []),
       `Subject: ${subject}`,
       "",
       message,
@@ -29,7 +30,7 @@ export const submitContactMessageController = async (req, res, next) => {
       html: renderBrandedEmail({
         title: "New customer message",
         preheader: "A new message was submitted through the Nishree Attire website.",
-        body: `From: ${fullName}\nReply to: ${email}\nSubject: ${subject}\n\n${message}`,
+        body: `From: ${fullName}\nReply to: ${email}${phone ? `\nPhone: ${phone}` : ''}\nSubject: ${subject}\n\n${message}`,
       }),
     });
 

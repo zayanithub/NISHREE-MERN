@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Minus, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { normalizeApiError } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { useCart } from '../cart/useCart';
-import { EmptyState, ErrorState, LoadingState } from '../components/States';
+import { ErrorState, LoadingState } from '../components/States';
 import { formatPrice, productImage } from '../utils/format';
+import './CartPage.css';
 
 export default function CartPage() {
   const { user } = useAuth();
@@ -22,24 +23,148 @@ export default function CartPage() {
     finally { setBusyItem(''); }
   };
 
-  if (loading) return <div className="page-loading"><LoadingState label="Opening your bag…" /></div>;
-  if (error) return <div className="page-wrap cart-page"><ErrorState message={error} onRetry={refresh} /></div>;
-  if (!cart?.items?.length) return <div className="page-wrap cart-page"><div className="breadcrumbs"><Link to="/">Home</Link><span>/</span><span>Your bag</span></div><EmptyState title="Your bag is waiting." ><span>Explore the collection and find a piece that feels like yours.</span><Link to="/shop" className="button button-primary">Explore sarees <ArrowRight size={16} /></Link></EmptyState></div>;
+  const hasItems = Boolean(cart?.items?.length);
 
-  return <div className="page-wrap cart-page"><div className="breadcrumbs"><Link to="/">Home</Link><span>/</span><span>Your bag</span></div>
-    <div className="page-title-row"><div><span className="eyebrow">A thoughtful selection</span><h1>Your bag <span>({cart.totalQuantity})</span></h1></div><Link to="/shop" className="text-link">Continue exploring <ArrowRight size={15} /></Link></div>
-    <div className="cart-layout"><section className="cart-items" aria-label="Items in your bag">{cart.items.map((item) => {
-      const image = item.variant?.image?.url || productImage(item.product);
-      return <article className={`cart-row${item.isAvailable ? '' : ' is-unavailable'}`} key={item._id}>
-        <Link to={item.product?.slug ? `/products/${item.product.slug}` : '/shop'} className="cart-row-image">{image && <img src={image} alt={item.product?.name || 'Saree'} loading="lazy" decoding="async" width="180" height="220" />}</Link>
-        <div className="cart-row-details"><span className="eyebrow">{item.product?.category?.name || 'Nishree Attire'}</span><Link to={item.product?.slug ? `/products/${item.product.slug}` : '/shop'} className="cart-row-title">{item.product?.name || 'Unavailable piece'}</Link>{item.variant && <small>{item.variant.name}{item.variant.color ? ` · ${item.variant.color}` : ''}</small>}
-          {!item.isAvailable && <p className="availability-error">This quantity is no longer available. Update it or remove the piece to continue.</p>}
-          <div className="cart-row-actions"><div className="quantity-control"><button type="button" disabled={item.quantity <= 1 || busyItem === item._id} onClick={() => adjust(item, item.quantity - 1)} aria-label={`Decrease quantity of ${item.product?.name}`}><Minus size={14} /></button><span>{item.quantity}</span><button type="button" disabled={item.quantity >= 20 || item.quantity >= item.availableQuantity || busyItem === item._id} onClick={() => adjust(item, item.quantity + 1)} aria-label={`Increase quantity of ${item.product?.name}`}><Plus size={14} /></button></div><button type="button" className="remove-text" disabled={busyItem === item._id} onClick={() => adjust(item, 0)}><Trash2 size={14} /> Remove</button></div>
+  return (
+    <section className="shopping-bag-page" aria-labelledby="shopping-bag-title">
+      <header className="bag-page-intro">
+        <span className="bag-intro-eyebrow">Your selection</span>
+        <h1 id="shopping-bag-title">Your Shopping Bag</h1>
+        <p>Every beautiful choice begins with something special.</p>
+        <span className="bag-intro-divider" aria-hidden="true"><i /></span>
+      </header>
+
+      {loading ? (
+        <div className="bag-state-area bag-loading-state">
+          <LoadingState label="Opening your bag…" />
         </div>
-        <strong className="cart-row-price">{formatPrice(item.lineTotal, item.product?.currency)}</strong>
-      </article>;
-    })}</section>
-      <aside className="cart-summary"><span className="eyebrow">Your order</span><h2>Order summary</h2><div className="summary-line"><span>Subtotal · {cart.itemCount} {cart.itemCount === 1 ? 'piece' : 'pieces'}</span><strong>{formatPrice(cart.subtotal)}</strong></div><p>Final pricing and any applicable offer are confirmed by the store at checkout.</p>{!user && <p className="guest-bag-note">Guest and account bags are stored separately. Sign-in loads your saved account bag; guest items are not merged.</p>}{!cart.canCheckout && <p className="summary-alert">Please resolve the availability note beside each item before continuing.</p>}<Link className={`button button-primary${cart.canCheckout ? '' : ' is-disabled'}`} to="/checkout" aria-disabled={!cart.canCheckout} onClick={(event) => { if (!cart.canCheckout) event.preventDefault(); }}>Continue to checkout <ArrowRight size={16} /></Link><Link className="text-link summary-back" to="/shop">Continue shopping <ArrowRight size={14} /></Link><button className="cart-refresh" type="button" onClick={refresh}>Refresh availability</button><p className="secure-note">Your bag is saved securely for this browser session.</p></aside>
-    </div>
-  </div>;
+      ) : error ? (
+        <div className="bag-state-area bag-error-state">
+          <ErrorState message={error} onRetry={refresh} />
+        </div>
+      ) : !hasItems ? (
+        <div className="bag-empty-state">
+          <div className="bag-empty-content">
+            <span className="bag-empty-mark" aria-hidden="true"><ShoppingBag size={25} strokeWidth={1.4} /></span>
+            <span className="bag-empty-eyebrow">Something beautiful, perhaps?</span>
+            <h2>Your bag is waiting.</h2>
+            <p>Explore the collection and find a piece that feels like yours.</p>
+            <Link to="/shop" className="bag-primary-action">
+              Explore sarees <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="bag-filled-layout">
+          <section className="bag-item-list" aria-label="Items in your shopping bag">
+            {cart.items.map((item) => {
+              const image = item.variant?.image?.url || productImage(item.product);
+              const productPath = item.product?.slug ? `/products/${item.product.slug}` : '/shop';
+              const isBusy = busyItem === item._id;
+
+              return (
+                <article
+                  className={`bag-item${item.isAvailable ? '' : ' is-unavailable'}`}
+                  key={item._id}
+                  aria-busy={isBusy}
+                >
+                  <Link to={productPath} className="bag-item-image" aria-label={item.product?.name || 'View saree'}>
+                    {image
+                      ? <img src={image} alt={item.product?.name || 'Saree'} loading="lazy" decoding="async" width="180" height="220" />
+                      : <ShoppingBag size={27} strokeWidth={1.3} aria-hidden="true" />}
+                  </Link>
+
+                  <div className="bag-item-copy">
+                    <span className="bag-item-category">{item.product?.category?.name || 'Nishree Attire'}</span>
+                    <Link to={productPath} className="bag-item-name">{item.product?.name || 'Unavailable piece'}</Link>
+                    {item.variant?.name && <span className="bag-item-variant">Variant · {item.variant.name}</span>}
+                    {item.variant?.color && <span className="bag-item-variant">Colour · {item.variant.color}</span>}
+                    <span className="bag-item-unit-price">Unit price · {formatPrice(item.unitPrice, item.product?.currency)}</span>
+                    {!item.isAvailable && (
+                      <p className="bag-availability-error">
+                        This quantity is no longer available. Update it or remove the piece to continue.
+                      </p>
+                    )}
+                    <div className="bag-item-actions">
+                      <div className="bag-quantity-control" aria-label={`Quantity for ${item.product?.name || 'item'}`} aria-busy={isBusy}>
+                        <button
+                          type="button"
+                          disabled={item.quantity <= 1 || isBusy}
+                          onClick={() => adjust(item, item.quantity - 1)}
+                          aria-label={`Decrease quantity of ${item.product?.name || 'item'}`}
+                        >
+                          <Minus size={15} aria-hidden="true" />
+                        </button>
+                        <span aria-live="polite">{item.quantity}</span>
+                        <button
+                          type="button"
+                          disabled={item.quantity >= 20 || item.quantity >= item.availableQuantity || isBusy}
+                          onClick={() => adjust(item, item.quantity + 1)}
+                          aria-label={`Increase quantity of ${item.product?.name || 'item'}`}
+                        >
+                          <Plus size={15} aria-hidden="true" />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        className="bag-remove-button"
+                        disabled={isBusy}
+                        onClick={() => adjust(item, 0)}
+                        aria-label={`Remove ${item.product?.name || 'item'} from your bag`}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="bag-item-total">
+                    <span>Item subtotal</span>
+                    <strong>{formatPrice(item.lineTotal, item.product?.currency)}</strong>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+
+          <aside className="bag-order-summary" aria-labelledby="bag-summary-title">
+            <span className="bag-summary-eyebrow">Your order</span>
+            <h2 id="bag-summary-title">Order summary</h2>
+            <div className="bag-summary-line">
+              <span>Subtotal · {cart.itemCount} {cart.itemCount === 1 ? 'piece' : 'pieces'}</span>
+              <strong>{formatPrice(cart.subtotal)}</strong>
+            </div>
+            <p className="bag-summary-note">
+              Final pricing and any applicable offer are confirmed by the store at checkout.
+            </p>
+            {!user && (
+              <p className="bag-guest-note">
+                Sign in to continue. Your guest bag will be added to your account bag when you sign in.
+              </p>
+            )}
+            {!cart.canCheckout && (
+              <p className="bag-summary-alert">
+                Please resolve the availability note beside each item before continuing.
+              </p>
+            )}
+            <Link
+              className={`bag-primary-action bag-checkout-action${cart.canCheckout ? '' : ' is-disabled'}`}
+              to="/checkout"
+              aria-disabled={!cart.canCheckout}
+              onClick={(event) => { if (!cart.canCheckout) event.preventDefault(); }}
+            >
+              Proceed to Checkout <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <Link className="bag-continue-link" to="/shop">
+              Continue Shopping <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+            <button className="bag-refresh-button" type="button" onClick={refresh}>
+              Refresh availability
+            </button>
+            <p className="bag-secure-note">Your bag is saved securely for this browser session.</p>
+          </aside>
+        </div>
+      )}
+    </section>
+  );
 }

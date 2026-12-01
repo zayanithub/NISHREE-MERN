@@ -37,7 +37,7 @@ test("rejects empty, oversized, unsupported, or mislabeled image files", () => {
   );
 });
 
-test("rejects repeated photo content and more than five images", () => {
+test("rejects repeated photo content and upload batches over five images", () => {
   const photograph = imageFile("image/jpeg", [0xff, 0xd8, 0xff, 0x01]);
   assert.throws(
     () => validateProductImageFiles([photograph, photograph]),

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -16,12 +16,15 @@ import {
 import { normalizeApiError } from '../api/client';
 import { useAdminAuth } from './useAdminAuth';
 import companyLogo from '../assets/Nishree Attaire Company Logo HD_640x640.webp';
-import authImage from '../assets/saree shop image.jpg';
+import authImage from '../assets/Elegant Saree Boutique Display.png';
 import { ThemeToggle } from '../theme/ThemeContext';
 import './AdminWorkspace.css';
 import './AdminLoginPage.css';
+import './AdminAuthRedesign.css';
 
 const REMEMBERED_ADMIN_EMAIL_KEY = 'nishree-admin-remembered-email';
+const ADMIN_OTP_LENGTH = 6;
+const ADMIN_OTP_TTL_MS = 10 * 60 * 1000;
 
 export default function AdminLoginPage() {
   const { admin, loading, login, verifyLoginOtp, resendLoginOtp } = useAdminAuth();
@@ -38,9 +41,12 @@ export default function AdminLoginPage() {
   const [otp, setOtp] = useState('');
   const [step, setStep] = useState('credentials');
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [otpSecondsLeft, setOtpSecondsLeft] = useState(0);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const otpInputRefs = useRef([]);
+  const otpExpiresAtRef = useRef(0);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -49,6 +55,16 @@ export default function AdminLoginPage() {
     const timer = window.setTimeout(() => setResendCooldown((value) => value - 1), 1000);
     return () => window.clearTimeout(timer);
   }, [resendCooldown]);
+
+  useEffect(() => {
+    if (step !== 'otp' || !otpExpiresAtRef.current) return undefined;
+    const updateCountdown = () => {
+      setOtpSecondsLeft(Math.max(0, Math.ceil((otpExpiresAtRef.current - Date.now()) / 1000)));
+    };
+    updateCountdown();
+    const timer = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(timer);
+  }, [step, challengeId]);
 
   if (!loading && admin) return <Navigate to="/admin" replace />;
 
@@ -72,7 +88,10 @@ export default function AdminLoginPage() {
       setChallengeEmail(challenge.email || normalizedEmail);
       setOtp('');
       setResendCooldown(60);
+      setOtpSecondsLeft(ADMIN_OTP_TTL_MS / 1000);
+      otpExpiresAtRef.current = Date.now() + ADMIN_OTP_TTL_MS;
       setStep('otp');
+      window.requestAnimationFrame(() => otpInputRefs.current[0]?.focus());
     } catch (requestError) {
       setError(
         normalizeApiError(requestError).message ||
@@ -106,6 +125,9 @@ export default function AdminLoginPage() {
       setChallengeId(challenge.challengeId);
       setResendCooldown(60);
       setOtp('');
+      setOtpSecondsLeft(ADMIN_OTP_TTL_MS / 1000);
+      otpExpiresAtRef.current = Date.now() + ADMIN_OTP_TTL_MS;
+      window.requestAnimationFrame(() => otpInputRefs.current[0]?.focus());
     } catch (requestError) {
       setError(normalizeApiError(requestError).message || 'A new verification code could not be sent.');
     } finally {
@@ -119,7 +141,50 @@ export default function AdminLoginPage() {
     setChallengeEmail('');
     setOtp('');
     setError('');
+    otpExpiresAtRef.current = 0;
+    setOtpSecondsLeft(0);
   };
+
+  const setOtpDigit = (index, value) => {
+    const digits = value.replace(/\D/g, '');
+    if (digits.length > 1) {
+      const next = otp.padEnd(ADMIN_OTP_LENGTH, ' ').split('');
+      digits.slice(0, ADMIN_OTP_LENGTH - index).split('').forEach((digit, offset) => {
+        next[index + offset] = digit;
+      });
+      setOtp(next.join('').replace(/\s/g, '').slice(0, ADMIN_OTP_LENGTH));
+      otpInputRefs.current[Math.min(index + digits.length, ADMIN_OTP_LENGTH) - 1]?.focus();
+      return;
+    }
+
+    const next = otp.padEnd(ADMIN_OTP_LENGTH, ' ').split('');
+    next[index] = digits || ' ';
+    setOtp(next.join('').replace(/\s/g, ''));
+    if (digits && index < ADMIN_OTP_LENGTH - 1) otpInputRefs.current[index + 1]?.focus();
+  };
+
+  const handleOtpKeyDown = (event, index) => {
+    if (event.key === 'ArrowLeft' && index > 0) {
+      event.preventDefault();
+      otpInputRefs.current[index - 1]?.focus();
+    } else if (event.key === 'ArrowRight' && index < ADMIN_OTP_LENGTH - 1) {
+      event.preventDefault();
+      otpInputRefs.current[index + 1]?.focus();
+    } else if (event.key === 'Backspace' && !otp[index] && index > 0) {
+      event.preventDefault();
+      otpInputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (event) => {
+    const digits = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, ADMIN_OTP_LENGTH);
+    if (!digits) return;
+    event.preventDefault();
+    setOtp(digits);
+    otpInputRefs.current[digits.length - 1]?.focus();
+  };
+
+  const otpTimeLabel = `${String(Math.floor(otpSecondsLeft / 60)).padStart(2, '0')}:${String(otpSecondsLeft % 60).padStart(2, '0')}`;
 
   return (
     <main className="admin-auth-page">
@@ -261,30 +326,37 @@ export default function AdminLoginPage() {
                   <span><Mail size={18} aria-hidden="true" /></span>
                   <div><small>CODE SENT TO</small><strong>{challengeEmail}</strong></div>
                 </div>
-                <div className="admin-auth-field">
-                  <label htmlFor="admin-otp">Verification code</label>
-                  <div className="admin-auth-input-shell admin-auth-otp-shell">
-                    <ShieldCheck size={18} aria-hidden="true" />
-                    <input
-                      id="admin-otp"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      pattern="[0-9]{6}"
-                      value={otp}
-                      onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                      placeholder="000000"
-                      required
-                      aria-describedby="admin-otp-help"
-                    />
+                <fieldset className="admin-auth-field admin-auth-otp-field">
+                  <legend>Verification code</legend>
+                  <div className="admin-auth-otp-boxes" role="group" aria-label="Six-digit verification code">
+                    {Array.from({ length: ADMIN_OTP_LENGTH }, (_, index) => (
+                      <input
+                        key={index}
+                        ref={(element) => { otpInputRefs.current[index] = element; }}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                        pattern="[0-9]"
+                        maxLength={1}
+                        value={otp[index] || ''}
+                        onChange={(event) => setOtpDigit(index, event.target.value)}
+                        onKeyDown={(event) => handleOtpKeyDown(event, index)}
+                        onPaste={handleOtpPaste}
+                        aria-label={`Verification digit ${index + 1}`}
+                        required
+                      />
+                    ))}
                   </div>
-                  <span id="admin-otp-help" className="admin-auth-field-help">A single-use code protects your administrator session.</span>
-                </div>
+                  <span className="admin-auth-field-help">A single-use code protects your administrator session.</span>
+                  <span className="admin-auth-otp-countdown" role="timer" aria-live="off">
+                    {otpSecondsLeft > 0 ? `Code expires in ${otpTimeLabel}` : 'This code may have expired. Request a new code.'}
+                  </span>
+                </fieldset>
                 <p className="admin-auth-delivery-note">
                   Not seeing it? Check spam and promotions, then resend when the timer ends.
                 </p>
                 {error && <p className="admin-auth-error" role="alert">{error}</p>}
-                <button className="admin-auth-submit" type="submit" disabled={submitting || otp.length !== 6}>
+                <button className="admin-auth-submit" type="submit" disabled={submitting || otp.length !== ADMIN_OTP_LENGTH}>
                   <span>{submitting ? 'Verifying securely…' : 'Verify and continue'}</span>
                   {submitting
                     ? <LoaderCircle className="admin-auth-spinner" size={18} aria-hidden="true" />

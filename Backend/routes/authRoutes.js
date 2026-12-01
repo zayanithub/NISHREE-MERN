@@ -29,6 +29,7 @@ import {
   loginSchema,
   otpChallengeSchema,
   otpResendSchema,
+  registrationOtpResendSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
 } from "../validations/authValidation.js";
@@ -54,7 +55,7 @@ router.get("/google/callback", googleCallback);
 router.get("/google/challenge/:challengeId", googleChallengeDetails);
 router.post("/google/resend-otp", authChallengeLimiter, validate(otpResendSchema), resendGoogleOtp);
 router.post("/google/verify-otp", authChallengeLimiter, validate(otpChallengeSchema), verifyGoogleOtp);
-router.post("/register/resend-otp", authChallengeLimiter, validate(otpResendSchema), resendRegistrationOtp);
+router.post("/register/resend-otp", authChallengeLimiter, validate(registrationOtpResendSchema), resendRegistrationOtp);
 router.post("/login", authChallengeLimiter, validate(loginSchema), login);
 router.post("/register/verify-email", authChallengeLimiter, validate(otpChallengeSchema), verifyRegistrationEmail);
 router.post("/forgot-password", authChallengeLimiter, validate(forgotPasswordSchema), forgotPassword);

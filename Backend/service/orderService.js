@@ -1,12 +1,16 @@
 import { randomBytes } from "node:crypto";
 
 import Order from "../models/Order.js";
+import Invoice from "../models/Invoice.js";
 import User from "../models/User.js";
 import Cart from "../models/Cart.js";
 import Address from "../models/Address.js";
 import Product from "../models/Product.js";
 import ProductVariant from "../models/ProductVariant.js";
 import Inventory from "../models/Inventory.js";
+import Payment from "../models/Payment.js";
+import Refund from "../models/Refund.js";
+import Shipping from "../models/Shipping.js";
 import {
   getCouponForOrder,
   recordCouponRedemption,
@@ -17,6 +21,17 @@ import {
 } from "./couponService.js";
 import { emitCustomerNotification } from "./notificationService.js";
 import { assertCodEligible } from "./businessPolicy.js";
+import {
+  assertTaxSettingsConfirmedForProduction,
+  calculateIndiaOrderTotals,
+} from "../utils/indiaTax.js";
+import TaxSettings from "../models/TaxSettings.js";
+import generateInvoiceNumber from "../utils/invoiceNumber.js";
+import { buildCustomerOrderQuery } from "../utils/customerOrderQuery.js";
+import {
+  getPhonePeClient,
+  getPhonePeRedirectUrl,
+} from "./phonepeClient.js";
 
 /*
 |--------------------------------------------------------------------------
@@ -119,6 +134,30 @@ const generateOrderNumber = () => {
   return `NIA-${date}-${uniquePart}`;
 };
 
+const resolveSareeHsnType = (categoryName, productName) => {
+  const productType = `${categoryName || ""} ${productName || ""}`.toLowerCase();
+  if (productType.includes("cotton")) return "cotton";
+  if (["synthetic", "georgette", "art silk", "art-silk"].some((keyword) => productType.includes(keyword))) return "synthetic";
+  if (productType.includes("silk") || productType.includes("pattu")) return "silk";
+  return "";
+};
+
+const adminOrderStatuses = [
+  "pending_payment",
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+  "return_requested",
+  "returned",
+];
+const openAdminOrderStatuses = [
+  "pending_payment",
+  "confirmed",
+  "processing",
+];
+
 /*
 |--------------------------------------------------------------------------
 | Address Snapshot
@@ -199,12 +238,12 @@ const validateCreateOrderInput = (data) => {
   }
 
   if (
-    !["razorpay", "cod"].includes(
+    !["phonepe", "cod"].includes(
       data.paymentMethod
     )
   ) {
     throw createError(
-      "Payment method must be razorpay or cod.",
+      "Payment method must be PhonePe or COD.",
       400
     );
   }
@@ -459,7 +498,7 @@ const addInventoryRequirement = (
 |--------------------------------------------------------------------------
 */
 
-const reserveInventory = async (requirements) => {
+export const reserveInventory = async (requirements) => {
   const reserved = [];
 
   try {
@@ -700,9 +739,14 @@ export const createOrder = async (
     validateUserId(userId);
 
   validateCreateOrderInput(data);
+  if (data.paymentMethod === "phonepe") {
+    getPhonePeClient();
+    getPhonePeRedirectUrl("configuration-check");
+  }
 
   let reservedRequirements = [];
   let createdOrder = null;
+  let createdInvoice = null;
   let couponReservation = null;
   let couponRedemptionRecorded = false;
 
@@ -740,6 +784,8 @@ export const createOrder = async (
       );
     }
 
+    const taxSettings = (await TaxSettings.findOne({ key: "store" }).lean()) || new TaxSettings().toObject();
+    assertTaxSettingsConfirmedForProduction(taxSettings);
     const orderItems = [];
     const couponItems = [];
     const requirementMap = new Map();
@@ -823,6 +869,7 @@ export const createOrder = async (
 
         productName: product.name,
         categoryName: product.category?.name || "",
+        hsnCode: taxSettings?.hsnCodes?.[resolveSareeHsnType(product.category?.name, product.name)] || "",
         sku: variant?.sku || product.sku,
 
         image:
@@ -863,7 +910,14 @@ export const createOrder = async (
       });
     }
 
-    const totalAmount = couponDiscount?.totalAmount ?? subtotal;
+    const discountedSubtotal = couponDiscount?.totalAmount ?? subtotal;
+    const pricing = calculateIndiaOrderTotals({
+      taxableValue: discountedSubtotal,
+      state: shippingAddress.state,
+      paymentMethod: data.paymentMethod,
+      settings: taxSettings || {},
+    });
+    const totalAmount = pricing.totalAmount;
     if (data.paymentMethod === "cod") assertCodEligible(totalAmount);
 
     const inventoryRequirements = [
@@ -896,7 +950,7 @@ export const createOrder = async (
 
     /*
      * COD orders are confirmed immediately.
-     * Razorpay orders wait for payment confirmation.
+     * Online payment orders wait for payment confirmation.
      *
      * Stock remains reserved until the order advances
      * into processing.
@@ -906,6 +960,13 @@ export const createOrder = async (
 
     const orderData = {
       orderNumber: generateOrderNumber(),
+      invoiceNumber: await generateInvoiceNumber(taxSettings?.invoicePrefix || "INV"),
+      sellerDetails: {
+        storeName: taxSettings?.storeName || "Nishree Attire",
+        address: taxSettings?.address || "",
+        state: taxSettings?.state || "Tamil Nadu",
+        gstin: taxSettings?.gstin || "",
+      },
       user: validatedUserId,
 
       customerName: user.name,
@@ -922,8 +983,13 @@ export const createOrder = async (
 
       subtotal,
       discountAmount: couponDiscount?.discountAmount ?? 0,
-      taxAmount: 0,
-      shippingAmount: 0,
+      taxAmount: pricing.taxAmount,
+      cgstAmount: pricing.cgstAmount,
+      sgstAmount: pricing.sgstAmount,
+      igstAmount: pricing.igstAmount,
+      shippingAmount: pricing.shippingAmount,
+      codFee: pricing.codFee,
+      platformFee: pricing.platformFee,
       totalAmount,
       currency: "INR",
       coupon: couponDiscount?.coupon._id ?? null,
@@ -946,6 +1012,43 @@ export const createOrder = async (
     };
 
     createdOrder = await Order.create(orderData);
+    createdInvoice = await Invoice.create({
+      invoiceNumber: orderData.invoiceNumber,
+      order: createdOrder._id,
+      user: validatedUserId,
+      customerName: orderData.customerName,
+      customerEmail: orderData.customerEmail,
+      customerPhone: orderData.customerPhone,
+      sellerDetails: orderData.sellerDetails,
+      billingAddress: billingSnapshot || shippingSnapshot,
+      shippingAddress: shippingSnapshot,
+      items: orderItems.map((item) => ({
+        product: item.product,
+        variant: item.variant,
+        productName: item.productName,
+        sku: item.sku,
+        hsnCode: item.hsnCode,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        discountAmount: item.discountAmount,
+        taxAmount: discountedSubtotal > 0
+          ? roundMoney(pricing.taxAmount * item.lineTotal / discountedSubtotal)
+          : 0,
+        lineTotal: item.lineTotal,
+      })),
+      subtotal,
+      discountAmount: couponDiscount?.discountAmount ?? 0,
+      taxAmount: pricing.taxAmount,
+      cgstAmount: pricing.cgstAmount,
+      sgstAmount: pricing.sgstAmount,
+      igstAmount: pricing.igstAmount,
+      shippingAmount: pricing.shippingAmount,
+      codFee: pricing.codFee,
+      platformFee: pricing.platformFee,
+      totalAmount,
+      paymentMethod: data.paymentMethod,
+      paymentStatus: "pending",
+    });
 
     if (couponReservation && couponDiscount) {
       await recordCouponRedemption({
@@ -1002,6 +1105,13 @@ export const createOrder = async (
     let cleanupError = null;
 
     if (createdOrder) {
+      if (createdInvoice) {
+        try {
+          await Invoice.deleteOne({ _id: createdInvoice._id });
+        } catch (rollbackError) {
+          cleanupError = cleanupError || rollbackError;
+        }
+      }
       try {
         await Order.deleteOne({
           _id: createdOrder._id,
@@ -1101,42 +1211,12 @@ export const listCustomerOrders = async (
   const { page, limit } =
     parsePagination(options);
 
-  const filter = {
-    user: validatedUserId,
-  };
-
-  if (options.status !== undefined && options.status !== "") {
-const allowedStatuses = [
-      "pending_payment",
-      "confirmed",
-      "processing",
-      "shipped",
-      "delivered",
-      "cancelled",
-      "return_requested",
-  "returned",
-];
-
-const openAdminOrderStatuses = ["pending_payment", "confirmed", "processing"];
-
-    if (!allowedStatuses.includes(options.status)) {
-      throw createError(
-        "Invalid order status filter.",
-        400
-      );
-    }
-
-    filter.orderStatus = options.status;
-  }
-
+  const { filter, sort } = buildCustomerOrderQuery(validatedUserId, options);
   const skip = (page - 1) * limit;
 
   const [orders, total] = await Promise.all([
     Order.find(filter)
-      .sort({
-        createdAt: -1,
-        _id: -1,
-      })
+      .sort(sort)
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -1144,8 +1224,24 @@ const openAdminOrderStatuses = ["pending_payment", "confirmed", "processing"];
     Order.countDocuments(filter),
   ]);
 
+  const shipments = orders.length
+    ? await Shipping.find({ order: { $in: orders.map((order) => order._id) } })
+      .select("order status estimatedDeliveryAt")
+      .lean()
+    : [];
+  const shipmentByOrder = new Map(
+    shipments.map((shipment) => [String(shipment.order), shipment])
+  );
+
   return {
-    orders,
+    orders: orders.map((order) => {
+      const shipment = shipmentByOrder.get(String(order._id));
+      return {
+        ...order,
+        shipmentStatus: shipment?.status || null,
+        estimatedDeliveryAt: shipment?.estimatedDeliveryAt || null,
+      };
+    }),
     pagination: {
       page,
       limit,
@@ -1216,9 +1312,36 @@ export const getCustomerOrderById = async (
   const categoryByProduct = new Map(
     productCategories.map((product) => [String(product._id), product.category?.name || ""])
   );
+  const payment = await Payment.findOne({
+    order: order._id,
+    user: validatedUserId,
+  })
+    .select(
+      "paymentMethod paymentProvider amount currency status razorpayPaymentId razorpayOrderId phonepeTransactionId phonepeMerchantOrderId paidAt"
+    )
+    .sort({ createdAt: -1 })
+    .lean();
 
   return {
     ...order,
+    paymentDetails: payment
+      ? {
+          paymentMethod: payment.paymentMethod,
+          paymentProvider: payment.paymentProvider,
+          amount: payment.amount,
+          currency: payment.currency,
+          status: payment.status,
+          transactionId:
+            payment.phonepeTransactionId ||
+            payment.razorpayPaymentId ||
+            null,
+          merchantOrderId:
+            payment.phonepeMerchantOrderId ||
+            payment.razorpayOrderId ||
+            null,
+          paidAt: payment.paidAt,
+        }
+      : null,
     items: order.items.map((item) => ({
       ...item,
       categoryName: item.categoryName || categoryByProduct.get(String(item.product)) || "",
@@ -1341,13 +1464,13 @@ const transitionOrderStatus = async (
 
   if (
     newStatus === "confirmed" &&
-    order.paymentMethod === "razorpay" &&
+    ["razorpay", "phonepe"].includes(order.paymentMethod) &&
     !["paid", "authorized"].includes(
       order.paymentStatus
     )
   ) {
     throw createError(
-      "A Razorpay order cannot be confirmed before payment authorization or success.",
+      "An online-payment order cannot be confirmed before payment authorization or success.",
       409
     );
   }
@@ -1358,6 +1481,21 @@ const transitionOrderStatus = async (
   ) {
     throw createError(
       "This order has a payment authorization or payment record. Use the appropriate payment/refund workflow before cancelling it.",
+      409
+    );
+  }
+
+  if (
+    newStatus === "cancelled" &&
+    ["razorpay", "phonepe"].includes(order.paymentMethod) &&
+    await Payment.exists({
+      order: order._id,
+      paymentProvider: order.paymentMethod,
+      status: { $in: ["created", "pending", "authorized"] },
+    })
+  ) {
+    throw createError(
+      "Check the payment with the provider before cancelling this order. A payment is still unresolved, so reserved stock remains protected.",
       409
     );
   }
@@ -1558,17 +1696,6 @@ export const listAdminOrders = async (
 
   const filter = {};
 
-  const allowedStatuses = [
-    "pending_payment",
-    "confirmed",
-    "processing",
-    "shipped",
-    "delivered",
-    "cancelled",
-    "return_requested",
-    "returned",
-  ];
-
   const allowedPaymentStatuses = [
     "pending",
     "authorized",
@@ -1582,7 +1709,7 @@ export const listAdminOrders = async (
     if (options.status === "open") {
       filter.orderStatus = { $in: openAdminOrderStatuses };
     } else {
-    if (!allowedStatuses.includes(options.status)) {
+    if (!adminOrderStatuses.includes(options.status)) {
       throw createError(
         "Invalid order status filter.",
         400
@@ -1643,8 +1770,46 @@ export const listAdminOrders = async (
     Order.countDocuments(filter),
   ]);
 
+  const orderIds = orders.map((order) => order._id);
+  const [payments, refunds] = orderIds.length
+    ? await Promise.all([
+        Payment.find({ order: { $in: orderIds } })
+          .select(
+            "order paymentMethod paymentProvider amount currency status razorpayOrderId razorpayPaymentId phonepeMerchantOrderId phonepeOrderId phonepeTransactionId paidAt failedAt createdAt updatedAt refundAmount"
+          )
+          .sort({ createdAt: -1 })
+          .lean(),
+        Refund.find({ order: { $in: orderIds } })
+          .select(
+            "order refundNumber amount status refundMethod razorpayRefundId phonepeMerchantRefundId phonepeRefundId requestedAt processedAt updatedAt"
+          )
+          .sort({ createdAt: -1 })
+          .lean(),
+      ])
+    : [[], []];
+  const paymentsByOrder = new Map();
+  const refundsByOrder = new Map();
+  for (const payment of payments) {
+    const key = String(payment.order);
+    paymentsByOrder.set(key, [
+      ...(paymentsByOrder.get(key) || []),
+      payment,
+    ]);
+  }
+  for (const refund of refunds) {
+    const key = String(refund.order);
+    refundsByOrder.set(key, [
+      ...(refundsByOrder.get(key) || []),
+      refund,
+    ]);
+  }
+
   return {
-    orders,
+    orders: orders.map((order) => ({
+      ...order,
+      payments: paymentsByOrder.get(String(order._id)) || [],
+      refunds: refundsByOrder.get(String(order._id)) || [],
+    })),
     pagination: {
       page,
       limit,
@@ -1680,7 +1845,89 @@ export const getAdminOrderById = async (
     );
   }
 
-  return order;
+  const [payments, refunds] = await Promise.all([
+    Payment.find({ order: order._id })
+      .select(
+        "paymentMethod paymentProvider amount currency status razorpayOrderId razorpayPaymentId phonepeMerchantOrderId phonepeOrderId phonepeTransactionId paidAt failedAt createdAt updatedAt refundAmount"
+      )
+      .sort({ createdAt: -1 })
+      .lean(),
+    Refund.find({ order: order._id })
+      .select(
+        "refundNumber amount status refundMethod razorpayRefundId phonepeMerchantRefundId phonepeRefundId requestedAt processedAt updatedAt"
+      )
+      .sort({ createdAt: -1 })
+      .lean(),
+  ]);
+
+  return { ...order, payments, refunds };
+};
+
+export const markCodPaymentCollected = async (
+  adminId,
+  orderId
+) => {
+  const validatedAdminId = validateObjectId(adminId, "admin ID");
+  const validatedOrderId = validateObjectId(orderId, "order ID");
+  const order = await Order.findById(validatedOrderId);
+
+  if (!order) {
+    throw createError("Order not found.", 404);
+  }
+
+  if (
+    order.paymentMethod !== "cod" ||
+    order.orderStatus !== "delivered"
+  ) {
+    throw createError(
+      "COD can be marked collected only after the COD order is delivered.",
+      409
+    );
+  }
+
+  if (
+    order.paymentStatus === "paid" &&
+    order.codCollectedAt
+  ) {
+    return order.toObject();
+  }
+
+  const collectedAt = new Date();
+  const updatedOrder = await Order.findOneAndUpdate(
+    {
+      _id: validatedOrderId,
+      paymentMethod: "cod",
+      orderStatus: "delivered",
+      paymentStatus: "pending",
+      codCollectedAt: null,
+    },
+    {
+      $set: {
+        paymentStatus: "paid",
+        codCollectedAt: collectedAt,
+        codCollectedBy: validatedAdminId,
+      },
+    },
+    { returnDocument: "after", runValidators: true }
+  );
+
+  if (!updatedOrder) {
+    const currentOrder = await Order.findById(validatedOrderId);
+    if (
+      currentOrder?.paymentMethod === "cod" &&
+      currentOrder.paymentStatus === "paid" &&
+      currentOrder.codCollectedAt
+    ) {
+      return currentOrder.toObject();
+    }
+
+    throw createError(
+      "COD collection status changed. Refresh the order and retry if payment was collected.",
+      409
+    );
+  }
+
+  return updatedOrder.toObject();
 };
 
 /*

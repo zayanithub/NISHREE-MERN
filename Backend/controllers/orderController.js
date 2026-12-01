@@ -7,6 +7,7 @@ import {
   listAdminOrders as listAdminOrdersService,
   getAdminOrderById as getAdminOrderByIdService,
   updateOrderStatus as updateOrderStatusService,
+  markCodPaymentCollected as markCodPaymentCollectedService,
 } from "../service/orderService.js";
 
 /*
@@ -103,7 +104,7 @@ export const createOrderController = async (
 | GET /api/v1/orders
 |
 | Optional query parameters:
-| page, limit, status
+| page, limit, status, search, from, to, sort
 |--------------------------------------------------------------------------
 */
 
@@ -125,6 +126,10 @@ export const listCustomerOrdersController = async (
         page: req.query.page,
         limit: req.query.limit,
         status: req.query.status,
+        search: req.query.search,
+        from: req.query.from,
+        to: req.query.to,
+        sort: req.query.sort,
       }
     );
 
@@ -353,6 +358,30 @@ export const updateAdminOrderStatusController = async (
     return res.status(200).json({
       success: true,
       message: "Order status updated successfully.",
+      order,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const collectAdminCodPaymentController = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const adminId = requireAdmin(req, res);
+    if (!adminId) return;
+
+    const order = await markCodPaymentCollectedService(
+      adminId,
+      req.params.orderId
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "COD collection recorded successfully.",
       order,
     });
   } catch (error) {

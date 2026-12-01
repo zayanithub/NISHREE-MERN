@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Sparkles } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { catalogApi } from '../api/catalogApi';
 import ProductCard from '../components/ProductCard';
 import { ErrorState, LoadingState } from '../components/States';
 import ResponsiveImage from '../components/ResponsiveImage';
-import heroImage from '../assets/saree girls image.jpg';
-import categoryImageOne from '../assets/saree product image 1.jpg';
-import categoryImageTwo from '../assets/saree images.jpg';
-import categoryImageThree from '../assets/saree imagess.jpg';
-import categoryImageFour from '../assets/saree product image.jpg';
+import categoryImageOne from '../assets/Elegant Saree Portrait in a Warm Traditional Setting.png';
+import categoryImageTwo from '../assets/Elegant Peach Saree Selfie Shoot.png';
+import categoryImageThree from '../assets/Elegant Saree Boutique Display.png';
+import categoryImageFour from '../assets/Serene Maroon Saree in Temple Glow.png';
 import './ProductHubPage.css';
 
 const pageSize = 12;
@@ -91,31 +90,10 @@ export default function ProductHubPage() {
   return (
     <main id="main-content" className="product-hub-page">
       <div className="hub-page-shell">
-        <section className="hub-hero" aria-label="The Nishree collection">
-          <div className="hub-hero-photo">
-            <ResponsiveImage
-              pictureClassName="hub-hero-picture"
-              src={heroImage}
-              responsiveKey="/assets/saree girls image.jpg"
-              alt="Sarees from the Nishree collection"
-              fetchPriority="high"
-              decoding="async"
-              width="1024"
-              height="1024"
-              sizes="(max-width: 600px) 100vw, (max-width: 900px) 55vw, 45vw"
-            />
-            <span className="hub-photo-arch" />
-            <span className="hub-hero-seal"><Sparkles size={16} /> THE NISHREE<br />COLLECTION</span>
-          </div>
-          <div className="hub-hero-copy">
-            <span className="hub-kicker">A considered edit</span>
-            <h1>Tradition, <em>made for you.</em></h1>
-            <p className="hub-hero-note">Explore the sarees currently available in the Nishree collection.</p>
-            <Link className="hub-primary-cta" to="/new-arrivals">Discover new arrivals <ArrowRight size={16} /></Link>
-            <span className="hub-hero-footnote">WOVEN WITH INTENTION · CHOSEN WITH CARE</span>
-          </div>
-          <span className="hub-hero-flower flower-one" aria-hidden="true">✿</span>
-          <span className="hub-hero-flower flower-two" aria-hidden="true">✿</span>
+        <section className="hub-intro" aria-labelledby="hub-intro-heading">
+          <span className="hub-kicker">NISHREE</span>
+          <h1 id="hub-intro-heading">Tradition, <em>made for you.</em></h1>
+          <span className="hub-intro-separator" aria-hidden="true"><i /></span>
         </section>
 
         <section className="hub-live-categories" aria-labelledby="hub-categories-title">

@@ -1,0 +1,498 @@
+.account-route-content .support-page {
+  color: var(--account-ink);
+}
+
+.account-route-content .support-page-heading {
+  min-height: 0;
+  margin-bottom: 25px;
+}
+
+.account-route-content .support-section,
+.account-route-content .support-request-section,
+.account-route-content .support-faq-section {
+  margin: 0 0 26px;
+}
+
+.account-route-content .support-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 13px;
+}
+
+.account-route-content .support-section-heading .eyebrow {
+  color: var(--account-accent);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .15em;
+}
+
+.account-route-content .support-section-heading h2 {
+  margin: 5px 0 0;
+  color: var(--account-ink);
+  font-family: var(--serif, Georgia, serif);
+  font-size: clamp(22px, 2.4vw, 27px);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.account-route-content .support-section-heading p {
+  max-width: 650px;
+  margin: 7px 0 0;
+  color: var(--account-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.account-route-content .support-topic-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.account-route-content .support-topic-card {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 39px minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--account-line);
+  border-radius: 15px;
+  background: var(--account-card);
+  box-shadow: var(--nishree-account-shadow);
+  transition: transform var(--nishree-account-transition), border-color var(--nishree-account-transition), box-shadow var(--nishree-account-transition);
+}
+
+.account-route-content .support-topic-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--account-gold) 70%, var(--account-line));
+  box-shadow: var(--nishree-account-shadow-hover);
+}
+
+.account-route-content .support-topic-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--account-pink);
+  color: var(--account-sidebar);
+}
+
+.account-route-content .support-topic-card h3 {
+  margin: 1px 0 0;
+  color: var(--account-ink);
+  font-family: var(--serif, Georgia, serif);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.account-route-content .support-topic-card p {
+  margin: 6px 0 0;
+  color: var(--account-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.account-route-content .support-topic-card > :is(button, a) {
+  min-height: 44px;
+  display: inline-flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--account-accent);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-route-content .support-contact-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.account-route-content .support-contact-option {
+  display: flex;
+  min-width: 0;
+  min-height: 68px;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border: 1px solid var(--account-line);
+  border-radius: 13px;
+  background: var(--account-card);
+  color: var(--account-sidebar);
+  text-decoration: none;
+  transition: transform var(--nishree-account-transition), border-color var(--nishree-account-transition), box-shadow var(--nishree-account-transition);
+}
+
+.account-route-content .support-contact-option:hover {
+  transform: translateY(-1px);
+  border-color: var(--account-gold);
+  box-shadow: var(--nishree-account-shadow);
+}
+
+.account-route-content .support-contact-option > span {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
+}
+
+.account-route-content .support-contact-option strong {
+  color: var(--account-ink);
+  font-size: 12px;
+}
+
+.account-route-content .support-contact-option small {
+  overflow-wrap: anywhere;
+  color: var(--account-muted);
+  font-size: 10px;
+}
+
+.account-route-content .support-contact-unavailable,
+.account-route-content .support-attachment-note {
+  color: var(--account-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.account-route-content .support-request-section,
+.account-route-content .support-ticket-detail {
+  padding: clamp(17px, 2.4vw, 25px);
+  border: 1px solid var(--account-line);
+  border-radius: 17px;
+  background: var(--account-card);
+  box-shadow: var(--nishree-account-shadow);
+}
+
+.account-route-content .support-request-form {
+  display: grid;
+  gap: 14px;
+}
+
+.account-route-content .support-identity-fields,
+.account-route-content .support-request-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.account-route-content .support-request-form > label,
+.account-route-content .support-identity-fields > label,
+.account-route-content .support-request-fields > label,
+.account-route-content .support-reply-form > label {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: var(--account-ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.account-route-content .support-request-form :is(input, select, textarea),
+.account-route-content .support-reply-form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--account-line);
+  border-radius: 10px;
+  background: var(--account-bg);
+  color: var(--account-ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.account-route-content .support-request-form input[readonly] {
+  color: var(--account-muted);
+  cursor: default;
+}
+
+.account-route-content .support-request-form textarea,
+.account-route-content .support-reply-form textarea {
+  min-height: 130px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.account-route-content .support-character-count {
+  justify-self: end;
+  color: var(--account-muted);
+  font-size: 10px;
+  font-weight: 450;
+}
+
+.account-route-content .support-order-context {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: -5px 0 0;
+  color: var(--account-info);
+  font-size: 11px;
+}
+
+.account-route-content .support-attachment-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--account-bg);
+}
+
+.account-route-content .support-request-form > .button,
+.account-route-content .support-reply-form > .button {
+  justify-self: start;
+}
+
+.account-route-content .support-ticket-total {
+  padding: 7px 11px;
+  border: 1px solid var(--account-line);
+  border-radius: 999px;
+  color: var(--account-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.account-route-content .support-load-more {
+  margin-top: 12px;
+}
+
+.account-route-content .support-ticket-list {
+  display: grid;
+  gap: 10px;
+}
+
+.account-route-content .support-ticket-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 17px;
+  padding: 15px 16px;
+  border: 1px solid var(--account-line);
+  border-radius: 14px;
+  background: var(--account-card);
+  transition: border-color var(--nishree-account-transition), box-shadow var(--nishree-account-transition);
+}
+
+.account-route-content .support-ticket-card:hover {
+  border-color: color-mix(in srgb, var(--account-gold) 70%, var(--account-line));
+  box-shadow: var(--nishree-account-shadow);
+}
+
+.account-route-content .support-ticket-card-main,
+.account-route-content .support-ticket-card-side {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: 6px;
+}
+
+.account-route-content .support-ticket-number {
+  color: var(--account-accent);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .07em;
+}
+
+.account-route-content .support-ticket-subject {
+  color: var(--account-ink);
+  font-family: var(--serif, Georgia, serif);
+  font-size: 17px;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.account-route-content .support-ticket-subject:hover {
+  color: var(--account-accent);
+}
+
+.account-route-content .support-ticket-meta,
+.account-route-content .support-ticket-response,
+.account-route-content .support-ticket-card-side time {
+  color: var(--account-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.account-route-content .support-ticket-response {
+  display: -webkit-box;
+  max-width: 680px;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.account-route-content .support-ticket-card-side time,
+.account-route-content .support-ticket-card-side > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.account-route-content .support-ticket-card-side > a {
+  min-height: 31px;
+  color: var(--account-accent);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-route-content .support-status-open { background: var(--account-info-soft); color: var(--account-info); }
+.account-route-content .support-status-in_progress { background: var(--account-warning-soft); color: var(--account-warning); }
+.account-route-content .support-status-waiting_for_customer { background: var(--account-processing-soft); color: var(--account-processing); }
+.account-route-content .support-status-resolved,
+.account-route-content .support-status-closed { background: var(--account-success-soft); color: var(--account-success); }
+
+.account-route-content .support-ticket-detail {
+  margin-bottom: 24px;
+}
+
+.account-route-content .support-ticket-detail-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--account-line);
+}
+
+.account-route-content .support-ticket-detail-heading h2 {
+  margin: 5px 0;
+  color: var(--account-ink);
+  font-family: var(--serif, Georgia, serif);
+  font-size: clamp(22px, 3vw, 29px);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.account-route-content .support-ticket-detail-heading p {
+  margin: 0;
+  color: var(--account-muted);
+  font-size: 11px;
+}
+
+.account-route-content .support-conversation {
+  display: grid;
+  gap: 11px;
+  margin: 17px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-route-content .support-message {
+  padding: 14px;
+  border: 1px solid var(--account-line);
+  border-radius: 13px;
+  background: var(--account-bg);
+}
+
+.account-route-content .support-message.is-support {
+  border-color: color-mix(in srgb, var(--account-gold) 55%, var(--account-line));
+  background: color-mix(in srgb, var(--account-pink) 45%, var(--account-card));
+}
+
+.account-route-content .support-message > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.account-route-content .support-message strong {
+  color: var(--account-ink);
+  font-size: 12px;
+}
+
+.account-route-content .support-message time {
+  color: var(--account-muted);
+  font-size: 10px;
+}
+
+.account-route-content .support-message p {
+  margin: 9px 0 0;
+  color: var(--account-ink);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.account-route-content .support-reply-form {
+  display: grid;
+  gap: 11px;
+  padding-top: 15px;
+  border-top: 1px solid var(--account-line);
+}
+
+.account-route-content .support-closed-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 15px 0 0;
+  color: var(--account-success);
+  font-size: 12px;
+}
+
+.account-route-content .support-faq-section > .support-section-heading > svg {
+  color: var(--account-gold);
+}
+
+.account-route-content .support-faq-list {
+  border-top: 1px solid var(--account-line);
+}
+
+.account-route-content .support-faq-list details {
+  border-bottom: 1px solid var(--account-line);
+}
+
+.account-route-content .support-faq-list summary {
+  display: flex;
+  min-height: 53px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--account-ink);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.account-route-content .support-faq-list summary::-webkit-details-marker { display: none; }
+.account-route-content .support-faq-list details[open] summary svg { transform: rotate(180deg); }
+.account-route-content .support-faq-list summary svg { flex: 0 0 auto; color: var(--account-muted); transition: transform var(--nishree-account-transition); }
+.account-route-content .support-faq-list details p { max-width: 760px; margin: 0 0 15px; color: var(--account-muted); font-size: 12px; line-height: 1.7; }
+
+@media (max-width: 1100px) {
+  .account-route-content .support-topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .account-route-content .support-contact-row { grid-template-columns: minmax(0, 1fr); }
+  .account-route-content .support-ticket-card { grid-template-columns: minmax(0, 1fr); }
+  .account-route-content .support-ticket-card-side { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .account-route-content .support-ticket-card-side time { grid-column: 1; }
+  .account-route-content .support-ticket-card-side > a { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+@media (max-width: 520px) {
+  .account-route-content .support-topic-grid,
+  .account-route-content .support-identity-fields,
+  .account-route-content .support-request-fields { grid-template-columns: minmax(0, 1fr); }
+  .account-route-content .support-topic-card { grid-template-columns: 36px minmax(0, 1fr); padding: 14px; }
+  .account-route-content .support-topic-icon { width: 35px; height: 35px; }
+  .account-route-content .support-ticket-detail-heading { flex-direction: column; }
+  .account-route-content .support-ticket-card-side { grid-template-columns: minmax(0, 1fr); }
+  .account-route-content .support-ticket-card-side > a { grid-column: auto; grid-row: auto; }
+}

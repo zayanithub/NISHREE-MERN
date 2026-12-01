@@ -599,6 +599,23 @@ export const markNotificationRead = async (
   throw createError("Notification not found.", 404);
 };
 
+export const deleteNotification = async (
+  recipientType,
+  recipientId,
+  notificationId
+) => {
+  const recipient = getRecipient(recipientType, recipientId);
+  const id = validateObjectId(notificationId, "notification ID");
+  const notification = await Notification.findOneAndDelete({
+    _id: id,
+    ...recipient,
+  });
+  if (!notification) {
+    throw createError("Notification not found.", 404);
+  }
+  return { id: String(notification._id) };
+};
+
 export const markAllNotificationsRead = async (
   recipientType,
   recipientId

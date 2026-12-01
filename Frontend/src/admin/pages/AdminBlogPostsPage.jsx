@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Eye, ImagePlus, Pencil, Plus, Search, Send, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, CalendarClock, CheckCircle2, Clock3, Eye, FileText, ImagePlus, Pencil, Plus, Search, Send, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminApi } from '../adminApi';
 import { formatDate } from '../../utils/format';
@@ -192,11 +192,28 @@ export default function AdminBlogPostsPage() {
     setSaving(true);
     try {
       const payload = {
-        ...fields,
+        title: fields.title,
+        slug: fields.slug,
+        excerpt: fields.excerpt,
+        category: fields.category,
+        contentType: fields.contentType,
+        contentBlocks: fields.contentBlocks,
+        heroImage: fields.heroImage,
+        heroImageAlt: fields.heroImageAlt,
+        mediaUrl: fields.mediaUrl,
+        mediaType: fields.mediaType,
+        author: fields.author,
+        tags: typeof fields.tags === 'string' ? fields.tags.split(',').map((tag) => tag.trim()).filter(Boolean) : fields.tags,
+        status: fields.status,
+        isFeatured: Boolean(fields.isFeatured),
         publishAt: isoDateTime(fields.publishAt),
         expiresAt: isoDateTime(fields.expiresAt),
+        ctaLabel: fields.ctaLabel,
+        ctaUrl: fields.ctaUrl,
         eventDate: isoDateTime(fields.eventDate),
-        tags: typeof fields.tags === 'string' ? fields.tags.split(',').map((tag) => tag.trim()).filter(Boolean) : fields.tags,
+        eventLocation: fields.eventLocation,
+        eventRegistrationUrl: fields.eventRegistrationUrl,
+        campaignLabel: fields.campaignLabel,
       };
       if (editingId) {
         const result = await adminApi.updateBlogPost(editingId, payload, coverFile);
@@ -238,33 +255,45 @@ export default function AdminBlogPostsPage() {
   return (
     <div className="admin-page admin-blog-page">
       <header className="admin-page-heading admin-blog-heading">
-        <div><span className="eyebrow">Storefront content</span><h1>Journal studio</h1><p>Create and schedule flexible stories, launches, events, guides and campaigns. Drafts remain private until they are published.</p></div>
-        <button className="admin-button-primary" type="button" onClick={openNew}><Plus size={16} /> New story</button>
+        <div className="admin-blog-heading-copy"><span className="eyebrow"><BookOpen size={14} aria-hidden="true" /> STOREFRONT EDITORIAL</span><h1>Journal studio</h1><p>Shape stories, launches, events, and guides for the Nishree journal. Keep drafts private until they are ready to publish.</p></div>
+        <button className="admin-button-primary admin-blog-create-button" type="button" onClick={openNew}><Plus size={16} aria-hidden="true" /> New story</button>
       </header>
 
       <section className="admin-blog-summary" aria-label="Journal post counts">
-        <div><strong>{pagination.total}</strong><span>All posts</span></div>
-        <div><strong>{statusCounts.published || 0}</strong><span>Published on this page</span></div>
-        <div><strong>{statusCounts.draft || 0}</strong><span>Drafts on this page</span></div>
-        <div><strong>{statusCounts.scheduled || 0}</strong><span>Scheduled on this page</span></div>
+        <div><span className="admin-blog-summary-icon"><BookOpen size={16} aria-hidden="true" /></span><strong>{pagination.total.toLocaleString('en-IN')}</strong><span>Matching posts</span></div>
+        <div><span className="admin-blog-summary-icon is-published"><CheckCircle2 size={16} aria-hidden="true" /></span><strong>{statusCounts.published || 0}</strong><span>Published on this page</span></div>
+        <div><span className="admin-blog-summary-icon is-draft"><FileText size={16} aria-hidden="true" /></span><strong>{statusCounts.draft || 0}</strong><span>Drafts on this page</span></div>
+        <div><span className="admin-blog-summary-icon is-scheduled"><CalendarClock size={16} aria-hidden="true" /></span><strong>{statusCounts.scheduled || 0}</strong><span>Scheduled on this page</span></div>
       </section>
 
       <section className="admin-panel admin-blog-library">
         <div className="admin-blog-toolbar">
-          <div><h2>All stories</h2><span>Manage the journal’s content and publishing schedule.</span></div>
-          <form className="admin-blog-search" role="search" onSubmit={submitSearch}><Search size={16} aria-hidden="true" /><label className="sr-only" htmlFor="admin-blog-search">Search journal posts</label><input id="admin-blog-search" value={queryInput} onChange={(event) => setQueryInput(event.target.value)} placeholder="Search title, category or slug" /><button className="admin-button-secondary" type="submit">Search</button></form>
-          <label className="admin-blog-status-filter"><span>Status</span><select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}><option value="">All statuses</option><option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+          <div className="admin-blog-library-title"><span className="eyebrow">YOUR EDITORIAL LIBRARY</span><h2>Stories & updates</h2><span>Manage posts, featured stories, and publishing dates.</span></div>
+          <div className="admin-blog-tools">
+            <form className="admin-blog-search" role="search" onSubmit={submitSearch}><Search size={16} aria-hidden="true" /><label className="sr-only" htmlFor="admin-blog-search">Search journal posts</label><input id="admin-blog-search" value={queryInput} onChange={(event) => setQueryInput(event.target.value)} placeholder="Search title, category or slug" />{queryInput && <button className="admin-blog-clear-search" type="button" onClick={() => { setQueryInput(''); setQuery(''); setPage(1); }} aria-label="Clear journal search"><X size={14} aria-hidden="true" /></button>}<button className="admin-button-secondary" type="submit">Search</button></form>
+            <label className="admin-blog-status-filter"><span>Status</span><select aria-label="Filter journal by status" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}><option value="">All statuses</option><option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+          </div>
         </div>
         {error && <div className="admin-inline-error" role="alert">{error} <button type="button" onClick={() => void load()}>Try again</button></div>}
-        {loading ? <div className="admin-empty-state" role="status">Loading journal posts…</div> : posts.length ? (
+        {loading ? <div className="admin-blog-grid admin-blog-skeletons" role="status" aria-label="Loading journal posts">{Array.from({ length: 6 }, (_, index) => <div className="admin-blog-skeleton" key={index}><span /><div><span /><span /><span /></div></div>)}</div> : posts.length ? (
           <div className="admin-blog-list">
-            {posts.map((post) => <article className="admin-blog-row" key={post._id}>
-              <img src={post.heroImage} alt="" loading="lazy" />
-              <div className="admin-blog-row-copy"><div><span className={`admin-blog-status-chip is-${post.status}`}>{post.status}</span><span className="admin-blog-category">{post.category} · {post.contentType}</span>{post.isFeatured && <span className="admin-blog-featured">Featured</span>}</div><h3>{post.title}</h3><p>{post.excerpt}</p><small>{post.status === 'scheduled' ? 'Scheduled for' : post.status === 'published' ? 'Published' : 'Updated'} · {formatDate(post.publishAt || post.updatedAt)}{post.expiresAt ? ` · Expires ${formatDate(post.expiresAt)}` : ''}</small></div>
-              <div className="admin-blog-row-actions">{post.status === 'published' && <a className="admin-button-secondary" href={`/blogs/${post.slug}`} target="_blank" rel="noreferrer"><Eye size={14} /> View</a>}<button type="button" className="admin-button-secondary" disabled={busyId === post._id} onClick={() => void editPost(post._id)}><Pencil size={14} /> Edit</button><button type="button" className="admin-button-danger" disabled={busyId === post._id} onClick={() => void deletePost(post)} aria-label={`Delete ${post.title}`}><Trash2 size={14} /></button></div>
+            {posts.map((post) => <article className="admin-blog-card" key={post._id}>
+              <div className="admin-blog-card-cover">
+                <img src={post.heroImage} alt="" loading="lazy" decoding="async" />
+                <span className={`admin-blog-status-chip is-${post.status}`}>{post.status}</span>
+                {post.isFeatured && <span className="admin-blog-featured"><CheckCircle2 size={11} aria-hidden="true" /> Featured</span>}
+              </div>
+              <div className="admin-blog-card-copy">
+                <div className="admin-blog-card-kicker"><span>{post.category}</span><i aria-hidden="true">·</i><span>{post.contentType}</span></div>
+                <h3>{post.title}</h3>
+                <p>{post.excerpt}</p>
+                <div className="admin-blog-card-meta"><span><Clock3 size={12} aria-hidden="true" />{post.status === 'scheduled' ? 'Scheduled' : post.status === 'published' ? 'Published' : 'Updated'} · {formatDate(post.publishAt || post.updatedAt)}</span>{post.status === 'published' && <span><Eye size={12} aria-hidden="true" />{Number(post.views || 0).toLocaleString('en-IN')} reads</span>}</div>
+                {post.expiresAt && <small className="admin-blog-expiry">Expires {formatDate(post.expiresAt)}</small>}
+              </div>
+              <div className="admin-blog-card-actions">{post.status === 'published' && <a className="admin-button-secondary" href={`/blogs/${post.slug}`} target="_blank" rel="noreferrer"><Eye size={14} aria-hidden="true" /> View</a>}<button type="button" className="admin-button-secondary" disabled={busyId === post._id} onClick={() => void editPost(post._id)}><Pencil size={14} aria-hidden="true" /> Edit</button><button type="button" className="admin-button-danger" disabled={busyId === post._id} onClick={() => void deletePost(post)} aria-label={`Delete ${post.title}`}><Trash2 size={14} aria-hidden="true" /></button></div>
             </article>)}
           </div>
-        ) : !error ? <div className="admin-empty-state">No posts match this view. Create a story to begin your journal.</div> : null}
+        ) : !error ? <div className="admin-blog-empty-state"><span><BookOpen size={20} aria-hidden="true" /></span><h3>{query || statusFilter ? 'No stories match this view' : 'Your journal starts here'}</h3><p>{query || statusFilter ? 'Try another search or status filter, or start a fresh story.' : 'Gather your ideas and publish the first story for the Nishree journal.'}</p><button className="admin-button-primary" type="button" onClick={openNew}><Plus size={15} aria-hidden="true" /> New story</button></div> : null}
         {pagination.totalPages > 1 && <nav className="admin-blog-pagination" aria-label="Journal admin pages"><button className="admin-button-secondary" type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1}><ArrowLeft size={14} /> Previous</button><span>Page {pagination.page} of {pagination.totalPages}</span><button className="admin-button-secondary" type="button" onClick={() => setPage((current) => Math.min(pagination.totalPages, current + 1))} disabled={page >= pagination.totalPages}>Next <ArrowRight size={14} /></button></nav>}
       </section>
 

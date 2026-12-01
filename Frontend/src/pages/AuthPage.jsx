@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
@@ -12,7 +12,6 @@ import {
   LoaderCircle,
   LockKeyhole,
   Mail,
-  RefreshCw,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
@@ -22,8 +21,10 @@ import { authApi } from "../api/authApi";
 import { normalizeApiError } from "../api/client";
 import { useAuth } from "../auth/useAuth";
 import { LoadingState } from "../components/States";
-import authImage from "../assets/saree showromm images.jpg";
 import "./AuthPage.css";
+
+const OTP_LENGTH = 6;
+const OTP_RESEND_COOLDOWN_MS = 60_000;
 
 const loginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address.").max(254),
@@ -72,6 +73,7 @@ function AuthButton({ children, submitting, disabled = false, type = "submit" })
       className="auth-submit-button"
       type={type}
       disabled={submitting || disabled}
+      aria-busy={submitting}
     >
       {submitting ? (
         <LoaderCircle className="auth-spinner" size={18} aria-hidden="true" />
@@ -82,21 +84,13 @@ function AuthButton({ children, submitting, disabled = false, type = "submit" })
   );
 }
 
-function BrandMark({ light = false }) {
-  return (
-    <span className={`auth-brand-mark${light ? " is-light" : ""}`}>
-      <span>N</span>
-    </span>
-  );
-}
-
 function GoogleMark() {
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true">
-      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(2 2)" />
-      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.58 5.89c4.42-4.08 7.19-10.08 7.19-17.54Z" transform="translate(0 0)" />
-      <path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.9 23.9 0 0 0 0 21.56l7.98-6.19Z" transform="translate(2 2)" />
-      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.58-5.89c-2.1 1.41-4.79 2.25-8.32 2.25-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" transform="translate(2 0)" />
+      <path fill="#3B2418" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(2 2)" />
+      <path fill="#8EC5FF" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.58 5.89c4.42-4.08 7.19-10.08 7.19-17.54Z" transform="translate(0 0)" />
+      <path fill="#F2E8DA" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.9 23.9 0 0 0 0 21.56l7.98-6.19Z" transform="translate(2 2)" />
+      <path fill="#3B2418" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.58-5.89c-2.1 1.41-4.79 2.25-8.32 2.25-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" transform="translate(2 0)" />
       <path fill="none" d="M0 0h48v48H0z" />
     </svg>
   );
@@ -106,6 +100,10 @@ function formatCountdown(seconds) {
   const minutes = Math.floor(Math.max(0, seconds) / 60);
   const remaining = Math.max(0, seconds) % 60;
   return `${String(minutes).padStart(2, "0")}:${String(remaining).padStart(2, "0")}`;
+}
+
+function getResendAvailableAt() {
+  return new Date(Date.now() + OTP_RESEND_COOLDOWN_MS).toISOString();
 }
 
 function passwordScore(password) {
@@ -143,8 +141,10 @@ export default function AuthPage({ mode }) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [challengeId, setChallengeId] = useState(initialGoogleChallenge);
   const [challengeEmail, setChallengeEmail] = useState("");
+  const [challengePassword, setChallengePassword] = useState("");
   const [maskedEmail, setMaskedEmail] = useState("");
-  const [otp, setOtp] = useState("");
+  const [otpDigits, setOtpDigits] = useState(() => Array(OTP_LENGTH).fill(""));
+  const otpInputRefs = useRef([]);
   const [expiresAt, setExpiresAt] = useState("");
   const [resendAvailableAt, setResendAvailableAt] = useState("");
   const [countdown, setCountdown] = useState(0);
@@ -175,6 +175,7 @@ export default function AuthPage({ mode }) {
     name: "password",
     defaultValue: "",
   });
+  const otp = otpDigits.join("");
   const strength = passwordScore(passwordValue);
   const destination =
     location.state?.from ||
@@ -246,7 +247,9 @@ export default function AuthPage({ mode }) {
   }, [location.pathname, location.search, location.state, navigate]);
 
   useEffect(() => {
-    if (step !== "verify-google") return undefined;
+    if (!["verify-registration", "verify-google", "verify-reset"].includes(step)) {
+      return undefined;
+    }
     const updateCountdowns = () => {
       const now = Date.now();
       setCountdown(expiresAt ? Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 1000)) : 0);
@@ -261,6 +264,71 @@ export default function AuthPage({ mode }) {
     return () => window.clearInterval(timer);
   }, [expiresAt, resendAvailableAt, step]);
 
+  useEffect(() => {
+    if (["verify-registration", "verify-google", "verify-reset"].includes(step)) {
+      otpInputRefs.current[0]?.focus();
+    }
+  }, [step]);
+
+  const clearOtp = () => setOtpDigits(Array(OTP_LENGTH).fill(""));
+
+  const handleOtpChange = (index, value) => {
+    const digits = value.replace(/\D/g, "");
+    if (digits.length > 1) {
+      const nextDigits = Array(OTP_LENGTH).fill("");
+      digits.slice(0, OTP_LENGTH).split("").forEach((digit, digitIndex) => {
+        nextDigits[digitIndex] = digit;
+      });
+      setOtpDigits(nextDigits);
+      otpInputRefs.current[Math.min(digits.length, OTP_LENGTH) - 1]?.focus();
+      return;
+    }
+
+    setOtpDigits((current) => {
+      const nextDigits = [...current];
+      nextDigits[index] = digits;
+      return nextDigits;
+    });
+    if (digits && index < OTP_LENGTH - 1) {
+      otpInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index, event) => {
+    if (event.key === "ArrowLeft" && index > 0) {
+      event.preventDefault();
+      otpInputRefs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowRight" && index < OTP_LENGTH - 1) {
+      event.preventDefault();
+      otpInputRefs.current[index + 1]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      otpInputRefs.current[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      otpInputRefs.current[OTP_LENGTH - 1]?.focus();
+    } else if (
+      event.key === "Backspace"
+      && !otpDigits[index]
+      && index > 0
+    ) {
+      event.preventDefault();
+      otpInputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (event) => {
+    const digits = event.clipboardData.getData("text").replace(/\D/g, "");
+    if (!digits) return;
+    event.preventDefault();
+    const nextDigits = Array(OTP_LENGTH).fill("");
+    digits.slice(0, OTP_LENGTH).split("").forEach((digit, index) => {
+      nextDigits[index] = digit;
+    });
+    setOtpDigits(nextDigits);
+    otpInputRefs.current[Math.min(digits.length, OTP_LENGTH) - 1]?.focus();
+  };
+
   const submit = async (values) => {
     setSubmitting(true);
     try {
@@ -273,15 +341,70 @@ export default function AuthPage({ mode }) {
         });
         setChallengeId(result.challengeId);
         setChallengeEmail(values.email);
-        setOtp("");
+        setChallengePassword(values.password);
+        clearOtp();
+        setExpiresAt(result.expiresAt || "");
+        setResendAvailableAt(result.resendAvailableAt || getResendAvailableAt());
         setStep("verify-registration");
-        toast.success("A verification code has been sent to your email.");
+        toast.success(
+          result.resumed
+            ? "Your account already exists but still needs verification. Continue with the code or resend it."
+            : "A verification code has been sent to your email.",
+        );
       } else {
         await login({ email: values.email, password: values.password });
         toast.success("Welcome back to Nishree Creations.");
         navigate(safeDestination, { replace: true });
       }
     } catch (error) {
+      const responseData = error?.response?.data;
+      if (!isRegister && responseData?.code === "EMAIL_VERIFICATION_REQUIRED") {
+        setChallengeId(responseData.challengeId);
+        setChallengeEmail(values.email);
+        setChallengePassword(values.password);
+        setExpiresAt(responseData.expiresAt || "");
+        setResendAvailableAt(responseData.resendAvailableAt || getResendAvailableAt());
+        clearOtp();
+        setStep("verify-registration");
+        toast.info("Your account is not verified yet. Enter the code or resend one.");
+        return;
+      }
+      if (responseData?.code === "OTP_EMAIL_DELIVERY_FAILED") {
+        setChallengeId("");
+        setChallengeEmail(values.email);
+        setChallengePassword(values.password);
+        setExpiresAt("");
+        setResendAvailableAt(getResendAvailableAt());
+        clearOtp();
+        setStep("verify-registration");
+        toast.error(responseData.message);
+        return;
+      }
+      if (responseData?.code === "OTP_RESEND_COOLDOWN") {
+        setChallengeId("");
+        setChallengeEmail(values.email);
+        setChallengePassword(values.password);
+        setExpiresAt("");
+        setResendAvailableAt(getResendAvailableAt());
+        clearOtp();
+        setStep("verify-registration");
+        toast.info(responseData.message);
+        return;
+      }
+      if (isRegister && responseData?.code === "ACCOUNT_ALREADY_EXISTS") {
+        toast.info("This email is already verified. Please sign in.");
+        navigate(`/login${location.search}`, {
+          replace: true,
+          state: location.state,
+        });
+        return;
+      }
+      if (isRegister && normalizeApiError(error).isNetworkError) {
+        toast.error(
+          "We couldn't confirm whether signup finished. Check your connection and retry with the same email and password; if your account was created, we'll continue verification without creating a duplicate.",
+        );
+        return;
+      }
       toast.error(normalizeApiError(error).message);
     } finally {
       setSubmitting(false);
@@ -293,6 +416,7 @@ export default function AuthPage({ mode }) {
     setSubmitting(true);
     try {
       await verifyRegistrationEmail({ challengeId, otp });
+      setChallengePassword("");
       toast.success("Your account is verified.");
       navigate(safeDestination, { replace: true });
     } catch (error) {
@@ -319,8 +443,15 @@ export default function AuthPage({ mode }) {
   const resendRegistrationCode = async () => {
     setSubmitting(true);
     try {
-      await resendRegistrationOtp({ challengeId });
-      setOtp("");
+      const result = await resendRegistrationOtp({
+        challengeId,
+        email: challengeEmail,
+        password: challengePassword,
+      });
+      setChallengeId(result.challengeId || challengeId);
+      clearOtp();
+      setExpiresAt(result.expiresAt || "");
+      setResendAvailableAt(result.resendAvailableAt || getResendAvailableAt());
       toast.success("A new verification code has been sent to your email.");
     } catch (error) {
       toast.error(normalizeApiError(error).message);
@@ -333,7 +464,7 @@ export default function AuthPage({ mode }) {
     setSubmitting(true);
     try {
       const result = await resendGoogleOtp({ challengeId });
-      setOtp("");
+      clearOtp();
       setExpiresAt(result.expiresAt);
       setResendAvailableAt(result.resendAvailableAt);
       toast.success("A new sign-in code has been sent to your email.");
@@ -353,8 +484,26 @@ export default function AuthPage({ mode }) {
       });
       setChallengeId(result.challengeId);
       setChallengeEmail(recoveryEmail.trim());
-      setOtp("");
+      clearOtp();
+      setResendAvailableAt(getResendAvailableAt());
       setStep("verify-reset");
+      toast.success(result.message);
+    } catch (error) {
+      toast.error(normalizeApiError(error).message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resendResetCode = async () => {
+    setSubmitting(true);
+    try {
+      const result = await authApi.requestPasswordReset({
+        email: challengeEmail,
+      });
+      setChallengeId(result.challengeId);
+      clearOtp();
+      setResendAvailableAt(getResendAvailableAt());
       toast.success(result.message);
     } catch (error) {
       toast.error(normalizeApiError(error).message);
@@ -413,34 +562,38 @@ export default function AuthPage({ mode }) {
     authApi.startGoogleLogin(safeDestination);
   };
 
-  const title =
-    step === "verify-registration"
-      ? "Check your email"
-      : step === "verify-google"
-        ? "One last step"
-        : step === "forgot-email"
-          ? "Reset your password"
-          : step === "verify-reset"
-            ? "Check your inbox"
-            : step === "reset-password"
-              ? "Choose a new password"
-              : isRegister
-                ? "Create Your Account"
-                : "Welcome Back";
+  const isGoogleStep = step === "verify-google";
+  const isOtpStep =
+    step === "verify-registration" || isGoogleStep || step === "verify-reset";
+  const title = isOtpStep
+    ? "Verify Your Email"
+    : step === "forgot-email"
+      ? "Forgot Password?"
+      : step === "reset-password"
+        ? "Choose a new password"
+        : isRegister
+          ? "Create Your Account"
+          : "Welcome Back";
   const description =
-    step === "verify-registration"
-      ? `We sent a six-digit verification code to ${challengeEmail}.`
-      : step === "verify-google"
-        ? "Enter the code we sent to your verified Google email to finish signing in."
-        : step === "forgot-email"
-          ? "Enter your account email and we’ll send a secure password reset code."
-          : step === "verify-reset"
-            ? `Enter the password reset code sent to ${challengeEmail}.`
-            : step === "reset-password"
-              ? "Choose a unique password between 8 and 72 characters."
-              : isRegister
-                ? "Join us and get started today."
-                : "Sign in to continue your journey.";
+    isOtpStep
+      ? step === "verify-google"
+        ? "Enter the verification code sent to your verified Google email address."
+        : "Enter the verification code sent to your registered email address."
+      : step === "forgot-email"
+        ? "No worries. Enter your registered email address and we'll help you reset your password."
+        : step === "reset-password"
+          ? "Choose a unique password between 8 and 72 characters."
+          : isRegister
+            ? "Join us and get started today."
+            : "Sign in to continue your journey.";
+
+  const eyebrow = isOtpStep
+    ? "SECURE VERIFICATION"
+    : isForgot
+      ? "ACCOUNT RECOVERY"
+      : isRegister
+        ? "YOUR NISHREE ACCOUNT"
+        : "WELCOME TO NISHREE";
 
   if (sessionLoading) {
     return (
@@ -451,77 +604,37 @@ export default function AuthPage({ mode }) {
   }
   if (user && !submitting) return <Navigate to={safeDestination} replace />;
 
-  const isGoogleStep = step === "verify-google";
-  const isOtpStep =
-    step === "verify-registration" || step === "verify-google" || step === "verify-reset";
-
   return (
     <section className="nishree-auth" aria-label="Account access">
-      <div className="auth-page-glow" aria-hidden="true" />
-      <div className="auth-experience">
-        <aside className="auth-story">
-          <img
-            src={authImage}
-            alt="Traditional silk sarees displayed in the Nishree Creations boutique"
-            className="auth-story-image"
-            loading="eager"
-            decoding="async"
-          />
-          <div className="auth-story-shade" />
-          <div className="auth-story-content">
-            <Link to="/" className="auth-brand auth-brand-light" aria-label="Nishree Attire home">
-              <BrandMark light />
-              <span><strong>NISHREE</strong><small>ATTIRE</small></span>
-            </Link>
-            <div className="auth-story-copy">
-              <span className="auth-story-kicker"><span /> ELEGANCE IN EVERY THREAD</span>
-              <h2>Tradition, made <em>personal.</em></h2>
-              <p>Discover thoughtfully chosen pieces, crafted for the moments that become memories.</p>
-            </div>
-            <div className="auth-story-foot">
-              <span className="auth-story-line" />
-              <span>Thoughtfully curated, timelessly yours</span>
-            </div>
-          </div>
-        </aside>
+      <div className="auth-form-wrap">
+        <header className="auth-heading" key={step}>
+          <span className="auth-eyebrow">{eyebrow}</span>
+          <h1>{title}</h1>
+          <p>{description}</p>
+        </header>
 
-        <div className="auth-main">
-          <Link to="/" className="auth-brand auth-brand-mobile" aria-label="Nishree Attire home">
-            <BrandMark />
-            <span><strong>NISHREE</strong><small>ATTIRE</small></span>
-          </Link>
-
-          <div className="auth-form-wrap">
-            <header className="auth-heading" key={step}>
-              <span className="auth-eyebrow">
-                {isForgot ? "ACCOUNT RECOVERY" : isRegister ? "YOUR NISHREE ACCOUNT" : "WELCOME TO NISHREE"}
-              </span>
-              <h1>{title}</h1>
-              <p>{description}</p>
-            </header>
-
-            {step === "credentials" && (
+        {step === "credentials" && (
+          <>
+            {googleEnabled && (
               <>
-                {googleEnabled && (
-                  <>
-                    <button
-                      className="auth-google-button"
-                      type="button"
-                      onClick={beginGoogleLogin}
-                      disabled={googleLoading || submitting}
-                    >
-                      {googleLoading ? (
-                        <LoaderCircle className="auth-spinner" size={19} aria-hidden="true" />
-                      ) : (
-                        <GoogleMark />
-                      )}
-                      <span>{googleLoading ? "Connecting to Google…" : "Continue with Google"}</span>
-                    </button>
-                    <div className="auth-divider"><span>or continue with email</span></div>
-                  </>
-                )}
+                <button
+                  className="auth-google-button"
+                  type="button"
+                  onClick={beginGoogleLogin}
+                  disabled={googleLoading || submitting}
+                >
+                  {googleLoading ? (
+                    <LoaderCircle className="auth-spinner" size={19} aria-hidden="true" />
+                  ) : (
+                    <GoogleMark />
+                  )}
+                  <span>{googleLoading ? "Connecting to Google…" : "Continue with Google"}</span>
+                </button>
+                <div className="auth-divider"><span>or continue with email</span></div>
+              </>
+            )}
 
-                <form className="auth-form" onSubmit={handleSubmit(submit)} noValidate>
+            <form className="auth-form" onSubmit={handleSubmit(submit)} noValidate>
                   {isRegister && (
                     <div className="auth-field">
                       <label htmlFor="auth-name">Full name</label>
@@ -541,7 +654,7 @@ export default function AuthPage({ mode }) {
                   )}
 
                   <div className="auth-field">
-                    <label htmlFor="auth-email">Email address</label>
+                    <label htmlFor="auth-email">{isForgot ? "Email Address" : "Email address"}</label>
                     <div className={inputShell}>
                       <Mail size={18} aria-hidden="true" />
                       <input
@@ -601,6 +714,8 @@ export default function AuthPage({ mode }) {
                         type="button"
                         onClick={() => setShowPassword((shown) => !shown)}
                         aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showPassword}
+                        aria-controls="auth-password"
                       >
                         {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                       </button>
@@ -641,139 +756,159 @@ export default function AuthPage({ mode }) {
                             type="button"
                             onClick={() => setShowConfirmPassword((shown) => !shown)}
                             aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                            aria-pressed={showConfirmPassword}
+                            aria-controls="auth-confirm-password"
                           >
                             {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                           </button>
                         </div>
                         <FieldError error={errors.confirmPassword} id="auth-confirm-password-error" />
                       </div>
-                      <label className="auth-terms">
+                      <div className="auth-terms">
                         <input
+                          id="auth-accepted-terms"
                           type="checkbox"
+                          aria-label="I agree to the Terms and Conditions"
                           aria-invalid={Boolean(errors.acceptedTerms)}
                           aria-describedby={errors.acceptedTerms ? "auth-terms-error" : undefined}
                           {...field("acceptedTerms")}
                         />
                         <span className="auth-checkbox" aria-hidden="true"><Check size={13} /></span>
-                        <span>I agree to the <Link to="/policies/terms" target="_blank" rel="noreferrer">Terms and Conditions</Link>.</span>
-                      </label>
+                        <span className="auth-terms-copy">
+                          <label htmlFor="auth-accepted-terms">I agree to the</label>{" "}
+                          <Link to="/policies/terms" target="_blank" rel="noreferrer">Terms and Conditions</Link>.
+                        </span>
+                      </div>
                       <FieldError error={errors.acceptedTerms} id="auth-terms-error" />
                     </>
                   )}
 
                   <AuthButton submitting={submitting}>
-                    {isRegister ? "Create account" : "Sign in"}
+                    {isRegister ? "Create Account" : "Sign In"}
                   </AuthButton>
-                </form>
-              </>
-            )}
+            </form>
+          </>
+        )}
 
-            {isOtpStep && (
-              <form
-                className="auth-form auth-otp-form"
-                onSubmit={isGoogleStep ? submitGoogleOtp : step === "verify-reset" ? verifyResetCode : submitRegistrationOtp}
+        {isOtpStep && (
+          <form
+            className="auth-form auth-otp-form"
+            onSubmit={isGoogleStep ? submitGoogleOtp : step === "verify-reset" ? verifyResetCode : submitRegistrationOtp}
+          >
+            <div className="auth-verified-email">
+              <span className="auth-email-icon"><Mail size={17} /></span>
+              <span>
+                <small>Verification code sent to</small>
+                <strong>{isGoogleStep ? maskedEmail || "your Google email" : challengeEmail}</strong>
+              </span>
+              <ShieldCheck size={18} aria-hidden="true" />
+            </div>
+            <fieldset className="auth-field auth-otp-fieldset">
+              <legend>Six-digit verification code</legend>
+              <div
+                className="auth-otp-group"
+                role="group"
+                aria-label="Six-digit verification code"
+                onPaste={handleOtpPaste}
               >
-                {isGoogleStep && (
-                  <div className="auth-verified-email">
-                    <span className="auth-email-icon"><Mail size={17} /></span>
-                    <span><small>Verification code sent to</small><strong>{maskedEmail || "your Google email"}</strong></span>
-                    <ShieldCheck size={18} aria-label="Google email verified" />
-                  </div>
+                {otpDigits.map((digit, index) => (
+                  <input
+                    key={index}
+                    ref={(element) => {
+                      otpInputRefs.current[index] = element;
+                    }}
+                    id={`auth-otp-${index}`}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete={index === 0 ? "one-time-code" : "off"}
+                    pattern="[0-9]*"
+                    maxLength={index === 0 ? OTP_LENGTH : 1}
+                    value={digit}
+                    onChange={(event) => handleOtpChange(index, event.target.value)}
+                    onKeyDown={(event) => handleOtpKeyDown(index, event)}
+                    aria-label={`Digit ${index + 1} of ${OTP_LENGTH}`}
+                    required
+                  />
+                ))}
+              </div>
+            </fieldset>
+            {step !== "verify-reset" && (
+              <div className="auth-otp-meta" role="status">
+                {countdown > 0 ? (
+                  <span>Code expires in <strong>{formatCountdown(countdown)}</strong></span>
+                ) : (
+                  <span className="auth-expired-message">
+                    {!expiresAt
+                      ? "Request a code to continue."
+                      : isGoogleStep
+                      ? "This code has expired. Start Google sign-in again."
+                      : "This code has expired. Resend a code to continue."}
+                  </span>
                 )}
-                <div className="auth-field">
-                  <label htmlFor="auth-otp">Six-digit verification code</label>
-                  <div className={`${inputShell} auth-otp-control`}>
-                    <ShieldCheck size={18} aria-hidden="true" />
-                    <input
-                      id="auth-otp"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      pattern="[0-9]{6}"
-                      maxLength={6}
-                      value={otp}
-                      onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                      placeholder="000000"
-                      aria-label="Six-digit verification code"
-                      required
-                    />
-                  </div>
-                </div>
-                {isGoogleStep && (
-                  <div className="auth-otp-meta" role="status">
-                    {countdown > 0 ? (
-                      <span>Code expires in <strong>{formatCountdown(countdown)}</strong></span>
-                    ) : (
-                      <span className="auth-expired-message">This code has expired. Start Google sign-in again.</span>
-                    )}
-                  </div>
-                )}
-                <AuthButton submitting={submitting} disabled={otp.length !== 6}>
-                  {isGoogleStep ? "Verify and sign in" : "Verify code"}
-                </AuthButton>
-                {step === "verify-registration" && (
-                  <button
-                    className="auth-secondary-action"
-                    type="button"
-                    onClick={resendRegistrationCode}
-                    disabled={submitting}
-                  >
-                    <RefreshCw size={15} /> Send a new code
-                  </button>
-                )}
-                {isGoogleStep && countdown > 0 && (
-                  <button
-                    className="auth-secondary-action"
-                    type="button"
-                    onClick={resendGoogleCode}
-                    disabled={submitting || resendCountdown > 0}
-                  >
-                    <RefreshCw size={15} />
-                    {resendCountdown > 0 ? `Resend code in ${formatCountdown(resendCountdown)}` : "Resend code"}
-                  </button>
-                )}
-                <button
-                  className="auth-back-action"
-                  type="button"
-                  onClick={() => {
-                    if (isGoogleStep) {
-                      setStep("credentials");
-                      setOtp("");
-                    } else if (step === "verify-reset") {
-                      setStep("forgot-email");
-                    } else {
-                      setStep("credentials");
-                    }
-                  }}
-                >
-                  <ArrowLeft size={15} />
-                  {isGoogleStep ? "Back to sign in" : step === "verify-reset" ? "Use a different email" : "Return to account details"}
-                </button>
-              </form>
+              </div>
             )}
+            <AuthButton
+              submitting={submitting}
+              disabled={!challengeId || otpDigits.some((digit) => !digit)}
+            >
+              Verify &amp; Continue
+            </AuthButton>
+            <div className="auth-resend-row">
+              <span>Didn't receive the code?</span>
+              <button
+                className="auth-secondary-action"
+                type="button"
+                onClick={isGoogleStep ? resendGoogleCode : step === "verify-reset" ? resendResetCode : resendRegistrationCode}
+                disabled={submitting || resendCountdown > 0}
+              >
+                {resendCountdown > 0
+                  ? `Resend OTP in ${formatCountdown(resendCountdown)}`
+                  : "Resend OTP"}
+              </button>
+            </div>
+            <button
+              className="auth-back-action"
+              type="button"
+              onClick={() => {
+                if (isGoogleStep) {
+                  setStep("credentials");
+                  clearOtp();
+                } else if (step === "verify-reset") {
+                  setStep("forgot-email");
+                } else {
+                  setStep("credentials");
+                }
+              }}
+            >
+              <span className="auth-back-action-icon"><ArrowLeft size={15} aria-hidden="true" /></span>
+              {isGoogleStep ? "Back to sign in" : step === "verify-reset" ? "Use a different email" : "Return to account details"}
+            </button>
+          </form>
+        )}
 
-            {step === "forgot-email" && (
-              <form className="auth-form" onSubmit={requestResetCode}>
-                <div className="auth-field">
-                  <label htmlFor="recovery-email">Email address</label>
-                  <div className={inputShell}>
-                    <Mail size={18} aria-hidden="true" />
-                    <input
-                      id="recovery-email"
-                      type="email"
-                      autoComplete="email"
-                      maxLength={254}
-                      value={recoveryEmail}
-                      onChange={(event) => setRecoveryEmail(event.target.value)}
-                      placeholder="you@example.com"
-                      required
-                    />
-                  </div>
-                </div>
-                <AuthButton submitting={submitting} disabled={!recoveryEmail.trim()}>
-                  Send reset code
-                </AuthButton>
-              </form>
-            )}
+        {step === "forgot-email" && (
+          <form className="auth-form" onSubmit={requestResetCode}>
+            <div className="auth-field">
+              <label htmlFor="recovery-email">Email Address</label>
+              <div className={inputShell}>
+                <Mail size={18} aria-hidden="true" />
+                <input
+                  id="recovery-email"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  value={recoveryEmail}
+                  onChange={(event) => setRecoveryEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  required
+                />
+              </div>
+            </div>
+            <AuthButton submitting={submitting} disabled={!recoveryEmail.trim()}>
+              Send Verification Code
+            </AuthButton>
+          </form>
+        )}
 
             {step === "reset-password" && (
               <form className="auth-form" onSubmit={submitNewPassword}>
@@ -834,21 +969,14 @@ export default function AuthPage({ mode }) {
               {isForgot && step === "forgot-email" && (
                 <p>Remembered your password? <Link to="/login">Sign in</Link></p>
               )}
-              {step !== "credentials" && step !== "forgot-email" && step !== "reset-password" && (
-                <p><Link to="/login">Return to sign in</Link></p>
+              {isOtpStep && (
+                <p><Link to="/login">Back to Sign In</Link></p>
               )}
               {step === "reset-password" && (
-                <p><Link to="/login">Return to sign in</Link></p>
+                <p><Link to="/login">Back to Sign In</Link></p>
               )}
-              <div className="auth-security-note">
-                <ShieldCheck size={16} aria-hidden="true" />
-                <span>Your account is protected with secure session handling.</span>
-              </div>
             </footer>
-          </div>
-        </div>
       </div>
-      <p className="auth-copyright">© {new Date().getFullYear()} Nishree Attire <span>·</span> Elegance in every thread</p>
     </section>
   );
 }

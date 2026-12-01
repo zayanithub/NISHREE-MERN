@@ -1,0 +1,112 @@
+{
+  "NIS-KATAN-SOFT-SILK-SAREE": {
+    "colors": ["Mixed lavender and maroon|", "Lavender|Navy and gold border", "Lavender|Navy and gold border", "Maroon|Rose gold border", "Maroon|Rose gold border", "Maroon|Rose gold border", "Lavender|Navy and gold border"],
+    "groups": [[2, 3, 7], [4, 5, 6]],
+    "canonical": [2, 3, 7],
+    "manualReview": { "1": "The frame shows two different saree colours together, so it cannot belong to either single-colour gallery." }
+  },
+  "NIS-EXCLUSIVE-KATAN-PAITHANI-SILK-SAREE": {
+    "colors": ["Teal blue|Gold border", "Fuchsia|Gold border", "Violet|Silver border", "Violet|Silver border", "Yellow|Gold border", "Deep purple|Gold border"],
+    "groups": [[3, 4]],
+    "canonical": [1]
+  },
+  "NIS-BANARAS-KOTA-CHECK-PAITHANI-SAREE": {
+    "colors": ["Sage grey|Peach and plum border", "Sage grey|Peach and plum border", "Lavender|Charcoal floral border", "Pale green|Brown and plum border", "Blush pink|Brown and plum border", "Pale green|Brown and plum border", "Peach|Coral border", "Blush pink|Brown and plum border", "Mint green|Plum border"],
+    "groups": [[1, 2], [4, 6], [5, 8]],
+    "canonical": [1, 2]
+  },
+  "NIS-EXCLUSIVE-HANDLOOM-PURE-KATAN-SILK-SAREE": {
+    "colors": ["Magenta|Red and gold border", "Orange|Red and gold border", "Purple|Cream and gold border", "Blue|Red and gold border", "Emerald green|Red and gold border", "Royal blue|Red and gold border"],
+    "canonical": [1]
+  },
+  "NIS-PURE-HANDLOOM-KATAN-SILK-SAREE": {
+    "colors": ["Burgundy|Pink border", "Ivory|Coral border", "Deep purple|Fuchsia border", "Royal blue|Gold border", "Purple|Silver border", "Maroon|Red border", "Cobalt blue|Red border", "Teal|Red border", "Ivory|Red border", "Wine|Copper border", "Burgundy|Pink border", "Deep maroon|Rose border", "Violet|Red border", "Royal blue|Magenta border"],
+    "canonical": [1]
+  },
+  "NIS-TRENDING-MERCERISED-COTTON-SAREE": {
+    "colors": ["Burgundy|Gold stripe border", "Purple|Mustard border", "Burgundy|Gold stripe border", "Emerald green|Royal blue border", "Emerald green|Royal blue border", "Teal|Purple pallu", "Wine|Olive border", "Emerald green|Royal blue border", "Maroon|Teal border", "Navy blue|Mustard border"],
+    "groups": [[1, 3], [4, 5, 8]],
+    "canonical": [1, 3]
+  },
+  "NIS-COUPLES-COMBO-SPECIAL-LOVE-EDITION": {
+    "colors": ["Navy blue|White and blue shirt", "Teal|Green shirt", "Pink|White shirt", "Mustard|Cream shirt", "Peach|White shirt", "Dark green|Rust shirt", "Navy blue|White and blue shirt", "Black|Grey shirt", "Black|White shirt", "Teal|Green shirt", "Royal blue|White shirt", "Maroon|White shirt", "Royal blue|White shirt", "Deep teal|White shirt", "Mustard|Cream shirt", "Rust|Teal shirt", "Wine|Cream shirt", "Forest green|White shirt", "Navy blue|White shirt", "Lime green|White shirt", "Wine|White shirt", "Pink|White shirt", "Royal blue|White shirt", "Yellow|Pink and white shirt", "Blue|White shirt", "Navy blue|White shirt", "Teal|White shirt", "Olive|White shirt", "Brown|White shirt", "Green|White shirt", "Orange|White shirt", "Mustard|White shirt", "Yellow|White shirt", "Coral|White shirt", "Dark green|White shirt", "Blue|Lime shirt", "Green|White shirt", "Red|White shirt", "Purple|White shirt", "Orange|White shirt", "Black|White shirt", "Navy blue|White shirt", "Plum|Pink shirt", "Beige|White shirt", "Forest green|White shirt", "Red|White shirt", "Dark green|White shirt", "Violet|White shirt", "Pink|White shirt", "Plum|Pink shirt", "Yellow|White shirt", "Violet|White shirt", "Blue|White shirt", "Teal|White shirt"],
+    "groups": [[1, 7], [3, 22], [43, 50], [48, 52]],
+    "canonical": [1, 7]
+  },
+  "NIS-3D-EMBOSSED-ART-SILK-SAREE-AND-MENSWEAR-COMBO": {
+    "colors": ["Mustard|Cream shirt", "Emerald green|Cream shirt", "Royal blue|White shirt", "Sky blue|White shirt", "Black|White shirt", "Black|White shirt", "Lime green|Cream shirt", "Navy blue|White shirt", "Orange|White shirt", "Red|White shirt", "Yellow green|Cream shirt", "Yellow|Cream shirt", "Blue|White shirt", "Purple|Cream shirt", "Deep teal|White shirt", "Red|White shirt", "Orange|Cream shirt", "Mustard|Cream shirt", "Peach|Cream shirt", "Aqua|White shirt", "Lime green|Cream shirt", "Green|Cream shirt", "Cyan|White shirt", "Plum|White shirt", "Lavender|Cream shirt", "Beige|Cream shirt", "Red|White shirt", "Blue|White shirt", "Royal blue|White shirt", "Charcoal|White shirt", "Orange|Cream shirt", "Lime green|Cream shirt", "Peach|White shirt", "Coral|White shirt", "Orange|White shirt", "Dark green|White shirt", "Mint green|Cream shirt", "Pink|White shirt", "Dark green|White shirt", "Orange|Cream shirt", "Magenta|White shirt", "Blue|White shirt", "Navy blue|White shirt", "Beige|Cream shirt", "Blue green|White shirt", "Red|White shirt", "Mustard|Cream shirt", "Orange|White shirt", "Teal|White shirt", "Teal|White shirt", "Green|Cream shirt", "Maroon|White shirt", "Blue|White shirt"],
+    "canonical": [1]
+  },
+  "NIS-PREMIUM-SIROSKI-FANCY-SAREE": {
+    "colors": ["Purple|Green blouse", "Dusty rose|Peach blouse", "Mustard|Gold blouse", "Green|Purple blouse", "Dusty rose|Gold blouse", "Mustard|Gold blouse", "Green|Purple blouse", "Purple|Green blouse", "Green|Purple blouse", "Dusty rose|Gold blouse", "Purple|Green blouse", "Mustard|Gold blouse"],
+    "groups": [[1, 8, 11], [2, 5, 10], [3, 6, 12], [4, 7, 9]],
+    "canonical": [1, 8, 11]
+  },
+  "NIS-GRAND-WEDDING-SILK-PATTU-SAREE": {
+    "colors": ["Teal green|Gold border", "Sage green|Coral border", "Rose|Mustard border", "Green|Magenta border", "Purple|Green border", "Green|Red border", "Yellow green|Gold border", "Olive|Fuchsia border", "Brown|Gold border", "Teal|Copper border", "Magenta|Gold border", "Mustard|Green border", "Lime green|Gold border", "Pink|Teal border", "Royal blue|Mustard border", "Teal green|Gold border", "Blue|Coral border", "Mustard|Green border", "Green|Pink border", "Mustard|Blue border", "Cobalt blue|Pink border", "Mustard|Teal border", "Mint|Pink border", "Amber|Teal border", "Coral|Blue border", "Bronze|Copper border", "Mint green|Olive border", "Pink|Gold border", "Blue|Red border", "Mint green|Beige border"],
+    "canonical": [2],
+    "manualReview": {
+      "1": "This teal-green saree is visually close to image 16, but the shade and border appear different. Confirm whether these are separate colourways before publishing.",
+      "16": "This sage-green saree is visually close to image 1, but the shade and border appear different. Confirm whether these are separate colourways before publishing."
+    }
+  },
+  "NIS-KALYANI-COTTON-SAREE": {
+    "colors": ["Purple|Gold border", "Maroon|Emerald border", "Yellow|Purple border", "Taupe|Purple border", "Orange|Green border", "Mustard|Brown border", "Teal|Green border", "Maroon|Emerald border", "Taupe|Purple border", "Yellow|Purple border", "Yellow|Pink border", "Purple|Gold border", "Lime green|Dark border", "Taupe|Purple border", "Orange|Green border", "Red|Black border", "Mustard|Dark border", "Olive|Dark border", "Taupe|Purple border", "Salmon|Teal border", "Taupe|Purple border", "Grey beige|Purple border", "Black|Pink border"],
+    "groups": [[1, 12], [2, 8], [3, 10], [5, 15]],
+    "canonical": [1, 12],
+    "manualReview": {
+      "4,9,14,19,21,22": "Images show closely related beige/taupe sarees with contrast borders; confirm whether these are the same colourway in additional views or separate shades before publishing.",
+      "6,17": "These mustard-toned sarees have related palettes but appear to have different border treatments. Confirm the design identity before publishing."
+    }
+  },
+  "NIS-KANCHI-CELEBRITY-ELITE-SILK-SAREE": {
+    "colors": ["Deep purple|Green gold border", "Lavender|Pink gold border", "Grey|Pink border", "Emerald green|Pink border", "Mint|Pink border", "Rust|Pink border", "Grey|Green gold border", "Slate blue|Gold border", "Dark green|Gold border", "Steel blue|Pink border", "Mustard|Pink border", "Slate grey|Pink border"],
+    "canonical": [1]
+  },
+  "NIS-KHADHI-COTTON-GINI-SAREE": {
+    "colors": ["Coral pink", "Royal blue", "Violet", "Sky blue", "Grey", "Pink", "White", "Red", "Black", "Bottle green", "Purple", "Yellow", "Parrot green", "Orange", "Navy blue", "Peacock blue", "Baby pink"],
+    "canonical": [1]
+  },
+  "NIS-PURE-HANDLOOM-KADHI-COTTON-SAREE": {
+    "colors": ["Navy blue|Gold checks", "Black|Gold checks", "Purple|Gold checks", "Deep teal|Gold checks", "Blue teal|Gold checks", "Dark green|Gold checks", "Brown|Gold checks", "Maroon|Gold checks", "Olive green|Gold checks", "Black|Gold checks", "Olive green|Gold checks", "Green|Gold checks", "Magenta|Gold checks", "Navy blue|Gold checks", "Maroon|Gold checks", "Navy blue|Gold checks", "Teal|Gold checks", "Purple|Gold checks", "Royal blue|Gold checks", "Navy blue|Gold checks", "Dark green|Gold checks", "Brown|Gold checks"],
+    "groups": [[1, 14], [2, 10], [3, 18], [5, 17], [6, 21], [7, 22], [8, 15], [9, 11]],
+    "canonical": [1, 14]
+  },
+  "NIS-COTTON-CANDY-LINEN-COTTON-SAREE": {
+    "colors": ["Green|Pink floral border", "Grey|Dusty rose floral", "Blue grey|Pink floral pallu", "Wine|Grey floral border", "Pastel mint|Floral", "Teal|Floral", "Multicolour pastel|Floral", "Slate blue|Grey print", "Dark maroon|Floral", "Teal|Dark floral", "Navy blue|Coral floral border", "Ivory|Black line pattern", "Purple|Gold pattern", "Brown|Geometric", "Blue grey|Tan stripe", "Coral pink|Red pattern", "Multicolour pastel|Floral", "Turquoise|Pink border", "Grey|Black chevron", "Ivory|Green print", "Slate grey|Green pattern", "Blue|Red floral", "Pale blue|Grey floral", "Pink|Floral", "Dark teal|Floral", "Navy blue|Coral", "Dark green|Pink pattern", "Wine|Floral", "Blue|Navy pattern", "Burgundy|Gold pattern", "Wine|Green pattern", "Brown|Green pattern", "Mint green|Orange motifs", "Sky blue|Orange motifs", "Silver grey|Orange motifs", "Pink|Magenta motifs", "Teal|Floral", "Turquoise|Multicolour pallu", "Lavender|Gold motifs"],
+    "canonical": [1]
+  },
+  "NIS-SAMUTHRIKA-MEENA-VIRA-OOSI-AND-PUTTA-BRIDAL-SILK-SAREE": {
+    "colors": ["Pink|Purple border", "Mustard|Navy border", "Lavender|Navy border", "Pink|Teal border", "Grey|Pink border", "Grey|Plum border", "Taupe|Teal border", "Yellow|Dark green border", "Orange|Purple border", "Mustard|Copper border", "Turquoise|Purple border", "Dusty pink|Green border", "Ivory|Green border", "Dark green|Teal border"],
+    "canonical": [1]
+  },
+  "NIS-FANCY-POCHAMPALLY-SILK-SAREE": {
+    "colors": ["Orange|Purple pattern", "Navy blue|Orange pallu", "Fuchsia|Olive pallu", "Sky blue|Black pallu", "Lime green|Maroon pallu", "Purple|Orange pallu", "Pink|Blue pallu", "Yellow|Red pallu", "Green|Purple pallu", "Royal blue|Red pallu", "Yellow|Purple pallu", "Peach|Magenta pallu", "Forest green|Rust pallu", "Green|Red pallu", "Pink|Purple pallu", "Magenta|Olive pallu", "White|Blue pallu", "Pink|Purple pallu", "Blue|Orange pallu", "Green|Orange pallu", "Mint|Teal pallu", "Maroon|White pallu", "Grey blue|Purple pallu", "Mustard|Red pallu"],
+    "canonical": [1]
+  },
+  "NIS-ZARI-BUTTA-SILK-COTTON-SAREE": {
+    "colors": ["Purple|Lavender pallu", "Green|Pink pallu", "Fuchsia|Green pallu", "Yellow|Blue pallu", "Yellow|Blue pallu", "Teal|Purple pallu", "Beige|Burgundy pallu", "Blue|Magenta pallu", "Red|Wine pallu", "Turquoise|Purple pallu", "Purple|Green pallu", "Beige|Pink pallu", "Teal|Pink pallu", "Blue|Plum pallu", "Pale green|Black pallu", "Pink|Burgundy pallu", "Teal|Red pallu", "Yellow|Black pallu", "Lavender|Blue pallu", "Fuchsia|Teal pallu", "Navy blue|Teal pallu"],
+    "groups": [[4, 5]],
+    "canonical": [1, 2, 3, 4, 5]
+  },
+  "NIS-ARNI-SOFT-SILK-WEDDING-SAREE": {
+    "colors": ["Sky blue|Navy border", "Fuchsia|Navy border", "Burgundy|Lavender border", "Olive green|Dark border", "Royal blue|Teal border", "Dark teal|Pink border", "Lavender|Navy border", "Pink|Navy border", "Navy blue|Gold border", "Violet|Navy border", "Rose pink|Navy border", "Lavender|Navy border", "Mauve|Navy border", "Emerald green|Lime border", "Blue|Teal border", "Rose|Brown border", "Olive green|Mustard border", "Olive green|Yellow border", "Purple|Teal border", "Navy blue|Teal border", "Fuchsia|Purple border", "Lavender|Navy border", "Deep purple|Teal border", "Pink|Purple border", "Navy blue|Lavender border", "Teal|Green border", "Mint green|Dark border", "Dark green|Wine border", "Sky blue|Navy border", "Green|Dark border", "Blue|Lavender border", "Magenta|Wine border", "Mustard|Dark border", "Purple|Wine border", "Navy blue|Teal border", "Indigo|Cyan border"],
+    "canonical": [1]
+  },
+  "NIS-KANCHIPURAM-SOFT-SILK-SAREE": {
+    "colors": ["Black|Mustard border", "Green|Pink border", "Navy blue|Mustard border", "Beige|Rust border", "Beige|Pink border", "Fuchsia|Silver border", "Teal|Gold border", "Burgundy|Rust border", "Teal|Pink border", "Blue|Red border", "Orange|Gold border", "Wine|Gold border", "Rust|Dark green border", "Burgundy|Gold border", "Indigo|Pale silver border", "Wine|Gold border", "Wine|Rust border", "Indigo|Silver border", "Orange|Maroon border", "Yellow|Orange border", "Red|Gold border", "Magenta|Gold border", "Red|Blue border", "Maroon|Gold border", "Navy blue|Copper border", "Navy blue|Gold border", "Navy blue|Pink border", "Cyan|Pink border", "Wine|Gold border", "Deep teal|Wine border", "Rust|Dark green border", "Rust|Gold border", "Wine|Gold border", "Teal|Gold border", "Wine|Gold border", "Cyan|Gold border", "Mustard|Orange border", "Dark green|Rust border", "Orange|Gold border", "Wine|Gold border", "Cyan|Pink border", "Dark green|Rust border", "Rust|Burgundy border", "Dark green|Gold border", "Navy blue|Rust border"],
+    "canonical": [1]
+  },
+  "NIS-PREMIUM-SILVER-ZARI-SOFT-SILK-SAREE": {
+    "colors": ["Maroon|Silver border", "Indigo|Silver border", "Coral red|Silver border", "Teal|Silver border", "Navy blue|Silver border", "Sky blue|Silver border", "Black|Silver border", "Mustard|Silver border", "Red|Silver border", "Sky blue|Silver border", "Purple|Silver border", "Green|Silver border", "Purple|Silver border", "Royal blue|Silver border", "Cobalt blue|Silver border", "Fuchsia|Silver border", "Dark green|Silver border", "Burgundy|Silver border", "Maroon|Silver border", "Red|Silver border", "Indigo|Silver border", "Orange|Silver border", "Purple|Silver border", "Orange|Silver border", "Purple|Silver border"],
+    "canonical": [1]
+  },
+  "NIS-PLAIN-SOFT-SILK-SAREE": {
+    "colors": ["Brown|Teal border", "Dark green|Navy border", "Emerald green|Maroon border", "Blue|Purple border", "Royal blue|Dark teal border", "Sky blue|Purple border", "Magenta|Blue border"],
+    "canonical": [1]
+  },
+  "NIS-ORIGINAL-CREPE-SAREE": {
+    "colors": ["Orange|Yellow pattern", "Orange|Teal floral", "Lime green|Blue pattern", "Red|Teal floral", "Royal blue|Multicolour floral", "Taupe|Teal butta", "Lime green|Purple floral", "Peach|Green floral", "Magenta|", "Mustard|Brown pattern", "Purple|Pink floral", "Brown|Cream geometric", "Turquoise|Red floral", "Pink|Green floral", "Olive green|Pink floral", "Pink|Blue floral", "Olive green|Mustard pattern", "Blue|Pink floral", "Purple|Orange pattern", "Pink|Blue floral", "Green|Yellow print", "Blue|Pink print", "Green|Black abstract", "Teal|Red print", "Turquoise|Rust floral"],
+    "canonical": [1]
+  }
+}

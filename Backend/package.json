@@ -9,17 +9,20 @@
   "scripts": {
     "test": "node --test",
     "check": "node testing/check-syntax.mjs",
+    "cleanup:seed-stock": "node scripts/cleanupSeedInventory.js",
     "stock:set-10": "node scripts/setProductStockToTen.js",
+    "purge:commerce-history": "node scripts/purgeCommerceHistory.js",
     "migrate:legacy-product-images": "node scripts/migrateLegacyProductImages.js",
     "seed:products": "node seed/seedProducts.js",
     "seed:blogs": "node seed/seedBlogPosts.js",
     "seed:roles": "node seed/seedRoles.js",
     "seed:admin": "node seed/seedAdmin.js",
+    "phonepe:check": "node testing/diagnose-phonepe.mjs",
+    "phonepe:reconcile": "node scripts/reconcilePhonePePayments.js",
     "start": "node index.js",
     "dev": "nodemon index.js",
     "resend:diagnose": "node testing/diagnose-resend.mjs",
-    "resend:diagnose-domain": "node testing/diagnose-resend-domain.mjs",
-    "test:webhook:local": "node testing/verify-webhook-local.mjs"
+    "resend:diagnose-domain": "node testing/diagnose-resend-domain.mjs"
   },
   "keywords": [],
   "author": "",
@@ -27,6 +30,7 @@
   "type": "module",
   "dependencies": {
     "@ngrok/ngrok": "^1.7.0",
+    "@phonepe-pg/pg-sdk-node": "^2.0.6",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
     "cookie-parser": "^1.4.7",
@@ -39,11 +43,13 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.11.2",
     "multer": "^2.4.0",
-    "razorpay": "^2.9.8",
     "resend": "^6.37.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
+  },
+  "overrides": {
+    "minimatch": "^11.0.1"
   }
 }

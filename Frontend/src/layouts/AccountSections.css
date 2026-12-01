@@ -4,17 +4,17 @@
 .account-route-content .my-reviews-page,
 .account-route-content .notifications-page,
 .account-route-content .return-exchange-page {
-  color: #351018;
+  color: #3B2418;
 }
 
 .account-route-content .breadcrumbs {
-  color: #947e70;
+  color: #3B2418;
   font-size: 9px;
   letter-spacing: .025em;
 }
 
 .account-route-content .breadcrumbs a {
-  color: #74434a;
+  color: #3B2418;
 }
 
 .account-route-content .page-title-row {
@@ -24,12 +24,12 @@
   margin-bottom: 25px;
   padding: clamp(20px, 3vw, 31px);
   overflow: hidden;
-  border: 1px solid #ecdfd5;
+  border: 1px solid #F2E8DA;
   border-radius: 17px;
   background:
-    radial-gradient(ellipse at 91% 11%, rgba(214, 173, 112, .21), transparent 34%),
-    linear-gradient(112deg, #fff9f3 0%, #fbefeb 58%, #f5e6dc 100%);
-  box-shadow: 0 12px 30px rgba(74, 16, 28, .045);
+    radial-gradient(ellipse at 91% 11%, rgba(59, 36, 24, 0.210), transparent 34%),
+    linear-gradient(112deg, #F2E8DA 0%, #F2E8DA 58%, #F2E8DA 100%);
+  box-shadow: 0 12px 30px rgba(59, 36, 24, 0.045);
 }
 
 .account-route-content .page-title-row::after {
@@ -38,9 +38,9 @@
   right: 7%;
   width: 245px;
   height: 245px;
-  border: 1px solid rgba(152, 108, 72, .14);
+  border: 1px solid rgba(59, 36, 24, 0.140);
   border-radius: 50%;
-  box-shadow: 0 0 0 20px rgba(255,255,255,.11), 0 0 0 41px rgba(152,108,72,.045);
+  box-shadow: 0 0 0 20px rgba(242, 232, 218, 0.110), 0 0 0 41px rgba(59, 36, 24, 0.045);
   content: "";
   pointer-events: none;
 }
@@ -54,7 +54,7 @@
 
 .account-route-content .page-title-row .eyebrow,
 .account-route-content .returns-hero .eyebrow {
-  color: #9a7453;
+  color: #3B2418;
   font-size: 8px;
   font-weight: 750;
   letter-spacing: .18em;
@@ -62,7 +62,7 @@
 
 .account-route-content .page-title-row h1 {
   margin: 8px 0 5px;
-  color: #4a101c;
+  color: #3B2418;
   font-family: var(--serif);
   font-size: clamp(35px, 4vw, 48px);
   font-weight: 500;
@@ -75,7 +75,7 @@
 .account-route-content .address-page-intro {
   max-width: 590px;
   margin: 8px 0 0;
-  color: #806f65;
+  color: #3B2418;
   font-size: 10px;
   line-height: 1.7;
 }
@@ -84,7 +84,7 @@
 .account-route-content .page-title-row > div > .button {
   min-height: 43px;
   border-radius: 8px;
-  box-shadow: 0 7px 16px rgba(74, 16, 28, .12);
+  box-shadow: 0 7px 16px rgba(59, 36, 24, 0.120);
 }
 
 .account-route-content .page-title-row > .text-link {
@@ -93,10 +93,10 @@
   align-items: center;
   gap: 7px;
   padding: 0 13px;
-  border: 1px solid #dfcbb5;
+  border: 1px solid #F2E8DA;
   border-radius: 99px;
-  background: rgba(255,255,255,.65);
-  color: #642432;
+  background: rgba(242, 232, 218, 0.650);
+  color: #3B2418;
   font-size: 9px;
   font-weight: 700;
   text-decoration: none;
@@ -105,12 +105,12 @@
 
 .account-route-content .page-title-row > .text-link:hover {
   transform: translateY(-1px);
-  border-color: #b99061;
-  background: #fffdf9;
+  border-color: #3B2418;
+  background: #F2E8DA;
 }
 
 .account-route-content :is(button, a, input, select, textarea):focus-visible {
-  outline: 2px solid #b68b56;
+  outline: 2px solid #3B2418;
   outline-offset: 3px;
 }
 
@@ -123,27 +123,27 @@
   grid-template-columns: 118px minmax(0, 1fr) auto;
   gap: 21px;
   padding: 16px;
-  border-color: #eee2d8;
+  border-color: #F2E8DA;
   border-radius: 15px;
-  background: #fffdf9;
-  box-shadow: 0 10px 24px rgba(58, 28, 27, .045);
+  background: #F2E8DA;
+  box-shadow: 0 10px 24px rgba(59, 36, 24, 0.045);
 }
 
 .account-route-content .wishlist-account-image {
   width: 118px;
   height: 145px;
   border-radius: 9px;
-  background: #f5e9e3;
+  background: #F2E8DA;
 }
 
 .account-route-content .wishlist-account-name {
-  color: #4a101c;
+  color: #3B2418;
   font-family: var(--serif);
   font-size: 21px;
 }
 
 .account-route-content .wishlist-price-line strong {
-  color: #4a101c;
+  color: #3B2418;
   font-size: 13px;
 }
 
@@ -158,44 +158,44 @@
 
 .account-route-content .wishlist-variant-field select {
   min-height: 39px;
-  border-color: #e4d7cb;
+  border-color: #F2E8DA;
   border-radius: 7px;
-  background: #fffdf9;
+  background: #F2E8DA;
 }
 
 /* Address book */
 .account-route-content .address-page-guide {
   margin: 0 0 19px;
   padding: 18px;
-  border-color: #eee2d8;
+  border-color: #F2E8DA;
   border-radius: 13px;
-  background: linear-gradient(115deg, #fffdf9, #fbf3eb);
-  box-shadow: 0 8px 22px rgba(58, 28, 27, .035);
+  background: linear-gradient(115deg, #F2E8DA, #F2E8DA);
+  box-shadow: 0 8px 22px rgba(59, 36, 24, 0.035);
 }
 
 .account-route-content .address-guide-icon {
   width: 43px;
   height: 43px;
-  background: #f4e7df;
-  color: #702738;
+  background: #F2E8DA;
+  color: #3B2418;
 }
 
 .account-route-content .address-page-guide strong {
-  color: #4a101c;
+  color: #3B2418;
   font-size: 17px;
 }
 
 .account-route-content .address-page-guide p {
   max-width: 680px;
-  color: #817167;
+  color: #3B2418;
   font-size: 9px;
 }
 
 .account-route-content .address-count {
-  border: 1px solid #e8d9c8;
+  border: 1px solid #F2E8DA;
   border-radius: 99px;
-  background: #fffaf3;
-  color: #745d4c;
+  background: #F2E8DA;
+  color: #3B2418;
 }
 
 .account-route-content .address-card-grid {
@@ -207,15 +207,15 @@
   min-height: 275px;
   gap: 7px;
   padding: 19px;
-  border-color: #eee2d8;
+  border-color: #F2E8DA;
   border-radius: 14px;
-  background: #fffdf9;
-  box-shadow: 0 9px 23px rgba(58, 28, 27, .04);
+  background: #F2E8DA;
+  box-shadow: 0 9px 23px rgba(59, 36, 24, 0.040);
 }
 
 .account-route-content .saved-address-card.is-default {
-  border-top: 2px solid #bd9a6f;
-  background: linear-gradient(145deg, #fffdf9, #fff8f1);
+  border-top: 2px solid #3B2418;
+  background: linear-gradient(145deg, #F2E8DA, #F2E8DA);
 }
 
 .account-route-content .saved-address-heading {
@@ -230,13 +230,13 @@
 }
 
 .account-route-content .saved-address-card > strong {
-  color: #4a101c;
+  color: #3B2418;
   font-size: 20px;
 }
 
 .account-route-content .saved-address-card > svg {
   margin-top: 5px;
-  color: #b0875c;
+  color: #3B2418;
 }
 
 .account-route-content .saved-address-actions {
@@ -257,9 +257,9 @@
   margin: 0 0 17px;
   padding: 5px;
   overflow-x: auto;
-  border: 1px solid #eadfd5;
+  border: 1px solid #F2E8DA;
   border-radius: 99px;
-  background: #fffdf9;
+  background: #F2E8DA;
   scrollbar-width: thin;
 }
 
@@ -271,7 +271,7 @@
   border: 1px solid transparent;
   border-radius: 99px;
   background: transparent;
-  color: #806f65;
+  color: #3B2418;
   font-size: 9px;
   font-weight: 650;
   transition: background .18s ease, color .18s ease, box-shadow .18s ease;
@@ -279,15 +279,15 @@
 
 .account-route-content .order-filter-tabs button:hover,
 .account-route-content .notification-category-tabs button:hover {
-  background: #fbf2ea;
-  color: #4a101c;
+  background: #F2E8DA;
+  color: #3B2418;
 }
 
 .account-route-content .order-filter-tabs button.is-active,
 .account-route-content .notification-category-tabs button.is-active {
-  background: #4a101c;
-  color: #fff9f3;
-  box-shadow: 0 4px 11px rgba(74, 16, 28, .16);
+  background: #3B2418;
+  color: #F2E8DA;
+  box-shadow: 0 4px 11px rgba(59, 36, 24, 0.160);
 }
 
 .account-route-content .orders-list {
@@ -296,27 +296,27 @@
 
 .account-route-content .account-order-card {
   overflow: hidden;
-  border-color: #eee2d8;
+  border-color: #F2E8DA;
   border-radius: 14px;
-  background: #fffdf9;
-  box-shadow: 0 9px 23px rgba(58, 28, 27, .04);
+  background: #F2E8DA;
+  box-shadow: 0 9px 23px rgba(59, 36, 24, 0.040);
   transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
 
 .account-route-content .account-order-card:hover {
   transform: translateY(-2px);
-  border-color: #dfc7a8;
-  box-shadow: 0 14px 28px rgba(58, 28, 27, .075);
+  border-color: #F2E8DA;
+  box-shadow: 0 14px 28px rgba(59, 36, 24, 0.075);
 }
 
 .account-route-content .account-order-card > header {
   padding: 15px 19px;
-  border-color: #eee5dc;
-  background: linear-gradient(100deg, #fff9f3, #fffdf9);
+  border-color: #F2E8DA;
+  background: linear-gradient(100deg, #F2E8DA, #F2E8DA);
 }
 
 .account-route-content .account-order-card > header strong {
-  color: #4a101c;
+  color: #3B2418;
   font-size: 11px;
 }
 
@@ -327,7 +327,7 @@
 .account-route-content .account-order-card .order-thumb {
   overflow: hidden;
   border-radius: 7px;
-  background: #f5e9e3;
+  background: #F2E8DA;
 }
 
 .account-route-content .account-order-card .order-thumb img {
@@ -337,19 +337,19 @@
 }
 
 .account-route-content .account-order-card .order-card-product-name {
-  color: #4a101c;
+  color: #3B2418;
   font-family: var(--serif);
   font-size: 17px;
   font-weight: 600;
 }
 
 .account-route-content .account-order-card .order-card-meta > span {
-  color: #82736a;
+  color: #3B2418;
   font-size: 9px;
 }
 
 .account-route-content .account-order-card .order-card-meta > strong:last-child {
-  color: #4a101c;
+  color: #3B2418;
   font-size: 12px;
 }
 
@@ -358,7 +358,7 @@
 }
 
 .account-route-content .order-view-link {
-  color: #702738;
+  color: #3B2418;
   font-size: 9px;
   font-weight: 700;
 }
@@ -372,22 +372,22 @@
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
   gap: 23px;
   padding: 19px;
-  border-color: #eee2d8;
+  border-color: #F2E8DA;
   border-radius: 14px;
-  background: #fffdf9;
-  box-shadow: 0 9px 23px rgba(58, 28, 27, .04);
+  background: #F2E8DA;
+  box-shadow: 0 9px 23px rgba(59, 36, 24, 0.040);
 }
 
 .account-route-content .my-review-product img {
   width: 84px;
   height: 105px;
   border-radius: 8px;
-  background: #f5e9e3;
+  background: #F2E8DA;
 }
 
 .account-route-content .my-review-product a,
 .account-route-content .my-review-product strong {
-  color: #4a101c;
+  color: #3B2418;
   font-family: var(--serif);
   font-size: 19px;
   font-weight: 600;
@@ -401,18 +401,18 @@
 .account-route-content .review-stars {
   padding: 6px 9px;
   border-radius: 99px;
-  background: #faf0dc;
-  color: #a77a34;
+  background: #F2E8DA;
+  color: #3B2418;
 }
 
 .account-route-content .my-review-copy h2 {
-  color: #4a101c;
+  color: #3B2418;
   font-family: var(--serif);
   font-size: 21px;
 }
 
 .account-route-content .my-review-copy p {
-  color: #806f65;
+  color: #3B2418;
   font-size: 10px;
 }
 
@@ -442,21 +442,21 @@
 .account-route-content .notification-list-panel,
 .account-route-content .preferences-panel {
   padding: 19px;
-  border: 1px solid #eee2d8;
+  border: 1px solid #F2E8DA;
   border-radius: 14px;
-  background: #fffdf9;
-  box-shadow: 0 9px 23px rgba(58, 28, 27, .04);
+  background: #F2E8DA;
+  box-shadow: 0 9px 23px rgba(59, 36, 24, 0.040);
 }
 
 .account-route-content .notification-list-panel > .section-heading-row {
   margin-bottom: 8px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #eee5dc;
+  border-bottom: 1px solid #F2E8DA;
 }
 
 .account-route-content .notification-list-panel h2,
 .account-route-content .preferences-panel h2 {
-  color: #4a101c;
+  color: #3B2418;
   font-family: var(--serif);
   font-size: 24px;
   font-weight: 500;
@@ -465,34 +465,34 @@
 .account-route-content .notification-item {
   margin: 0;
   padding: 14px 8px;
-  border-color: #eee7df;
+  border-color: #F2E8DA;
   border-radius: 10px;
   transition: background .18s ease, border-color .18s ease;
 }
 
 .account-route-content .notification-item:hover {
-  background: #fff9f2;
+  background: #F2E8DA;
 }
 
 .account-route-content .notification-item.is-unread {
-  border-color: #efdfcd;
-  background: #fbf2e9;
+  border-color: #F2E8DA;
+  background: #F2E8DA;
 }
 
 .account-route-content .notification-item.is-unread::before {
   top: 19px;
   right: 9px;
-  background: #9d5a48;
+  background: #3B2418;
 }
 
 .account-route-content .notification-dot {
   border-radius: 10px;
-  background: #f5e9e3;
-  color: #8c4a4b;
+  background: #F2E8DA;
+  color: #3B2418;
 }
 
 .account-route-content .notification-title-link {
-  color: #4a101c;
+  color: #3B2418;
   font-family: var(--serif);
   font-size: 16px;
   font-weight: 600;
@@ -504,31 +504,31 @@
 }
 
 .account-route-content .mark-read {
-  background: #fffdf9;
+  background: #F2E8DA;
 }
 
 .account-route-content .preferences-panel {
-  background: linear-gradient(150deg, #fffdf9, #fbf3eb);
+  background: linear-gradient(150deg, #F2E8DA, #F2E8DA);
 }
 
 .account-route-content .preferences-panel > div > p {
-  color: #806f65;
+  color: #3B2418;
   font-size: 9px;
 }
 
 .account-route-content .preference-group legend {
-  border-color: #e8ddd3;
-  color: #9a7453;
+  border-color: #F2E8DA;
+  color: #3B2418;
 }
 
 .account-route-content .preference-row {
   min-height: 38px;
-  color: #6d5e55;
+  color: #3B2418;
   font-size: 9px;
 }
 
 .account-route-content .preference-row input:checked + .toggle-track {
-  background: #682536;
+  background: #3B2418;
 }
 
 /* Returns and exchanges */
@@ -539,12 +539,12 @@
   margin-bottom: 30px;
   padding: clamp(24px, 3.5vw, 38px);
   overflow: hidden;
-  border: 1px solid #ebddd1;
+  border: 1px solid #F2E8DA;
   border-radius: 18px;
   background:
-    radial-gradient(ellipse at 88% 7%, rgba(214, 173, 112, .24), transparent 34%),
-    linear-gradient(112deg, #fff9f3 0%, #f8ebe5 58%, #f1dfd4 100%);
-  box-shadow: 0 13px 32px rgba(74, 16, 28, .055);
+    radial-gradient(ellipse at 88% 7%, rgba(59, 36, 24, 0.240), transparent 34%),
+    linear-gradient(112deg, #F2E8DA 0%, #F2E8DA 58%, #F2E8DA 100%);
+  box-shadow: 0 13px 32px rgba(59, 36, 24, 0.055);
 }
 
 .account-route-content .returns-hero::after {
@@ -553,9 +553,9 @@
   right: 12%;
   width: 255px;
   height: 255px;
-  border: 1px solid rgba(152, 108, 72, .14);
+  border: 1px solid rgba(59, 36, 24, 0.140);
   border-radius: 50%;
-  box-shadow: 0 0 0 21px rgba(255,255,255,.11), 0 0 0 44px rgba(152,108,72,.045);
+  box-shadow: 0 0 0 21px rgba(242, 232, 218, 0.110), 0 0 0 44px rgba(59, 36, 24, 0.045);
   content: "";
   pointer-events: none;
 }
@@ -571,7 +571,7 @@
 }
 
 .account-route-content .returns-hero h1 {
-  color: #4a101c;
+  color: #3B2418;
   font-family: var(--serif);
   font-size: clamp(35px, 4vw, 49px);
   font-weight: 500;
@@ -580,7 +580,7 @@
 
 .account-route-content .returns-hero p,
 .account-route-content .returns-section-heading p {
-  color: #806f65;
+  color: #3B2418;
   font-size: 10px;
   line-height: 1.7;
 }
@@ -588,9 +588,9 @@
 .account-route-content .returns-support-link {
   min-height: 41px;
   padding: 0 14px;
-  border-color: #dfcbb5;
-  background: rgba(255,255,255,.65);
-  color: #642432;
+  border-color: #F2E8DA;
+  background: rgba(242, 232, 218, 0.650);
+  color: #3B2418;
   font-size: 9px;
 }
 
@@ -604,77 +604,77 @@
 }
 
 .account-route-content .returns-section-heading h2 {
-  color: #4a101c;
+  color: #3B2418;
   font-family: var(--serif);
   font-size: clamp(25px, 2.8vw, 33px);
   font-weight: 500;
 }
 
 .account-route-content .returns-section-heading > a {
-  color: #702738;
+  color: #3B2418;
   font-size: 9px;
 }
 
 .account-route-content .returns-process-grid article {
   min-height: 154px;
-  border-color: #eee2d8;
+  border-color: #F2E8DA;
   border-radius: 13px;
-  background: #fffdf9;
-  box-shadow: 0 8px 22px rgba(58, 28, 27, .035);
+  background: #F2E8DA;
+  box-shadow: 0 8px 22px rgba(59, 36, 24, 0.035);
   transition: transform .2s ease, box-shadow .2s ease;
 }
 
 .account-route-content .returns-process-grid article:hover {
   transform: translateY(-2px);
-  box-shadow: 0 13px 25px rgba(58, 28, 27, .075);
+  box-shadow: 0 13px 25px rgba(59, 36, 24, 0.075);
 }
 
 .account-route-content .returns-process-grid article > div > svg {
-  color: #8c4a4b;
+  color: #3B2418;
 }
 
 .account-route-content .returns-process-grid h3,
 .account-route-content .returns-order-product h3,
 .account-route-content .returns-information-grid h3,
 .account-route-content .returns-support-card h3 {
-  color: #4a101c;
+  color: #3B2418;
   font-family: var(--serif);
   font-weight: 600;
 }
 
 .account-route-content .returns-process-grid p {
-  color: #806f65;
+  color: #3B2418;
   font-size: 9px;
 }
 
 .account-route-content .returns-orders-section,
 .account-route-content .returns-request-section {
-  border-color: #eee2d8;
+  border-color: #F2E8DA;
   border-radius: 15px;
-  background: #fffdf9;
-  box-shadow: 0 9px 24px rgba(58, 28, 27, .04);
+  background: #F2E8DA;
+  box-shadow: 0 9px 24px rgba(59, 36, 24, 0.040);
 }
 
 .account-route-content .returns-order-card {
-  border-color: #eee2d8;
+  border-color: #F2E8DA;
   border-radius: 12px;
-  background: #fffaf4;
+  background: #F2E8DA;
   transition: transform .2s ease, box-shadow .2s ease;
 }
 
 .account-route-content .returns-order-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 23px rgba(58, 28, 27, .075);
+  box-shadow: 0 12px 23px rgba(59, 36, 24, 0.075);
 }
 
 .account-route-content .returns-order-product > img,
 .account-route-content .returns-order-image-placeholder {
   border-radius: 8px;
-  background: #f5e9e3;
+  background: #F2E8DA;
 }
 
 .account-route-content .returns-order-meta {
-  border-color: #eadfd5;
+  border-color: #F2E8DA;
 }
 
 .account-route-content .returns-order-actions button {
@@ -693,20 +693,20 @@
 .account-route-content .returns-request-form input,
 .account-route-content .returns-request-form select,
 .account-route-content .returns-request-form textarea {
-  border-color: #e5d8cc;
-  background: #fffdf9;
+  border-color: #F2E8DA;
+  background: #F2E8DA;
 }
 
 .account-route-content .returns-requests-grid > section,
 .account-route-content .returns-information-grid article {
   padding: 17px;
-  border: 1px solid #eee2d8;
+  border: 1px solid #F2E8DA;
   border-radius: 12px;
-  background: #fffdf9;
+  background: #F2E8DA;
 }
 
 .account-route-content .returns-requests-grid h3 {
-  color: #4a101c;
+  color: #3B2418;
   font-family: var(--serif);
   font-size: 20px;
   font-weight: 600;
@@ -714,62 +714,62 @@
 
 .account-route-content .return-request-card {
   padding-block: 15px;
-  border-color: #eee5dc;
+  border-color: #F2E8DA;
 }
 
 .account-route-content .request-progress li > span {
-  border-color: #e7d8ca;
+  border-color: #F2E8DA;
 }
 
 .account-route-content .request-progress li.is-current > span,
 .account-route-content .request-progress li.is-complete > span {
-  border-color: #682536;
-  background: #682536;
+  border-color: #3B2418;
+  background: #3B2418;
 }
 
 .account-route-content .request-progress li.is-current > strong {
-  color: #682536;
+  color: #3B2418;
 }
 
 .account-route-content .returns-information-grid article {
-  box-shadow: 0 8px 22px rgba(58, 28, 27, .035);
+  box-shadow: 0 8px 22px rgba(59, 36, 24, 0.035);
 }
 
 .account-route-content .returns-information-grid p,
 .account-route-content .returns-support-card p,
 .account-route-content .returns-faq p {
-  color: #806f65;
+  color: #3B2418;
   font-size: 9px;
 }
 
 .account-route-content .returns-information-grid a,
 .account-route-content .returns-faq a {
-  color: #702738;
+  color: #3B2418;
 }
 
 .account-route-content .returns-faq {
-  border-color: #eee2d8;
+  border-color: #F2E8DA;
 }
 
 .account-route-content .returns-faq details {
-  border-color: #eee2d8;
+  border-color: #F2E8DA;
 }
 
 .account-route-content .returns-faq summary {
-  color: #4a101c;
+  color: #3B2418;
   font-size: 17px;
 }
 
 .account-route-content .returns-support-card {
-  border-color: #eee2d8;
+  border-color: #F2E8DA;
   border-radius: 12px;
-  background: linear-gradient(110deg, #fff9f3, #f8eee6);
+  background: linear-gradient(110deg, #F2E8DA, #F2E8DA);
 }
 
 html[data-theme="dark"] .account-route-content .page-title-row,
 html[data-theme="dark"] .account-route-content .returns-hero {
   border-color: var(--line);
-  background: linear-gradient(112deg, #2d2026, #382731 58%, #40302e);
+  background: linear-gradient(112deg, #3B2418, #3B2418 58%, #3B2418);
 }
 
 html[data-theme="dark"] .account-route-content .page-title-row h1,
@@ -923,7 +923,7 @@ html[data-theme="dark"] .account-route-content .notification-item.is-unread {
 
   .account-route-content .my-review-product {
     padding-bottom: 13px;
-    border-bottom: 1px solid #eee5dc;
+    border-bottom: 1px solid #F2E8DA;
   }
 
   .account-route-content .returns-hero {
@@ -1093,17 +1093,17 @@ html[data-theme="dark"] .account-route-content .notification-item.is-unread {
   align-items: center;
   gap: 9px;
   padding: 0 13px;
-  border: 1px solid #e8d9cb;
+  border: 1px solid #F2E8DA;
   border-radius: 9px;
-  background: #fffdf9;
-  color: #4a101c;
+  background: #F2E8DA;
+  color: #3B2418;
   font: inherit;
   font-size: 11px;
   font-weight: 700;
 }
 
 .account-dashboard-menu-toggle:focus-visible {
-  outline: 2px solid #b68b56;
+  outline: 2px solid #3B2418;
   outline-offset: 3px;
 }
 
@@ -1116,64 +1116,119 @@ html[data-theme="dark"] .account-route-content .notification-item.is-unread {
   }
 
   .account-dashboard-mobile-title {
-    color: #997954;
+    color: #3B2418;
     font-size: 9px;
     font-weight: 750;
     letter-spacing: .18em;
   }
 
-  .account-route-page .account-dashboard-scrim {
-    position: fixed;
-    z-index: 109;
-    inset: 0;
-    display: block;
-    border: 0;
-    background: rgba(26, 12, 14, .46);
-  }
-
-  .account-route-page .account-route-sidebar.is-mobile-sidebar {
-    position: fixed;
-    z-index: 110;
-    top: max(112px, env(safe-area-inset-top));
-    right: auto;
-    bottom: max(14px, env(safe-area-inset-bottom));
-    left: 14px;
-    width: min(315px, calc(100vw - 28px));
-    max-height: none;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 18px 15px;
-    visibility: hidden;
-    transform: translateX(calc(-100% - 30px));
-    transition: transform .25s ease, visibility .25s ease;
-  }
-
-  .account-route-page.is-dashboard-page .account-route-layout {
-    display: block;
-  }
-
-  .account-route-page:not(.is-dashboard-page) .account-route-sidebar.is-mobile-sidebar {
-    display: flex;
-    flex-direction: column;
-    border-radius: 14px;
-    background: #fffdf9;
-    box-shadow: 0 16px 42px rgba(67, 25, 30, .16);
-  }
-
-  .account-route-page.is-dashboard-page .account-route-sidebar.is-mobile-sidebar {
-    position: fixed;
-    top: max(112px, env(safe-area-inset-top));
-  }
-
-  .account-route-page .account-route-sidebar.is-mobile-sidebar.is-open {
-    visibility: visible;
-    transform: translateX(0);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .account-route-page .account-route-sidebar.is-mobile-sidebar {
     transition: none;
+  }
+}
+
+.account-dialog-backdrop {
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: color-mix(in srgb, var(--account-sidebar-deep, #4D0B20) 66%, transparent);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  animation: account-backdrop-in .18s ease both;
+}
+
+.account-logout-dialog {
+  width: min(430px, 100%);
+  padding: 28px;
+  border: 1px solid var(--account-line, var(--line, #E9DED1));
+  border-radius: 22px;
+  background: var(--account-card, var(--paper, #FFFFFF));
+  box-shadow: 0 24px 70px color-mix(in srgb, var(--account-sidebar-deep, #4D0B20) 25%, transparent);
+  color: var(--account-ink, var(--ink, #35101C));
+  animation: account-dialog-in .22s cubic-bezier(.2, .72, .2, 1) both;
+}
+
+.account-logout-dialog-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  margin-bottom: 14px;
+  border-radius: 15px;
+  background: var(--account-error-soft, #FCEBE6);
+  color: var(--account-error, #C74747);
+}
+
+.account-logout-dialog > .eyebrow {
+  color: var(--account-accent, var(--maroon, #690D29));
+  font-size: 9px;
+}
+
+.account-logout-dialog h2 {
+  margin: 6px 0 8px;
+  color: var(--account-ink, var(--ink, #35101C));
+  font-family: var(--account-serif, var(--serif, Georgia, serif));
+  font-size: clamp(23px, 5vw, 29px);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.account-logout-dialog p {
+  margin: 0;
+  color: var(--account-muted, var(--muted, #8B7379));
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.account-logout-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 22px;
+}
+
+.account-logout-dialog-actions button {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--account-line, var(--line, #E9DED1));
+  border-radius: 11px;
+  background: var(--account-card, var(--paper, #FFFFFF));
+  color: var(--account-ink, var(--ink, #35101C));
+  font-size: 11px;
+  font-weight: 700;
+  transition: transform .18s ease, background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.account-logout-dialog-actions button:hover { transform: translateY(-1px); }
+
+.account-logout-dialog-actions .account-logout-confirm {
+  border-color: var(--account-error, #C74747);
+  background: var(--account-error, #C74747);
+  color: #FFF5F0;
+}
+
+.account-logout-dialog-actions .account-logout-confirm:hover {
+  border-color: color-mix(in srgb, var(--account-error, #C74747) 80%, black);
+  background: color-mix(in srgb, var(--account-error, #C74747) 80%, black);
+}
+
+.account-dialog-backdrop.is-closing { animation: account-backdrop-out .18s ease both; }
+.account-logout-dialog.is-closing { animation: account-dialog-out .18s ease both; }
+
+@keyframes account-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes account-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes account-dialog-in { from { opacity: 0; transform: translateY(9px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes account-dialog-out { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(5px) scale(.99); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .account-dialog-backdrop,
+  .account-logout-dialog {
+    animation-duration: .01ms !important;
   }
 }

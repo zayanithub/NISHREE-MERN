@@ -26,6 +26,8 @@ const orderItemSchema = new mongoose.Schema(
       trim: true,
     },
 
+    hsnCode: { type: String, trim: true, default: "" },
+
     sku: {
       type: String,
       required: true,
@@ -88,6 +90,13 @@ const addressSnapshotSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const sellerSnapshotSchema = new mongoose.Schema({
+  storeName: { type: String, default: "" },
+  address: { type: String, default: "" },
+  state: { type: String, default: "" },
+  gstin: { type: String, default: "" },
+}, { _id: false });
+
 const orderSchema = new mongoose.Schema(
   {
     orderNumber: {
@@ -96,6 +105,9 @@ const orderSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
+
+    invoiceNumber: { type: String, trim: true, default: "" },
+    sellerDetails: { type: sellerSnapshotSchema, default: () => ({}) },
 
     user: {
       type: mongoose.Schema.Types.ObjectId,
@@ -160,11 +172,18 @@ const orderSchema = new mongoose.Schema(
       min: 0,
     },
 
+    cgstAmount: { type: Number, default: 0, min: 0 },
+    sgstAmount: { type: Number, default: 0, min: 0 },
+    igstAmount: { type: Number, default: 0, min: 0 },
+
     shippingAmount: {
       type: Number,
       default: 0,
       min: 0,
     },
+
+    codFee: { type: Number, default: 0, min: 0 },
+    platformFee: { type: Number, default: 0, min: 0 },
 
     totalAmount: {
       type: Number,
@@ -192,7 +211,7 @@ const orderSchema = new mongoose.Schema(
 
     paymentMethod: {
       type: String,
-      enum: ["razorpay", "cod"],
+      enum: ["razorpay", "phonepe", "cod"],
       required: true,
     },
 
@@ -219,6 +238,17 @@ const orderSchema = new mongoose.Schema(
         "refunded",
       ],
       default: "pending",
+    },
+
+    codCollectedAt: {
+      type: Date,
+      default: null,
+    },
+
+    codCollectedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "AdminUser",
+      default: null,
     },
 
     orderStatus: {

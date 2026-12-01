@@ -22,6 +22,7 @@ const REFRESH_TOKEN_DAYS = Number(
   process.env.JWT_REFRESH_EXPIRES_IN?.replace("d", "") || 7
 );
 const OTP_TTL_MS = 10 * 60 * 1000;
+const REGISTRATION_OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
 const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
@@ -40,21 +41,24 @@ const hashOtp = (challengeId, purpose, otp) => {
     .digest("hex");
 };
 
-const createError = (message, statusCode) => {
+const createError = (message, statusCode, code) => {
   const error = new Error(message);
   error.statusCode = statusCode;
+  if (code) error.code = code;
   return error;
 };
 
 const deliverUserOtp = async ({ email, otp, purpose, challengeId }) => {
   const isPasswordReset = purpose === "password_reset";
   const isGoogleLogin = purpose === "google_login";
+  const expiresInMinutes =
+    purpose === "email_verification" ? 5 : OTP_TTL_MS / 60_000;
   const subject = isPasswordReset
     ? "Reset your Nishree Attire password"
     : isGoogleLogin
       ? "Your Nishree Attire sign-in code"
       : "Verify your Nishree Attire email";
-  const text = `Your Nishree Attire ${isGoogleLogin ? "sign-in" : "verification"} code is ${otp}. It expires in 10 minutes. Never share this code with anyone. If you did not request this code, you can ignore this email.`;
+  const text = `Your Nishree Attire ${isGoogleLogin ? "sign-in" : "verification"} code is ${otp}. It expires in ${expiresInMinutes} minutes. Never share this code with anyone. If you did not request this code, you can ignore this email.`;
   await sendVerificationCodeEmail({
     to: email,
     otp,
@@ -69,13 +73,17 @@ const deliverUserOtp = async ({ email, otp, purpose, challengeId }) => {
         ? "Confirm your sign-in"
         : "Verify your email address",
     preheader: "Your secure Nishree Attire verification code.",
-    body: isGoogleLogin
-      ? "Enter this code to finish signing in. It expires in 10 minutes."
-      : "Enter this code to continue. It expires in 10 minutes.",
+    body: `Enter this code to ${isGoogleLogin ? "finish signing in" : "continue"}. It expires in ${expiresInMinutes} minutes.`,
+    expiresInMinutes,
   });
 };
 
-const createOtpChallenge = async ({ user = null, email, purpose }) => {
+const createOtpChallenge = async ({
+  user = null,
+  email,
+  purpose,
+  ttlMs = OTP_TTL_MS,
+}) => {
   if (user) {
     await OTPVerification.updateMany(
       {
@@ -98,7 +106,7 @@ const createOtpChallenge = async ({ user = null, email, purpose }) => {
     channel: "email",
     destination: email,
     otpHash: hashOtp(challengeId, purpose, otp),
-    expiresAt: new Date(Date.now() + OTP_TTL_MS),
+    expiresAt: new Date(Date.now() + ttlMs),
     maxAttempts: MAX_OTP_ATTEMPTS,
   });
 
@@ -123,29 +131,125 @@ const createOtpChallenge = async ({ user = null, email, purpose }) => {
   return String(challengeId);
 };
 
-export const resendUserRegistrationOtp = async ({ challengeId }) => {
-  if (!mongoose.isValidObjectId(challengeId)) {
-    throw createError("The verification request is invalid or has expired.", 400);
-  }
-
-  const now = new Date();
-  const challenge = await OTPVerification.findOne({
-    _id: challengeId,
+const findActiveRegistrationChallenge = async (user) =>
+  OTPVerification.findOne({
+    user: user._id,
     purpose: "email_verification",
+    expiresAt: { $gt: new Date() },
     verifiedAt: null,
     consumedAt: null,
     revokedAt: null,
+    attempts: { $lt: MAX_OTP_ATTEMPTS },
   });
-  if (!challenge) {
-    throw createError("The verification request is invalid or has expired.", 400);
-  }
-  if (now.getTime() - challenge.updatedAt.getTime() < OTP_RESEND_COOLDOWN_MS) {
-    throw createError("Please wait before requesting another code.", 429);
+
+const registrationChallengeDetails = ({ challengeId, expiresAt, updatedAt }) => ({
+  challengeId: String(challengeId),
+  expiresAt,
+  resendAvailableAt: new Date(updatedAt.getTime() + OTP_RESEND_COOLDOWN_MS),
+  otpRequired: true,
+});
+
+const publicRegistrationChallenge = ({ challenge, created, ...details }) => details;
+
+const getOrCreateRegistrationChallenge = async (user) => {
+  const existing = await findActiveRegistrationChallenge(user);
+  if (existing) {
+    return {
+      challenge: existing,
+      created: false,
+      ...registrationChallengeDetails({
+        challengeId: existing._id,
+        expiresAt: existing.expiresAt,
+        updatedAt: existing.updatedAt,
+      }),
+    };
   }
 
-  const user = await User.findById(challenge.user);
-  if (!user || user.isEmailVerified || user.status !== "active") {
-    throw createError("This account is not available for verification.", 403);
+  const recent = await OTPVerification.findOne({
+    user: user._id,
+    purpose: "email_verification",
+    updatedAt: { $gt: new Date(Date.now() - OTP_RESEND_COOLDOWN_MS) },
+  });
+  if (recent) {
+    throw createError(
+      "Please wait before requesting another code.",
+      429,
+      "OTP_RESEND_COOLDOWN"
+    );
+  }
+
+  const createdAt = new Date();
+  const challengeId = await createOtpChallenge({
+    user,
+    email: user.email,
+    purpose: "email_verification",
+    ttlMs: REGISTRATION_OTP_TTL_MS,
+  });
+  return {
+    challenge: null,
+    created: true,
+    ...registrationChallengeDetails({
+      challengeId,
+      expiresAt: new Date(createdAt.getTime() + REGISTRATION_OTP_TTL_MS),
+      updatedAt: createdAt,
+    }),
+  };
+};
+
+const getUnverifiedRegistrationUser = async ({ email, password }) => {
+  if (typeof email !== "string" || typeof password !== "string") return null;
+  const user = await User.findOne({ email }).select("+passwordHash");
+  if (
+    !user ||
+    user.isEmailVerified ||
+    (user.status && user.status !== "active") ||
+    !(await bcrypt.compare(password, user.passwordHash))
+  ) {
+    return null;
+  }
+  return user;
+};
+
+export const resendUserRegistrationOtp = async ({
+  challengeId,
+  email,
+  password,
+}) => {
+  const user = await getUnverifiedRegistrationUser({ email, password });
+  if (!user) {
+    throw createError(
+      "The account or verification request is not available. Sign in or reset your password to continue.",
+      400
+    );
+  }
+
+  let challenge = mongoose.isValidObjectId(challengeId)
+    ? await OTPVerification.findOne({
+        _id: challengeId,
+        user: user._id,
+        purpose: "email_verification",
+      })
+    : null;
+
+  const now = new Date();
+  const challengeIsActive =
+    challenge &&
+    !challenge.verifiedAt &&
+    !challenge.consumedAt &&
+    !challenge.revokedAt &&
+    challenge.attempts < MAX_OTP_ATTEMPTS;
+  if (!challengeIsActive) {
+    const ensured = await getOrCreateRegistrationChallenge(user);
+    if (ensured.created) return publicRegistrationChallenge(ensured);
+    challenge = ensured.challenge;
+  }
+
+  if (now.getTime() - challenge.updatedAt.getTime() < OTP_RESEND_COOLDOWN_MS) {
+    throw createError(
+      "Please wait before requesting another code.",
+      429,
+      "OTP_RESEND_COOLDOWN"
+    );
   }
 
   const otp = crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
@@ -162,7 +266,7 @@ export const resendUserRegistrationOtp = async ({ challengeId }) => {
     {
       $set: {
         otpHash: hashOtp(challenge._id, "email_verification", otp),
-        expiresAt: new Date(Date.now() + OTP_TTL_MS),
+        expiresAt: new Date(Date.now() + REGISTRATION_OTP_TTL_MS),
         attempts: 0,
         updatedAt: now,
       },
@@ -194,7 +298,11 @@ export const resendUserRegistrationOtp = async ({ challengeId }) => {
     throw deliveryError;
   }
 
-  return { challengeId: String(challenge._id), otpRequired: true };
+  return registrationChallengeDetails({
+    challengeId: challenge._id,
+    expiresAt: updated.expiresAt,
+    updatedAt: updated.updatedAt,
+  });
 };
 
 export const createGoogleLoginChallenge = async (user) =>
@@ -329,6 +437,31 @@ const claimOtpChallenge = async ({ challengeId, otp, purpose }) => {
   }).select("+otpHash");
 
   if (!challenge) {
+    const inactiveChallenge = await OTPVerification.findOne({
+      _id: challengeId,
+      purpose,
+      verifiedAt: null,
+      consumedAt: null,
+      revokedAt: null,
+    });
+    if (
+      inactiveChallenge &&
+      inactiveChallenge.expiresAt &&
+      inactiveChallenge.expiresAt <= now
+    ) {
+      throw createError(
+        "This verification code has expired. Request a new one.",
+        410,
+        "OTP_EXPIRED"
+      );
+    }
+    if (inactiveChallenge?.attempts >= MAX_OTP_ATTEMPTS) {
+      throw createError(
+        "Too many incorrect verification attempts. Request a new code.",
+        429,
+        "OTP_ATTEMPTS_EXCEEDED"
+      );
+    }
     throw createError("The verification code is invalid or has expired.", 400);
   }
 
@@ -386,6 +519,7 @@ const createAccessToken = (user) => {
     {
       sub: String(user._id),
       accountType: "user",
+      emailVerified: user.isEmailVerified === true,
     },
     secret,
     {
@@ -425,31 +559,61 @@ const publicUser = (user) => ({
   profileImage: user.profileImage?.url || "",
 });
 
+const resumeUnverifiedRegistration = async ({ user, password }) => {
+  if (user.isEmailVerified) {
+    throw createError(
+      "An account with this email already exists. Please sign in.",
+      409,
+      "ACCOUNT_ALREADY_EXISTS"
+    );
+  }
+  if (user.status && user.status !== "active") {
+    throw createError("This account is not available for verification.", 403);
+  }
+  if (!(await bcrypt.compare(password, user.passwordHash))) {
+    throw createError(
+      "An account already uses this email. Please sign in or reset your password.",
+      409,
+      "ACCOUNT_CREDENTIALS_MISMATCH"
+    );
+  }
+
+  const challenge = await getOrCreateRegistrationChallenge(user);
+  return {
+    user: publicUser(user),
+    ...publicRegistrationChallenge(challenge),
+    resumed: true,
+  };
+};
 
 export const registerUser = async ({ name, email, phone, password }) => {
-  const existingUser = await User.findOne({ email });
+  const existingUser = await User.findOne({ email }).select("+passwordHash");
 
   if (existingUser) {
-    const error = new Error("An account with this email already exists");
-    error.statusCode = 409;
-    throw error;
+    return resumeUnverifiedRegistration({ user: existingUser, password });
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
 
-  const user = await User.create({
-    name,
-    email,
-    phone,
-    passwordHash,
-    isEmailVerified: false,
-  });
+  let user;
+  try {
+    user = await User.create({
+      name,
+      email,
+      phone,
+      passwordHash,
+      isEmailVerified: false,
+    });
+  } catch (error) {
+    if (error?.code !== 11000) throw error;
+    const racedUser = await User.findOne({ email }).select("+passwordHash");
+    if (!racedUser) throw error;
+    return resumeUnverifiedRegistration({ user: racedUser, password });
+  }
 
-  const challengeId = await createOtpChallenge({
-    user,
-    email: user.email,
-    purpose: "email_verification",
-  });
+  const challenge = publicRegistrationChallenge(
+    await getOrCreateRegistrationChallenge(user)
+  );
 
   try {
     await enqueueCustomerDeliveries({
@@ -466,7 +630,7 @@ export const registerUser = async ({ name, email, phone, password }) => {
 
   return {
     user: publicUser(user),
-    challengeId,
+    ...challenge,
     otpRequired: true,
   };
 };
@@ -488,10 +652,13 @@ export const loginUser = async ({ email, password }) => {
   }
 
   if (!user.isEmailVerified) {
-    throw createError(
-      "Please verify your email address before signing in.",
-      403
+    const challenge = publicRegistrationChallenge(
+      await getOrCreateRegistrationChallenge(user)
     );
+    return {
+      verificationRequired: true,
+      ...challenge,
+    };
   }
 
   user.lastLoginAt = new Date();
@@ -647,7 +814,11 @@ export const refreshUserSession = async (rawRefreshToken) => {
 
   const user = await User.findById(storedToken.user);
 
-  if (!user || (user.status && user.status !== "active")) {
+  if (
+    !user ||
+    (user.status && user.status !== "active") ||
+    user.isEmailVerified !== true
+  ) {
     const error = new Error("Account is not available");
     error.statusCode = 401;
     throw error;

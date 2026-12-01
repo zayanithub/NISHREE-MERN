@@ -99,6 +99,18 @@ const refundSchema = new mongoose.Schema(
       trim: true,
     },
 
+    phonepeMerchantRefundId: {
+      type: String,
+      default: undefined,
+      trim: true,
+    },
+
+    phonepeRefundId: {
+      type: String,
+      default: undefined,
+      trim: true,
+    },
+
     manualPayoutMethod: {
       type: String,
       enum: ["bank_transfer", "upi", "cash", "other"],
@@ -181,6 +193,26 @@ refundSchema.index(
     unique: true,
     partialFilterExpression: {
       razorpayRefundId: { $type: "string" },
+    },
+  }
+);
+
+refundSchema.index(
+  { phonepeMerchantRefundId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      phonepeMerchantRefundId: { $type: "string" },
+    },
+  }
+);
+
+refundSchema.index(
+  { phonepeRefundId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      phonepeRefundId: { $type: "string" },
     },
   }
 );

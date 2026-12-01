@@ -1,0 +1,353 @@
+.account-route-content .luxury-orders-page {
+  width: min(100%, 1320px);
+  color: var(--account-ink);
+}
+
+.luxury-orders-page .breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 20px;
+  color: var(--account-muted);
+  font-size: 12px;
+}
+
+.luxury-orders-page .orders-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0 0 27px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.luxury-orders-page .orders-page-header::after { display: none; }
+.luxury-orders-page .orders-page-header h1 { margin: 7px 0 6px; color: var(--account-ink); font-family: var(--serif, Georgia, serif); font-size: clamp(34px, 4vw, 46px); font-weight: 500; letter-spacing: -.035em; line-height: 1.08; }
+.luxury-orders-page .orders-page-header p { margin: 0; color: var(--account-muted); font-size: 14px; line-height: 1.6; }
+.luxury-orders-page .orders-page-header .eyebrow { color: var(--account-accent); font-size: 10px; font-weight: 750; letter-spacing: .16em; }
+.luxury-orders-page .orders-page-header > .text-link { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; padding: 0 15px; border: 1px solid var(--account-line); border-radius: 999px; background: var(--account-card); color: var(--account-sidebar); font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: transform var(--nishree-account-transition), border-color var(--nishree-account-transition), color var(--nishree-account-transition); }
+.luxury-orders-page .orders-page-header > .text-link:hover { transform: translateY(-1px); border-color: var(--account-accent); color: var(--account-accent); }
+
+.luxury-orders-page .orders-summary-grid { gap: 13px; margin-bottom: 21px; }
+.luxury-orders-page .orders-summary-card { min-height: 92px; }
+.luxury-orders-page .orders-summary-card > span:last-child { color: var(--account-muted); font-size: 12px; }
+.luxury-orders-page .orders-summary-error { margin: -10px 0 15px; color: var(--account-error); font-size: 12px; }
+.luxury-orders-page .orders-summary-error button { min-height: 34px; margin-left: 5px; padding: 0 10px; border: 1px solid var(--account-line); border-radius: 8px; background: var(--account-card); color: var(--account-accent); font: inherit; font-weight: 700; cursor: pointer; }
+
+.luxury-orders-page .orders-controls { display: grid; gap: 11px; margin-bottom: 14px; }
+.luxury-orders-page .orders-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, .34fr); gap: 10px; margin: 0; }
+.luxury-orders-page .orders-search,
+.luxury-orders-page .orders-sort-control { min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid var(--account-line); border-radius: 12px; background: var(--account-card); color: var(--account-muted); }
+.luxury-orders-page .orders-search > svg,
+.luxury-orders-page .orders-sort-control > svg { position: static; flex: 0 0 auto; color: var(--account-muted); }
+.luxury-orders-page .orders-search input,
+.luxury-orders-page .orders-sort-control select { min-width: 0; min-height: 46px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--account-ink); font-size: 13px; }
+.luxury-orders-page .orders-search input { flex: 1; }
+.luxury-orders-page .orders-sort-control select { width: 100%; cursor: pointer; }
+.luxury-orders-page .orders-search:focus-within,
+.luxury-orders-page .orders-sort-control:focus-within { border-color: var(--account-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--account-accent) 12%, transparent); }
+.luxury-orders-page .orders-search input::placeholder { color: var(--account-muted); opacity: .8; }
+
+.luxury-orders-page .orders-date-controls { display: flex; align-items: center; gap: 10px; }
+.luxury-orders-page .orders-date-controls > label { display: inline-flex; min-height: 42px; align-items: center; gap: 8px; padding: 0 10px 0 13px; border: 1px solid var(--account-line); border-radius: 10px; background: var(--account-card); color: var(--account-muted); font-size: 11px; font-weight: 650; }
+.luxury-orders-page .orders-date-controls input { width: 132px; min-height: 38px; border: 0; background: transparent; color: var(--account-ink); font: inherit; }
+.luxury-orders-page .orders-date-controls input[type="date"] { font-size: 11px; line-height: 1; }
+.luxury-orders-page .orders-date-controls input[type="date"]::-webkit-datetime-edit { padding: 0; font-size: inherit; }
+.luxury-orders-page .orders-result-count { margin-left: auto; color: var(--account-muted); font-size: 12px; text-align: right; }
+.luxury-orders-page .orders-clear-filters { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 0; background: transparent; color: var(--account-accent); font-size: 12px; font-weight: 700; cursor: pointer; }
+.luxury-orders-page .orders-filter-error { margin: 0; color: var(--account-error); font-size: 12px; }
+
+.luxury-orders-page .order-filter-tabs { gap: 7px; margin-bottom: 18px; padding: 0; overflow-x: auto; border: 0; border-radius: 0; background: transparent; scrollbar-width: thin; }
+.luxury-orders-page .order-filter-tabs button { min-height: 39px; padding: 0 14px; border-color: var(--account-line); border-radius: 999px; background: var(--account-card); color: var(--account-muted); font-size: 11px; white-space: nowrap; }
+.luxury-orders-page .order-filter-tabs button:hover { border-color: color-mix(in srgb, var(--account-accent) 45%, var(--account-line)); background: var(--account-pink); color: var(--account-ink); }
+.luxury-orders-page .order-filter-tabs button.is-active { border-color: var(--account-sidebar); background: var(--account-sidebar); color: #fff8f2; }
+
+.luxury-orders-page .orders-results { min-height: 150px; }
+.luxury-orders-page .orders-list { gap: 13px; }
+.luxury-orders-page .luxury-order-card { overflow: hidden; border-color: var(--account-line); border-radius: 16px; background: var(--account-card); box-shadow: 0 7px 22px color-mix(in srgb, var(--account-sidebar) 5%, transparent); transition: transform var(--nishree-account-transition), border-color var(--nishree-account-transition), box-shadow var(--nishree-account-transition); }
+.luxury-orders-page .luxury-order-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--account-gold) 72%, var(--account-line)); box-shadow: var(--nishree-account-shadow-hover); }
+.luxury-orders-page .luxury-order-card > .order-card-header { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 18px; border-bottom: 1px solid var(--account-line); background: color-mix(in srgb, var(--account-pink) 35%, var(--account-card)); }
+.luxury-orders-page .order-card-header > div { display: grid; min-width: 0; gap: 5px; }
+.luxury-orders-page .order-card-header .eyebrow { color: var(--account-muted); font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.luxury-orders-page .order-card-header strong { color: var(--account-ink); font-size: 13px; font-weight: 750; }
+.luxury-orders-page .order-card-header .status-pill { min-height: 28px; padding: 0 11px; border: 1px solid var(--account-line); background: var(--account-card); color: var(--account-sidebar); font-size: 10px; }
+.luxury-orders-page .order-card-body { grid-template-columns: 78px minmax(160px, 1.35fr) minmax(100px, .7fr) minmax(110px, .75fr) minmax(104px, .62fr) auto; align-items: center; gap: 13px; padding: 17px 18px; }
+.luxury-orders-page .luxury-order-thumb { position: relative; width: 78px; height: 96px; display: grid; place-items: center; border-radius: 9px; background: var(--account-pink); color: var(--account-muted); }
+.luxury-orders-page .luxury-order-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.luxury-orders-page .order-image-fallback { display: none; }
+.luxury-orders-page .luxury-order-thumb[data-image-error="true"] .order-image-fallback { display: grid; position: absolute; inset: 0; place-items: center; color: var(--account-muted); }
+.luxury-orders-page .order-card-product { display: grid; min-width: 0; gap: 5px; }
+.luxury-orders-page .order-card-product-name { color: var(--account-ink); font-family: var(--serif, Georgia, serif); font-size: 17px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.luxury-orders-page .order-card-product > span { color: var(--account-muted); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.luxury-orders-page .order-card-status { display: grid; min-width: 0; justify-items: start; gap: 6px; }
+.luxury-orders-page .order-card-status > span:first-child,
+.luxury-orders-page .order-card-amount > span { color: var(--account-muted); font-size: 9px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+.luxury-orders-page .account-status-badge { min-height: 28px; padding: 0 9px; font-size: 10px; }
+.luxury-orders-page .order-card-status time { color: var(--account-muted); font-size: 10px; line-height: 1.4; }
+.luxury-orders-page .account-status-payment-refunded { background: var(--account-info-soft); color: var(--account-info); }
+.luxury-orders-page .order-card-amount { display: grid; gap: 6px; }
+.luxury-orders-page .order-card-amount strong { color: var(--account-ink); font-size: 14px; font-weight: 750; }
+.luxury-orders-page .order-card-actions { display: grid; min-width: 125px; justify-items: stretch; gap: 4px; }
+.luxury-orders-page .order-card-actions .button { min-height: 42px; justify-content: center; padding-inline: 11px; font-size: 11px; white-space: nowrap; }
+.luxury-orders-page .order-view-link { min-height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; color: var(--account-muted); font-size: 11px; font-weight: 700; }
+.luxury-orders-page .order-view-link:hover { color: var(--account-accent); }
+
+.luxury-orders-page .orders-pagination { min-height: 46px; margin-top: 20px; }
+.luxury-orders-page .orders-page-numbers { display: flex; align-items: center; gap: 4px; }
+.luxury-orders-page .orders-page-number-group { display: inline-flex; align-items: center; gap: 4px; }
+.luxury-orders-page .orders-page-numbers button { width: 38px; min-height: 38px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--account-muted); font-size: 12px; font-weight: 700; cursor: pointer; }
+.luxury-orders-page .orders-page-numbers button:hover { border-color: var(--account-line); background: var(--account-card); color: var(--account-ink); }
+.luxury-orders-page .orders-page-numbers button.is-current { border-color: var(--account-sidebar); background: var(--account-sidebar); color: #fff8f2; }
+.luxury-orders-page .orders-page-ellipsis { color: var(--account-muted); }
+
+.account-route-content .order-detail-page {
+  width: min(100%, 1360px);
+  color: var(--account-ink);
+}
+
+.account-route-content .order-detail-page .breadcrumbs { display: flex; align-items: center; gap: 9px; margin-bottom: 18px; color: var(--account-muted); font-size: 12px; }
+.account-route-content .order-detail-page .order-result-banner { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; gap: 14px 16px; margin: 0 0 20px; padding: 22px; border: 1px solid var(--account-line); border-radius: 17px; background: var(--account-card); box-shadow: var(--nishree-account-shadow); }
+.account-route-content .order-detail-page .order-result-banner > .result-icon { width: 46px; height: 46px; grid-column: 1; grid-row: 1; border-radius: 14px; background: var(--account-pink); color: var(--account-sidebar); }
+.account-route-content .order-detail-page .order-header-copy { min-width: 0; grid-column: 2; grid-row: 1; }
+.account-route-content .order-detail-page .order-header-copy .eyebrow { color: var(--account-accent); font-size: 10px; font-weight: 750; letter-spacing: .16em; }
+.account-route-content .order-detail-page .order-header-copy h1 { margin: 4px 0 6px; color: var(--account-ink); font-family: var(--serif, Georgia, serif); font-size: clamp(27px, 3vw, 36px); font-weight: 500; line-height: 1.15; overflow-wrap: anywhere; }
+.account-route-content .order-detail-page .order-header-copy p { margin: 0; color: var(--account-muted); font-size: 12px; line-height: 1.6; }
+.account-route-content .order-detail-page .order-header-badges { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.account-route-content .order-detail-page .order-header-badges .status-pill { min-height: 28px; padding: 0 10px; border: 1px solid var(--account-line); background: var(--account-pink); color: var(--account-sidebar); font-size: 10px; }
+.account-route-content .order-detail-page .order-header-badges .account-status-badge { min-height: 28px; }
+.account-route-content .order-detail-page .order-print-actions { display: flex; grid-column: 1 / -1; flex-wrap: wrap; gap: 7px; padding-top: 13px; border-top: 1px solid var(--account-line); }
+.account-route-content .order-detail-page .order-print-button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid var(--account-line); border-radius: 10px; background: var(--account-card); color: var(--account-ink); font-size: 11px; font-weight: 650; cursor: pointer; transition: border-color var(--nishree-account-transition), color var(--nishree-account-transition), background-color var(--nishree-account-transition); }
+.account-route-content .order-detail-page .order-print-button:hover { border-color: var(--account-accent); color: var(--account-accent); }
+.account-route-content .order-detail-page .order-print-actions .icon-button { min-width: 40px; min-height: 40px; border: 1px solid var(--account-line); border-radius: 10px; background: var(--account-card); color: var(--account-muted); }
+
+.account-route-content .order-detail-page .order-detail-columns { grid-template-columns: minmax(0, 1.55fr) minmax(290px, .8fr); gap: 19px; align-items: start; }
+.account-route-content .order-detail-page .order-detail-main { gap: 15px; }
+.account-route-content .order-detail-page :is(.shipment-panel, .order-status-panel, .order-items-panel, .order-address-panel, .order-detail-summary, .order-support-panel) { border: 1px solid var(--account-line); border-radius: 16px; background: var(--account-card); box-shadow: var(--nishree-account-shadow); }
+.account-route-content .order-detail-page :is(.shipment-panel, .order-status-panel, .order-items-panel, .order-address-panel, .order-detail-summary, .order-support-panel) h2 { color: var(--account-ink); font-family: var(--serif, Georgia, serif); font-weight: 500; }
+.account-route-content .order-detail-page .shipment-panel,
+.account-route-content .order-detail-page .order-status-panel,
+.account-route-content .order-detail-page .order-items-panel,
+.account-route-content .order-detail-page .order-address-panel { padding: 19px; }
+.account-route-content .order-detail-page .shipment-panel-heading { align-items: center; }
+.account-route-content .order-detail-page .shipment-panel-heading h2 { margin: 5px 0 0; font-size: 24px; }
+.account-route-content .order-detail-page .shipment-panel .eyebrow { color: var(--account-accent); }
+.account-route-content .order-detail-page .shipment-panel p { color: var(--account-muted); font-size: 12px; line-height: 1.65; }
+.account-route-content .order-detail-page .shipment-destination { gap: 13px; margin: 16px 0; padding: 13px; border: 1px solid var(--account-line); border-radius: 13px; background: color-mix(in srgb, var(--account-pink) 28%, var(--account-card)); }
+.account-route-content .order-detail-page .shipment-map-preview { min-height: 130px; border-radius: 10px; background-color: color-mix(in srgb, var(--account-pink) 62%, var(--account-card)); }
+.account-route-content .order-detail-page .shipment-map-label { color: var(--account-sidebar); }
+.account-route-content .order-detail-page .shipment-map-no-live { color: var(--account-muted); }
+.account-route-content .order-detail-page .shipment-destination-details { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.account-route-content .order-detail-page .shipment-destination-kicker { color: var(--account-muted); font-size: 10px; }
+.account-route-content .order-detail-page .shipment-destination-details strong { color: var(--account-ink); font-size: 13px; }
+.account-route-content .order-detail-page .shipment-destination-details a,
+.account-route-content .order-detail-page .shipment-panel a { color: var(--account-accent); font-size: 11px; font-weight: 700; }
+.account-route-content .order-detail-page .shipment-map-disclaimer { margin: 0; font-size: 10px; }
+.account-route-content .order-detail-page .shipment-map-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.account-route-content .order-detail-page .shipment-map-actions a { display: inline-flex; min-height: 38px; align-items: center; gap: 6px; white-space: nowrap; }
+.account-route-content .order-detail-page .shipment-order-no-events { margin: 14px 0 0; padding: 11px 12px; border: 1px solid var(--account-line); border-radius: 10px; background: var(--account-bg); }
+.account-route-content .order-detail-page .shipment-current-status { padding: 14px; border-color: var(--account-line); border-radius: 13px; background: color-mix(in srgb, var(--account-pink) 35%, var(--account-card)); }
+.account-route-content .order-detail-page .shipment-current-status.is-delivered { border-color: color-mix(in srgb, var(--account-success) 35%, var(--account-line)); background: var(--account-success-soft); }
+.account-route-content .order-detail-page .shipment-current-icon { width: 39px; height: 39px; border-radius: 12px; background: var(--account-card); color: var(--account-sidebar); }
+.account-route-content .order-detail-page .shipment-current-status strong { color: var(--account-ink); font-size: 14px; }
+.account-route-content .order-detail-page .shipment-current-status p { margin: 4px 0 0; font-size: 11px; }
+.account-route-content .order-detail-page .shipment-live-update { color: var(--account-muted); font-size: 10px; }
+.account-route-content .order-detail-page .shipment-progress { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 20px 0 10px; }
+.account-route-content .order-detail-page .shipment-progress li { min-width: 0; gap: 7px; text-align: center; }
+.account-route-content .order-detail-page .shipment-progress li:not(:last-child)::after { top: 14px; left: calc(50% + 15px); width: calc(100% - 24px); height: 1px; background: var(--account-line); }
+.account-route-content .order-detail-page .shipment-progress li.is-complete:not(:last-child)::after { background: var(--account-success); }
+.account-route-content .order-detail-page .shipment-progress li::before { display: none; }
+.account-route-content .order-detail-page .shipment-progress-marker { width: 30px; height: 30px; border-color: var(--account-line); background: var(--account-card); color: var(--account-muted); }
+.account-route-content .order-detail-page .shipment-progress li.is-complete .shipment-progress-marker { border-color: var(--account-success); background: var(--account-success); color: #fff; }
+.account-route-content .order-detail-page .shipment-progress li.is-current .shipment-progress-marker { border-color: var(--account-sidebar); background: var(--account-sidebar); color: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--account-sidebar) 13%, transparent); }
+.account-route-content .order-detail-page .shipment-progress-copy { gap: 4px; }
+.account-route-content .order-detail-page .shipment-progress-copy strong { color: var(--account-ink); font-size: 10px; line-height: 1.35; text-transform: none; }
+.account-route-content .order-detail-page .shipment-progress-copy small { color: var(--account-muted); font-size: 9px; line-height: 1.45; }
+.account-route-content .order-detail-page .shipment-progress-copy time { color: var(--account-accent); font-size: 9px; line-height: 1.4; }
+.account-route-content .order-detail-page .shipment-progress li.is-current .shipment-progress-copy strong { color: var(--account-sidebar); }
+.account-route-content .order-detail-page .shipment-progress li.is-exception .shipment-progress-marker { border-color: var(--account-error); background: var(--account-error); color: #fff; }
+.account-route-content .order-detail-page .shipment-progress li.is-exception .shipment-progress-copy strong { color: var(--account-error); }
+.account-route-content .order-detail-page .shipment-detail-grid { gap: 9px; }
+.account-route-content .order-detail-page .shipment-detail-card { border-color: var(--account-line); border-radius: 11px; background: var(--account-bg); }
+.account-route-content .order-detail-page .shipment-detail-card > span { color: var(--account-muted); font-size: 10px; }
+.account-route-content .order-detail-page .shipment-detail-card > strong { color: var(--account-ink); font-size: 12px; overflow-wrap: anywhere; }
+.account-route-content .order-detail-page .shipment-delivered-note { border-color: color-mix(in srgb, var(--account-success) 32%, var(--account-line)); border-radius: 10px; background: var(--account-success-soft); color: var(--account-success); }
+.account-route-content .order-detail-page .shipment-load-warning { color: var(--account-error); font-size: 12px; }
+
+.account-route-content .order-detail-page .order-address-panel { padding: 18px; }
+.account-route-content .order-detail-page .order-address-heading { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 13px; }
+.account-route-content .order-detail-page .order-address-heading > svg { color: var(--account-accent); }
+.account-route-content .order-detail-page .order-address-heading .eyebrow { color: var(--account-accent); font-size: 9px; font-weight: 750; letter-spacing: .14em; }
+.account-route-content .order-detail-page .order-address-heading h2 { margin: 3px 0 0; font-size: 20px; }
+.account-route-content .order-detail-page .order-address-copy { display: grid; gap: 5px; color: var(--account-muted); font-size: 12px; line-height: 1.55; }
+.account-route-content .order-detail-page .order-address-copy strong { color: var(--account-ink); font-size: 13px; }
+.account-route-content .order-detail-page .order-address-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 13px; }
+.account-route-content .order-detail-page .order-address-actions a { display: inline-flex; min-height: 38px; align-items: center; gap: 6px; color: var(--account-accent); font-size: 11px; font-weight: 700; }
+.account-route-content .order-detail-page .order-address-empty { color: var(--account-muted); font-size: 12px; }
+
+.account-route-content .order-detail-page .order-status-panel { display: grid; gap: 12px; }
+.account-route-content .order-detail-page .payment-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.account-route-content .order-detail-page .payment-panel-heading .eyebrow { color: var(--account-accent); }
+.account-route-content .order-detail-page .payment-panel-heading h2 { margin: 3px 0 0; font-size: 22px; }
+.account-route-content .order-detail-page .order-status-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.account-route-content .order-detail-page .order-status-item { display: grid; gap: 7px; padding: 12px; border: 1px solid var(--account-line); border-radius: 11px; background: var(--account-bg); }
+.account-route-content .order-detail-page .order-status-item > span:first-child { color: var(--account-muted); font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+.account-route-content .order-detail-page .payment-status-message { margin: 0; color: var(--account-muted); font-size: 12px; line-height: 1.6; }
+.account-route-content .order-detail-page .payment-pending-note { margin: 0; padding: 12px; border-radius: 10px; background: var(--account-warning-soft); color: var(--account-warning); font-size: 11px; line-height: 1.55; }
+.account-route-content .order-detail-page .account-status-payment-refunded { background: var(--account-info-soft); color: var(--account-info); }
+.account-route-content .order-detail-page .order-status-panel > .button { width: fit-content; min-height: 44px; }
+.account-route-content .order-detail-page .cancel-order-button { margin: 0; }
+
+.account-route-content .order-detail-page .order-items-panel h2 { margin: 4px 0 0; font-size: 23px; }
+.account-route-content .order-detail-page .order-section-description { margin: 5px 0 0; color: var(--account-muted); font-size: 12px; }
+.account-route-content .order-detail-page .order-items-panel .section-heading-row { margin-bottom: 10px; }
+.account-route-content .order-detail-page .order-detail-item { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 14px; padding: 15px 0; border-color: var(--account-line); }
+.account-route-content .order-detail-page .order-detail-image { position: relative; width: 76px; height: 96px; display: grid; place-items: center; overflow: hidden; border-radius: 9px; background: var(--account-pink); color: var(--account-muted); }
+.account-route-content .order-detail-page .order-detail-image img { width: 100%; height: 100%; object-fit: cover; }
+.account-route-content .order-detail-page .order-detail-image-fallback { display: none; }
+.account-route-content .order-detail-page .order-detail-image[data-image-error="true"] .order-detail-image-fallback { position: absolute; inset: 0; display: grid; place-items: center; }
+.account-route-content .order-detail-page .order-detail-item-copy { gap: 6px; }
+.account-route-content .order-detail-page .order-detail-item-copy > strong { color: var(--account-ink); font-family: var(--serif, Georgia, serif); font-size: 16px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.account-route-content .order-detail-page .order-detail-item-copy > :is(small, span) { color: var(--account-muted); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+.account-route-content .order-detail-page .order-detail-item > strong { color: var(--account-sidebar); font-size: 13px; }
+.account-route-content .order-detail-page .order-request-links a { color: var(--account-accent); font-size: 11px; }
+
+.account-route-content .order-detail-page .order-detail-summary { position: sticky; top: calc(var(--site-chrome-height, 120px) + 18px); padding: 20px; }
+.account-route-content .order-detail-page .order-detail-summary > .eyebrow { color: var(--account-accent); font-size: 9px; font-weight: 750; letter-spacing: .15em; }
+.account-route-content .order-detail-page .order-detail-summary h2 { margin: 5px 0 16px; font-size: 24px; }
+.account-route-content .order-detail-page .order-detail-summary .summary-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-color: var(--account-line); color: var(--account-muted); font-size: 11px; }
+.account-route-content .order-detail-page .order-detail-summary .summary-line strong { color: var(--account-ink); font-size: 11px; text-align: right; overflow-wrap: anywhere; }
+.account-route-content .order-detail-page .order-detail-summary .discount-line strong { color: var(--account-success); }
+.account-route-content .order-detail-page .order-detail-summary .order-total-line { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--account-line); font-size: 13px; }
+.account-route-content .order-detail-page .order-detail-summary .order-total-line strong { color: var(--account-sidebar); font-size: 19px; }
+.account-route-content .order-detail-page .order-tax-note { margin: 10px 0 0; color: var(--account-muted); font-size: 10px; line-height: 1.55; }
+.account-route-content .order-detail-page .order-delivery-summary { margin-top: 17px; padding-top: 14px; border-top: 1px solid var(--account-line); }
+.account-route-content .order-detail-page .order-delivery-summary h3 { margin: 0 0 9px; color: var(--account-ink); font-size: 12px; }
+.account-route-content .order-detail-page .order-delivery-summary .summary-line { padding: 7px 0; }
+.account-route-content .order-detail-page .order-address { display: flex; gap: 9px; margin: 15px 0; padding: 13px 0; border-color: var(--account-line); }
+.account-route-content .order-detail-page .order-address > svg { color: var(--account-accent); }
+.account-route-content .order-detail-page .order-address > div { gap: 4px; color: var(--account-muted); font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.account-route-content .order-detail-page .order-address strong { color: var(--account-ink); font-size: 11px; }
+.account-route-content .order-detail-page .order-detail-summary > .text-link { display: inline-flex; min-height: 42px; align-items: center; gap: 7px; margin-top: 8px; font-size: 11px; font-weight: 700; }
+.account-route-content .order-detail-page .order-support-panel { padding: 19px; }
+.account-route-content .order-detail-page .order-support-heading h2 { color: var(--account-ink); font-family: var(--serif, Georgia, serif); font-size: 22px; font-weight: 500; }
+.account-route-content .order-detail-page .order-support-heading p,
+.account-route-content .order-detail-page .order-support-footer > span { color: var(--account-muted); font-size: 12px; line-height: 1.6; }
+.account-route-content .order-detail-page .order-support-actions { gap: 8px; }
+.account-route-content .order-detail-page .order-support-actions .button { min-height: 42px; }
+.account-route-content .order-detail-page .order-support-form { border-color: var(--account-line); }
+.account-route-content .order-detail-page .order-support-form textarea { border-color: var(--account-line); border-radius: 10px; background: var(--account-bg); color: var(--account-ink); }
+.account-route-content .order-detail-page .order-report-issue,
+.account-route-content .order-detail-page .order-help-link { color: var(--account-accent); }
+
+@media (max-width: 1240px) {
+  .luxury-orders-page .order-card-body { grid-template-columns: 72px minmax(0, 1.2fr) minmax(110px, .7fr) minmax(110px, .7fr); }
+  .luxury-orders-page .luxury-order-thumb { width: 72px; height: 90px; }
+  .luxury-orders-page .order-card-amount { grid-column: 2; grid-row: 2; }
+  .luxury-orders-page .order-card-actions { grid-column: 3 / -1; grid-row: 2; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .luxury-orders-page .order-card-status.order-payment-status { grid-column: 3; grid-row: 1; }
+  .luxury-orders-page .order-card-status.order-delivery-status { grid-column: 4; grid-row: 1; }
+  .account-route-content .order-detail-page .order-detail-columns { grid-template-columns: minmax(0, 1fr); }
+  .account-route-content .order-detail-page .order-detail-summary { position: static; }
+  .account-route-content .order-detail-page .shipment-progress { grid-template-columns: 1fr; gap: 0; margin: 18px 0; }
+  .account-route-content .order-detail-page .shipment-progress li { grid-template-columns: 31px minmax(0, 1fr); justify-items: stretch; align-items: start; gap: 0 12px; min-height: 58px; padding-bottom: 12px; text-align: left; }
+  .account-route-content .order-detail-page .shipment-progress li:not(:last-child)::after { top: 31px; right: auto; bottom: 0; left: 14px; width: 1px; height: auto; }
+  .account-route-content .order-detail-page .shipment-progress-marker { grid-column: 1; grid-row: 1 / span 2; }
+  .account-route-content .order-detail-page .shipment-progress-copy { grid-column: 2; gap: 3px; padding-top: 2px; }
+}
+
+@media (max-width: 760px) {
+  .luxury-orders-page .orders-page-header { align-items: flex-start; flex-direction: column; gap: 14px; margin-bottom: 20px; }
+  .luxury-orders-page .orders-page-header > .text-link { min-height: 42px; }
+  .luxury-orders-page .orders-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .luxury-orders-page .orders-date-controls { flex-wrap: wrap; }
+  .luxury-orders-page .orders-date-controls > label { flex: 1 1 145px; justify-content: space-between; }
+  .luxury-orders-page .orders-date-controls input { width: min(132px, 64%); }
+  .luxury-orders-page .orders-date-controls input[type="date"] { font-size: 11px; }
+  .luxury-orders-page .orders-result-count { width: 100%; flex: 1 1 100%; margin: 2px 0 0; text-align: left; }
+  .luxury-orders-page .orders-clear-filters { margin-left: auto; }
+  .luxury-orders-page .orders-summary-grid { gap: 8px; }
+  .luxury-orders-page .orders-summary-card { min-height: 80px; grid-template-columns: 35px minmax(0, 1fr); gap: 4px 8px; padding: 12px 10px; border-radius: 13px; }
+  .luxury-orders-page .orders-summary-icon { width: 34px; height: 34px; grid-row: span 2; border-radius: 10px; }
+  .luxury-orders-page .orders-summary-icon svg { width: 17px; }
+  .luxury-orders-page .orders-summary-card strong { font-size: 23px; }
+  .luxury-orders-page .orders-summary-card > span:last-child { font-size: 10px; }
+  .luxury-orders-page .order-filter-tabs { margin-right: -4px; padding-bottom: 3px; }
+  .luxury-orders-page .order-filter-tabs button { min-height: 38px; padding-inline: 12px; }
+  .luxury-orders-page .luxury-order-card > .order-card-header { align-items: flex-start; padding: 12px 13px; }
+  .luxury-orders-page .order-card-body { grid-template-columns: 67px minmax(0, 1fr); gap: 11px 12px; padding: 13px; }
+  .luxury-orders-page .luxury-order-thumb { width: 67px; height: 83px; grid-column: 1; grid-row: 1; }
+  .luxury-orders-page .order-card-product { grid-column: 2; grid-row: 1; align-self: center; }
+  .luxury-orders-page .order-card-product-name { font-size: 16px; }
+  .luxury-orders-page .order-card-status.order-payment-status { grid-column: 1; grid-row: 2; }
+  .luxury-orders-page .order-card-status.order-delivery-status { grid-column: 2; grid-row: 2; }
+  .luxury-orders-page .order-card-amount { grid-column: 1; grid-row: 3; align-self: center; }
+  .luxury-orders-page .order-card-actions { min-width: 0; grid-column: 2; grid-row: 3; grid-template-columns: minmax(0, 1fr); }
+  .luxury-orders-page .order-card-actions .button { width: 100%; }
+  .luxury-orders-page .order-view-link { min-height: 32px; }
+  .luxury-orders-page .orders-pagination { flex-wrap: wrap; justify-content: center; }
+  .luxury-orders-page .orders-pagination > .button { min-height: 42px; }
+
+  .account-route-content .order-detail-page .order-result-banner { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 16px; }
+  .account-route-content .order-detail-page .order-result-banner > .result-icon { width: 38px; height: 38px; }
+  .account-route-content .order-detail-page .order-header-copy h1 { font-size: 27px; }
+  .account-route-content .order-detail-page .order-print-actions { gap: 6px; }
+  .account-route-content .order-detail-page .order-print-button { min-height: 42px; flex: 1 1 145px; }
+  .account-route-content .order-detail-page .order-print-actions .icon-button { flex: 0 0 42px; }
+  .account-route-content .order-detail-page .shipment-panel,
+  .account-route-content .order-detail-page .order-status-panel,
+  .account-route-content .order-detail-page .order-items-panel,
+  .account-route-content .order-detail-page .order-address-panel,
+  .account-route-content .order-detail-page .order-detail-summary,
+  .account-route-content .order-detail-page .order-support-panel { padding: 15px; }
+  .account-route-content .order-detail-page .shipment-panel-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .account-route-content .order-detail-page .shipment-panel-heading h2 { font-size: 22px; }
+  .account-route-content .order-detail-page .shipment-destination { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+  .account-route-content .order-detail-page .shipment-map-preview { min-height: 116px; }
+  .account-route-content .order-detail-page .shipment-map-actions { align-items: flex-start; flex-direction: column; }
+  .account-route-content .order-detail-page .order-detail-item { grid-template-columns: 62px minmax(0, 1fr); gap: 9px 11px; }
+  .account-route-content .order-detail-page .order-detail-image { width: 62px; height: 78px; grid-column: 1; grid-row: 1 / span 2; }
+  .account-route-content .order-detail-page .order-detail-item-copy { grid-column: 2; }
+  .account-route-content .order-detail-page .order-detail-item > strong { grid-column: 2; justify-self: start; }
+  .account-route-content .order-detail-page .order-status-pair { gap: 8px; }
+  .account-route-content .order-detail-page .order-status-item { padding: 10px; }
+  .account-route-content .order-detail-page .order-status-panel > .button { width: 100%; justify-content: center; }
+  .account-route-content .order-detail-page .order-address-actions a { min-height: 42px; }
+  .account-route-content .order-detail-page .order-support-actions .button { width: 100%; justify-content: center; }
+}
+
+@media (max-width: 420px) {
+  .luxury-orders-page .orders-summary-card { grid-template-columns: minmax(0, 1fr); }
+  .luxury-orders-page .orders-summary-icon { grid-row: auto; }
+  .luxury-orders-page .luxury-order-card > .order-card-header { gap: 8px; }
+  .luxury-orders-page .order-card-header .eyebrow { font-size: 8px; letter-spacing: .08em; }
+  .luxury-orders-page .order-card-header strong { font-size: 12px; }
+  .luxury-orders-page .order-card-header .status-pill { min-height: 26px; padding-inline: 8px; font-size: 9px; }
+  .luxury-orders-page .account-status-badge { min-height: 26px; padding-inline: 7px; font-size: 9px; white-space: normal; overflow-wrap: anywhere; }
+  .luxury-orders-page .orders-page-numbers { gap: 0; }
+  .luxury-orders-page .orders-page-numbers button { width: 34px; min-height: 36px; }
+  .luxury-orders-page .orders-pagination { gap: 5px; }
+  .luxury-orders-page .orders-pagination > .button { padding-inline: 9px; font-size: 10px; }
+  .account-route-content .order-detail-page .order-result-banner { grid-template-columns: minmax(0, 1fr); }
+  .account-route-content .order-detail-page .order-result-banner > .result-icon { display: none; }
+  .account-route-content .order-detail-page .order-header-copy { grid-column: 1; }
+  .account-route-content .order-detail-page .order-print-actions { grid-column: 1; }
+  .account-route-content .order-detail-page .order-status-pair { grid-template-columns: minmax(0, 1fr); }
+  .account-route-content .order-detail-page .order-detail-summary { padding: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luxury-orders-page *,
+  .luxury-orders-page *::before,
+  .luxury-orders-page *::after,
+  .order-detail-page *,
+  .order-detail-page *::before,
+  .order-detail-page *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}

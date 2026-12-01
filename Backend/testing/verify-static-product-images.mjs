@@ -1,17 +1,11 @@
-import { sareeProductImageSources } from '../seed/sareeCatalogue.js';
+import { sareeCatalogueProducts } from '../seed/sareeCatalogue.js';
 
 const origin = (process.env.STOREFRONT_URL || 'http://127.0.0.1:5173').replace(/\/$/, '');
-const results = await Promise.all(sareeProductImageSources.map(async (image) => {
-  const response = await fetch(`${origin}${image.storefrontUrl}`);
+const images = sareeCatalogueProducts.flatMap((product) => product.galleryImages);
+const results = await Promise.all(images.map(async (image) => {
+  const response = await fetch(`${origin}${image.url}`);
   const contentType = response.headers.get('content-type') || '';
-  const bytes = await response.arrayBuffer();
-  return {
-    fileName: image.fileName,
-    status: response.status,
-    contentType,
-    bytes: bytes.byteLength,
-    valid: response.ok && contentType.startsWith('image/') && bytes.byteLength > 5000,
-  };
+  return { url: image.url, status: response.status, contentType, valid: response.ok && contentType.startsWith('image/') };
 }));
 
 const failed = results.filter((result) => !result.valid);

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CalendarDays, Clock3, Eye, Search, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CalendarDays, Clock3, Search } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link, useSearchParams } from 'react-router-dom';
 import { blogApi } from '../api/blogApi';
-import NewsletterSection from '../components/home/NewsletterSection';
+import ResponsiveImage from '../components/ResponsiveImage';
 import { formatDate } from '../utils/format';
 import { useSavedBlogPosts, readingTime } from '../utils/blogExperience';
 import { useSeoMeta } from '../utils/seo';
@@ -36,7 +36,15 @@ function StoryCard({ post, index, saved, onToggle, reduceMotion }) {
   return (
     <motion.article className="journal-card" initial={reduceMotion ? false : { opacity: 0, y: 18 }} whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.14 }} transition={{ duration: 0.46, delay: (index % 3) * 0.055 }}>
       <Link to={`/blogs/${post.slug}`} className="journal-card-image" aria-label={`Read ${post.title}`}>
-        <img src={post.heroImage} alt={post.heroImageAlt || post.title} loading="lazy" decoding="async" />
+        <ResponsiveImage
+          src={post.heroImage}
+          alt={post.heroImageAlt || post.title}
+          loading="lazy"
+          decoding="async"
+          width="1080"
+          height="1350"
+          sizes="(max-width: 380px) calc(100vw - 30px), (max-width: 560px) calc(100vw - 36px), (max-width: 760px) calc((100vw - 50px) / 2), (max-width: 980px) calc((100vw - 74px) / 2), (min-width: 1280px) 402px, 30vw"
+        />
         <span className={`journal-type-chip is-${post.contentType}`}>{post.category}</span>
         {post.mediaType === 'video' && <span className="journal-play-mark" aria-label="Video story"><span /></span>}
         <span className="journal-card-arrow"><ArrowUpRight size={17} aria-hidden="true" /></span>
@@ -53,6 +61,52 @@ function StoryCard({ post, index, saved, onToggle, reduceMotion }) {
 
 function StoryGrid({ posts, savedPosts, onToggle, reduceMotion, className = '' }) {
   return <div className={`journal-card-grid ${className}`}>{posts.map((post, index) => <StoryCard key={post._id || post.slug} post={post} index={index} saved={savedPosts.includes(post.slug)} onToggle={onToggle} reduceMotion={reduceMotion} />)}</div>;
+}
+
+function FeaturedStory({ post, supportingPosts, savedPosts, onToggle }) {
+  if (!post) return null;
+  const readMinutes = post.readingMinutes || readingTime(post.contentBlocks);
+
+  return (
+    <section className={`journal-featured${supportingPosts.length ? ' has-feature-picks' : ''}`} aria-label="Featured stories">
+      <article className="journal-feature-main">
+        <Link to={`/blogs/${post.slug}`} className="journal-feature-image" aria-label={`Read ${post.title}`}>
+          <ResponsiveImage
+            src={post.heroImage}
+            alt={post.heroImageAlt || post.title}
+            loading="eager"
+            decoding="async"
+            width="1440"
+            height="1080"
+            sizes="(max-width: 760px) calc(100vw - 36px), (max-width: 1100px) 48vw, 680px"
+          />
+          <span className="journal-feature-image-tag">EDITOR&apos;S PICK</span>
+        </Link>
+        <div className="journal-feature-copy">
+          <div className="journal-feature-meta"><span>{post.category}</span><i aria-hidden="true" /><time dateTime={post.publishAt}>{formatDate(post.publishAt)}</time></div>
+          <span className="eyebrow">THE STORY TO START WITH</span>
+          <Link to={`/blogs/${post.slug}`} className="journal-feature-title"><h2>{post.title}</h2></Link>
+          <p>{post.excerpt}</p>
+          <div className="journal-feature-bottom">
+            <Link to={`/blogs/${post.slug}`} className="journal-feature-read">Read the story <span>{readMinutes} min read</span><ArrowUpRight size={17} aria-hidden="true" /></Link>
+            <SaveButton post={post} saved={savedPosts.includes(post.slug)} onToggle={onToggle} />
+          </div>
+        </div>
+      </article>
+      {supportingPosts.length > 0 && (
+        <aside className="journal-feature-picks" aria-label="More editor picks">
+          <div className="journal-picks-heading"><span className="eyebrow">A FEW GOOD READS</span><span>0{supportingPosts.length}</span></div>
+          {supportingPosts.map((story, index) => (
+            <Link to={`/blogs/${story.slug}`} className="journal-pick" key={story.slug}>
+              <span className="journal-pick-number">0{index + 2}</span>
+              <span className="journal-pick-copy"><span>{story.category}</span><strong>{story.title}</strong></span>
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          ))}
+        </aside>
+      )}
+    </section>
+  );
 }
 
 function JournalSkeleton() {
@@ -110,55 +164,36 @@ export default function BlogsPage() {
   const toggleSaved = (post) => toggleSavedPost(post.slug);
   const posts = result?.posts || [];
   const isDefaultView = !search && category === 'all' && page === 1;
-  const hero = isLoading || !isDefaultView ? null : result?.featured?.[0] || posts[0] || null;
-  const otherFeatured = (result?.featured || []).filter((post) => post.slug !== hero?.slug);
-  const highlightedSlugs = new Set([hero?.slug, ...otherFeatured.map((post) => post.slug)].filter(Boolean));
-  const listPosts = posts.filter((post) => !highlightedSlugs.has(post.slug));
+  const hiddenLandingSlugs = new Set((result?.featured || []).map((post) => post.slug));
+  if (isDefaultView && !result?.featured?.length && posts[0]) hiddenLandingSlugs.add(posts[0].slug);
+  const listPosts = posts.filter((post) => !hiddenLandingSlugs.has(post.slug));
+  const featuredPosts = isDefaultView ? (result?.featured?.length ? result.featured : posts.slice(0, 1)) : [];
+  const visibleStoryCount = isDefaultView ? listPosts.length : result?.pagination?.total ?? 0;
   const saveStory = (post) => void toggleSaved(post);
 
   return (
     <div className="journal-page">
       <div className="journal-container">
-        <header className="journal-masthead">
+        <motion.header
+          className="journal-masthead"
+          initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
+        >
           <div className="journal-masthead-copy">
-            <span className="eyebrow"><Sparkles size={13} aria-hidden="true" /> THE NISHREE JOURNAL</span>
-            <h1>Stories that stay<br /><em>with you.</em></h1>
-            <p>Thoughtful notes on the drape, the detail and all the moments in between.</p>
-            <a href="#journal-explore" className="journal-hero-link">Find a story to settle into <ArrowDown size={15} aria-hidden="true" /></a>
+            <span className="eyebrow">THE NISHREE JOURNAL</span>
+            <h1>A softer kind of story.</h1>
+            <span className="journal-masthead-separator" aria-hidden="true"><i /></span>
+            <p>Notes on the art of dressing, the hands behind the craft, and the moments worth remembering.</p>
           </div>
-          <aside className="journal-masthead-note" aria-label="About the Nishree journal">
-            <span className="journal-masthead-rule" />
-            <span className="eyebrow">A LIVING COLLECTION OF IDEAS</span>
-            <p>From the hand behind a weave to the feeling of finding your own style.</p>
-            <div className="journal-masthead-count">
-              <strong>{result ? String(result.pagination?.total || 0).padStart(2, '0') : '—'}</strong>
-              <span>stories to explore</span>
-            </div>
-            {result?.categories?.length > 0 && <div className="journal-masthead-categories" aria-label="Journal topics">{result.categories.slice(0, 3).map((name) => <span key={name}>{name}</span>)}</div>}
-          </aside>
-        </header>
-
-        {isDefaultView && (
-          <section className="journal-featured" aria-label="Featured journal story">
-            <div className="journal-featured-heading"><span>THE JOURNAL · A STORY TO BEGIN WITH</span><span>01 / FEATURED</span></div>
-            {hero ? (
-              <motion.article className="journal-cover-story" initial={reduceMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .55, ease: [0.22, 1, 0.36, 1] }}>
-                <Link to={`/blogs/${hero.slug}`} className="journal-cover-image" aria-label={`Read featured story: ${hero.title}`}>
-                  <img src={hero.heroImage} alt={hero.heroImageAlt || hero.title} fetchPriority="high" />
-                  {hero.mediaType === 'video' && <span className="journal-play-mark" aria-label="Video story"><span /></span>}
-                </Link>
-                <SaveButton post={hero} saved={savedPosts.includes(hero.slug)} onToggle={saveStory} />
-                <div className="journal-cover-content">
-                  <div className="journal-cover-meta"><span className={`journal-type-chip is-${hero.contentType}`}>{hero.category}</span><time dateTime={hero.publishAt}>{formatDate(hero.publishAt)}</time><span><Clock3 size={13} aria-hidden="true" /> {hero.readingMinutes || readingTime(hero.contentBlocks)} min read</span></div>
-                  <h2>{hero.title}</h2>
-                  <p>{hero.excerpt}</p>
-                  <Link to={`/blogs/${hero.slug}`} className="journal-cover-link">Read the story <ArrowRight size={15} aria-hidden="true" /></Link>
-                </div>
-              </motion.article>
-            ) : isLoading ? <div className="journal-featured-loading" role="status">Finding a story for you…</div> : (
-              <div className="journal-featured-empty"><Sparkles size={22} aria-hidden="true" /><p>{error ? 'The journal is taking a brief pause.' : 'A new story will find its way here soon.'}</p></div>
-            )}
-          </section>
+        </motion.header>
+        {!isLoading && !error && featuredPosts.length > 0 && (
+          <FeaturedStory
+            post={featuredPosts[0]}
+            supportingPosts={featuredPosts.slice(1, 3)}
+            savedPosts={savedPosts}
+            onToggle={saveStory}
+          />
         )}
       </div>
 
@@ -166,7 +201,7 @@ export default function BlogsPage() {
         <div className="journal-container">
           <header className="journal-discovery-heading">
             <div><span className="eyebrow">{search ? 'A new way through the journal' : category === 'all' ? 'Browse at your own pace' : 'A closer look'}</span><h2>{search ? 'Your search.' : category === 'all' ? <>Find your next <em>read.</em></> : <>Stories about <em>{category}.</em></>}</h2></div>
-            <span>{result?.pagination?.total ?? 0} STORIES IN THIS VIEW</span>
+            <span>{visibleStoryCount} STORIES IN THIS VIEW</span>
           </header>
           <div className="journal-tools">
             <nav className="journal-category-nav" aria-label="Filter journal by category">
@@ -175,13 +210,6 @@ export default function BlogsPage() {
             </nav>
             <div className="journal-search-sort"><SearchForm key={search} initialValue={search} onSearch={(value) => updateQuery({ q: value })} /><label className="journal-sort">Sort <select value={sort} onChange={(event) => updateQuery({ sort: event.target.value })}><option value="latest">Latest</option><option value="popular">Popular</option><option value="featured">Featured</option></select></label></div>
           </div>
-
-          {isDefaultView && otherFeatured.length > 0 && (
-            <section className="journal-featured-strip" aria-labelledby="journal-featured-title">
-              <div className="journal-mini-heading"><span id="journal-featured-title">Another point of view</span><span>MORE TO EXPLORE</span></div>
-              <StoryGrid posts={otherFeatured} savedPosts={savedPosts} onToggle={saveStory} reduceMotion={reduceMotion} />
-            </section>
-          )}
 
           {!search && category === 'all' && result?.campaigns?.length > 0 && (
             <section className="journal-content-band journal-campaign-band" aria-labelledby="journal-campaign-heading">
@@ -205,7 +233,7 @@ export default function BlogsPage() {
           )}
 
           <section className="journal-latest" aria-labelledby="journal-latest-heading">
-            <div className="journal-list-heading"><div><span className="eyebrow">{search ? 'Your search results' : category === 'all' ? 'From the journal' : category}</span><h2 id="journal-latest-heading">{search ? `Stories for “${search}”` : category === 'all' ? 'The latest stories' : `Explore ${category}`}</h2></div><span>{result?.pagination?.total ?? 0} STORIES</span></div>
+            <div className="journal-list-heading"><div><span className="eyebrow">{search ? 'Your search results' : category === 'all' ? 'From the journal' : category}</span><h2 id="journal-latest-heading">{search ? `Stories for “${search}”` : category === 'all' ? 'The latest stories' : `Explore ${category}`}</h2></div><span>{visibleStoryCount} STORIES</span></div>
             {isLoading ? <JournalSkeleton /> : error ? (
               <div className="journal-state journal-error" role="alert"><span className="eyebrow">A momentary pause</span><h3>The journal is taking a breather.</h3><p>{error}</p><button className="button button-outline" type="button" onClick={() => setRetry((value) => value + 1)}>Try again</button></div>
             ) : listPosts.length ? (
@@ -216,16 +244,8 @@ export default function BlogsPage() {
             ) : <div className="journal-state"><span className="eyebrow">A fresh page</span><h3>No stories in this edit just yet.</h3><p>Try a different search or category. We’re always gathering something new.</p><button type="button" className="button button-outline" onClick={() => setSearchParams({})}>Explore all stories</button></div>}
           </section>
 
-          {!search && category === 'all' && result?.trending?.length > 0 && (
-            <section className="journal-trending" aria-labelledby="journal-trending-heading">
-              <div className="journal-mini-heading"><span id="journal-trending-heading"><Eye size={14} aria-hidden="true" /> Readers are exploring</span><span>TRENDING NOW</span></div>
-              <div className="journal-trending-list">{result.trending.map((post, index) => <Link to={`/blogs/${post.slug}`} className="journal-trending-item" key={post.slug}><span>{String(index + 1).padStart(2, '0')}</span><img src={post.heroImage} alt="" loading="lazy" /><div><small>{post.category}</small><strong>{post.title}</strong></div><ArrowUpRight size={16} aria-hidden="true" /></Link>)}</div>
-            </section>
-          )}
         </div>
       </section>
-
-      <div className="journal-newsletter"><NewsletterSection /></div>
     </div>
   );
 }

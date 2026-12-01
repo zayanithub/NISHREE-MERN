@@ -44,7 +44,7 @@ const inventorySchema = new mongoose.Schema(
 
     lowStockThreshold: {
       type: Number,
-      default: 5,
+      default: 10,
       min: 0,
       validate: {
         validator: Number.isInteger,

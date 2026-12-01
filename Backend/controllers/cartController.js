@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import {
   getCart as getCartService,
+  mergeGuestCartIntoUser,
   addCartItem as addCartItemService,
   updateCartItemQuantity as updateCartItemQuantityService,
   removeCartItem as removeCartItemService,
@@ -18,6 +19,28 @@ const GUEST_CART_COOKIE = "nishree_guest_cart";
 
 const GUEST_CART_MAX_AGE =
   30 * 24 * 60 * 60 * 1000; // 30 days
+
+const GUEST_CART_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
+  path: "/",
+};
+
+const getGuestSessionIdHash = (req) => {
+  const guestToken = req.cookies?.[GUEST_CART_COOKIE];
+
+  if (
+    typeof guestToken !== "string" ||
+    !/^[A-Za-z0-9_-]{43}$/.test(guestToken)
+  ) {
+    return null;
+  }
+
+  return createHash("sha256")
+    .update(guestToken)
+    .digest("hex");
+};
 
 /*
 |--------------------------------------------------------------------------
@@ -57,21 +80,16 @@ const getCartIdentity = (req, res) => {
       GUEST_CART_COOKIE,
       guestToken,
       {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
+        ...GUEST_CART_COOKIE_OPTIONS,
         maxAge: GUEST_CART_MAX_AGE,
       }
     );
   }
 
-  const sessionIdHash = createHash("sha256")
-    .update(guestToken)
-    .digest("hex");
-
   return {
-    sessionIdHash,
+    sessionIdHash: createHash("sha256")
+      .update(guestToken)
+      .digest("hex"),
   };
 };
 
@@ -90,6 +108,18 @@ export const getCartController = async (
 ) => {
   try {
     const identity = getCartIdentity(req, res);
+
+    if (identity.userId) {
+      const sessionIdHash = getGuestSessionIdHash(req);
+
+      if (sessionIdHash) {
+        await mergeGuestCartIntoUser({
+          userId: identity.userId,
+          sessionIdHash,
+        });
+        res.clearCookie(GUEST_CART_COOKIE, GUEST_CART_COOKIE_OPTIONS);
+      }
+    }
 
     const cart = await getCartService(identity);
 

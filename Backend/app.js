@@ -27,7 +27,7 @@ import orderRoutes from "./routes/orderRoutes.js";
 import adminOrderRoutes from "./routes/admin/orderRoutes.js";
 
 import paymentRoutes from "./routes/paymentRoutes.js";
-import razorpayWebhookRoutes from "./routes/razorpayWebhookRoutes.js";
+import phonepeWebhookRoutes from "./routes/phonepeWebhookRoutes.js";
 
 import adminShippingRoutes from "./routes/admin/adminShippingRoutes.js";
 
@@ -47,17 +47,20 @@ import adminNotificationRoutes from "./routes/admin/adminNotificationRoutes.js";
 import adminDashboardRoutes from "./routes/admin/adminDashboardRoutes.js";
 import adminCustomerRoutes from "./routes/admin/customerRoutes.js";
 import adminStoreSettingsRoutes from "./routes/admin/storeSettingsRoutes.js";
+import adminBillingRoutes from "./routes/admin/billingRoutes.js";
 import storeSettingsRoutes from "./routes/storeSettingsRoutes.js";
-import chatbotRoutes from "./routes/chatbotRoutes.js";
 import adminAuditLogRoutes from "./routes/admin/adminAuditLogRoutes.js";
 import notificationDeliveryWebhookRoutes from "./routes/notificationDeliveryWebhookRoutes.js";
 import contactRoutes from "./routes/contactRoutes.js";
+import supportTicketRoutes from "./routes/supportTicketRoutes.js";
+import adminSupportTicketRoutes from "./routes/admin/supportTicketRoutes.js";
 import homepageImageRoutes from "./routes/homepageImageRoutes.js";
 import adminHomepageImageRoutes from "./routes/admin/homepageImageRoutes.js";
 import newsletterRoutes from "./routes/newsletterRoutes.js";
 import blogPostRoutes from "./routes/blogPostRoutes.js";
 import adminBlogPostRoutes from "./routes/admin/blogPostRoutes.js";
 import { getSitemap } from "./controllers/seoController.js";
+import { getPublicTaxSettingsController } from "./controllers/publicTaxSettingsController.js";
 
 const app = express();
 
@@ -114,10 +117,9 @@ const adminLoginLimiter = rateLimit({
   },
 });
 
-app.use("/api/v1/payments/razorpay/webhook", apiLimiter, razorpayWebhookRoutes);
-
 app.use("/api", apiLimiter);
 app.get("/api/seo/sitemap.xml", getSitemap);
+app.get("/api/v1/tax-settings", getPublicTaxSettingsController);
 
 app.use(
   express.json({
@@ -127,6 +129,9 @@ app.use(
     },
   })
 );
+
+app.use("/api/phonepe/webhook", phonepeWebhookRoutes);
+app.use("/api/v1/payments/phonepe/webhook", phonepeWebhookRoutes);
 
 app.use(
   express.urlencoded({
@@ -184,15 +189,16 @@ app.use("/api/v1/admin/notifications", adminNotificationRoutes);
 app.use("/api/v1/admin/dashboard", adminDashboardRoutes);
 app.use("/api/v1/admin/customers", adminCustomerRoutes);
 app.use("/api/v1/admin/settings", adminStoreSettingsRoutes);
+app.use("/api/v1/admin/billing", adminBillingRoutes);
 app.use("/api/v1/admin/homepage-images", adminHomepageImageRoutes);
 app.use("/api/v1/homepage-images", homepageImageRoutes);
 app.use("/api/v1/settings", storeSettingsRoutes);
 app.use("/api/v1/contact", contactRoutes);
+app.use("/api/v1/support-tickets", supportTicketRoutes);
+app.use("/api/v1/admin/support-tickets", adminSupportTicketRoutes);
 app.use("/api/v1/newsletter", newsletterRoutes);
 app.use("/api/v1/blogs", blogPostRoutes);
 app.use("/api/v1/admin/blogs", adminBlogPostRoutes);
-app.use("/api/v1/chatbot", chatbotRoutes);
-
 app.use("/api/v1/admin/audit-logs", adminAuditLogRoutes);
 
 app.use(
@@ -220,29 +226,6 @@ app.get("/", (req, res) => {
   });
 });
 
-/*
-|--------------------------------------------------------------------------
-| Temporary Local Razorpay Testing Page
-|--------------------------------------------------------------------------
-|
-| For local development only.
-| Do not expose the testing page in production.
-|--------------------------------------------------------------------------
-*/
-app.use(
-  "/testing",
-  (req, res, next) => {
-    if (process.env.NODE_ENV === "production") {
-      return res.status(404).end();
-    }
-
-    res.removeHeader("Content-Security-Policy");
-    res.removeHeader("Cross-Origin-Opener-Policy");
-
-    return next();
-  },
-  express.static("testing"),
-);
 /*
 |--------------------------------------------------------------------------
 | API 404 Handler

@@ -6,7 +6,6 @@ const paymentSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Order",
       required: true,
-      index: true,
     },
 
     user: {
@@ -18,13 +17,13 @@ const paymentSchema = new mongoose.Schema(
 
     paymentMethod: {
       type: String,
-      enum: ["razorpay", "cod"],
+      enum: ["razorpay", "phonepe", "cod"],
       required: true,
     },
 
     paymentProvider: {
       type: String,
-      enum: ["razorpay", "cod"],
+      enum: ["razorpay", "phonepe", "cod"],
       required: true,
     },
 
@@ -72,6 +71,52 @@ const paymentSchema = new mongoose.Schema(
       type: String,
       default: undefined,
       select: false,
+    },
+
+    phonepeMerchantOrderId: {
+      type: String,
+      default: undefined,
+      trim: true,
+    },
+
+    phonepeOrderId: {
+      type: String,
+      default: undefined,
+      trim: true,
+    },
+
+    phonepeTransactionId: {
+      type: String,
+      default: undefined,
+      trim: true,
+    },
+
+    phonepeRedirectUrl: {
+      type: String,
+      default: undefined,
+      select: false,
+    },
+
+    phonepeActive: {
+      type: Boolean,
+      default: false,
+    },
+
+    reconciliationLockToken: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    reconciliationLockedUntil: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
+    reconciliationLastCheckedAt: {
+      type: Date,
+      default: null,
     },
 
     signatureVerified: {
@@ -163,7 +208,53 @@ paymentSchema.index(
   }
 );
 
+paymentSchema.index(
+  { phonepeMerchantOrderId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      phonepeMerchantOrderId: { $type: "string" },
+    },
+  }
+);
+
+paymentSchema.index(
+  { phonepeOrderId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      phonepeOrderId: { $type: "string" },
+    },
+  }
+);
+
+paymentSchema.index(
+  { phonepeTransactionId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      phonepeTransactionId: { $type: "string" },
+    },
+  }
+);
+
+paymentSchema.index(
+  { order: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      phonepeActive: true,
+    },
+  }
+);
+
 paymentSchema.index({ order: 1, createdAt: -1 });
+paymentSchema.index({
+  paymentProvider: 1,
+  status: 1,
+  phonepeActive: 1,
+  createdAt: 1,
+});
 
 const Payment = mongoose.model("Payment", paymentSchema);
 

@@ -144,10 +144,6 @@ const storeSettingsSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
-    razorpayEnabled: {
-      type: Boolean,
-      default: false,
-    },
     maintenanceMode: {
       type: Boolean,
       default: false,

@@ -7,6 +7,7 @@ import {
   processApprovedRefundController,
   getAdminRefundByIdController,
   listAdminRefundsController,
+  verifyPhonePeRefundStatusController,
 } from "../../controllers/refundController.js";
 
 import adminAuthMiddleware from "../../middlewares/adminAuthMiddleware.js";
@@ -94,7 +95,7 @@ router.patch(
 | POST /api/v1/admin/refunds/:refundId/process
 | Permission: refunds.update
 |
-| Razorpay refunds are submitted to the payment gateway.
+| PhonePe refunds are submitted to the payment gateway.
 | For a manual refund, call once to claim the approved payout,
 | make the payout outside the system, then call again with
 | { "method": "bank_transfer|upi|cash|other", "reference": "..." }.
@@ -106,6 +107,12 @@ router.post(
   "/:refundId/process",
   requirePermission("refunds", "update"),
   processApprovedRefundController
+);
+
+router.post(
+  "/:refundId/verify-phonepe",
+  requirePermission("refunds", "update"),
+  verifyPhonePeRefundStatusController
 );
 
 export default router;

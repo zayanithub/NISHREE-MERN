@@ -8,7 +8,7 @@ import authMiddleware from "../middlewares/authMiddleware.js";
 
 const JWT_SECRET = "middleware-test-secret-with-at-least-32-bytes";
 
-const runMiddleware = (authorization) => {
+const runMiddleware = async (authorization) => {
   const req = { headers: authorization ? { authorization } : {} };
   const result = { statusCode: null, body: null, nextCalled: false };
   const res = {
@@ -25,7 +25,7 @@ const runMiddleware = (authorization) => {
     result.nextCalled = true;
     result.error = error;
   };
-  authMiddleware(req, res, next);
+  await authMiddleware(req, res, next);
   return { ...result, requestAuth: req.auth };
 };
 
@@ -62,7 +62,7 @@ const runAdminMiddleware = async (authorization) => {
   return { ...result, requestAdmin: req.admin };
 };
 
-test("auth middleware distinguishes missing customer credentials for refresh recovery", (t) => {
+test("auth middleware requires verified customer credentials for refresh recovery", async (t) => {
   const previousSecret = process.env.JWT_ACCESS_SECRET;
   process.env.JWT_ACCESS_SECRET = JWT_SECRET;
   t.after(() => {
@@ -70,15 +70,53 @@ test("auth middleware distinguishes missing customer credentials for refresh rec
     else process.env.JWT_ACCESS_SECRET = previousSecret;
   });
 
-  const missing = runMiddleware(undefined);
+  const missing = await runMiddleware(undefined);
   assert.equal(missing.statusCode, 401);
   assert.equal(missing.body.code, "AUTHENTICATION_REQUIRED");
 
-  const invalid = runMiddleware("Bearer invalid-token");
+  const invalid = await runMiddleware("Bearer invalid-token");
   assert.equal(invalid.statusCode, 401);
   assert.equal(invalid.body.code, "ACCESS_TOKEN_INVALID");
 
   const token = jwt.sign(
+    {
+      sub: "507f1f77bcf86cd799439011",
+      accountType: "user",
+      emailVerified: true,
+    },
+    JWT_SECRET,
+    {
+      expiresIn: "5m",
+      issuer: "nishree-attaire-api",
+      audience: "nishree-attaire-client",
+    }
+  );
+  const valid = await runMiddleware(`Bearer ${token}`);
+  assert.equal(valid.nextCalled, true);
+  assert.deepEqual(valid.requestAuth, {
+    userId: "507f1f77bcf86cd799439011",
+    accountType: "user",
+  });
+
+  const unverifiedToken = jwt.sign(
+    {
+      sub: "507f1f77bcf86cd799439011",
+      accountType: "user",
+      emailVerified: false,
+    },
+    JWT_SECRET,
+    {
+      expiresIn: "5m",
+      issuer: "nishree-attaire-api",
+      audience: "nishree-attaire-client",
+    }
+  );
+  const unverified = await runMiddleware(`Bearer ${unverifiedToken}`);
+  assert.equal(unverified.statusCode, 401);
+  assert.equal(unverified.body.code, "ACCESS_TOKEN_INVALID");
+  assert.equal(unverified.nextCalled, false);
+
+  const legacyToken = jwt.sign(
     { sub: "507f1f77bcf86cd799439011", accountType: "user" },
     JWT_SECRET,
     {
@@ -87,12 +125,9 @@ test("auth middleware distinguishes missing customer credentials for refresh rec
       audience: "nishree-attaire-client",
     }
   );
-  const valid = runMiddleware(`Bearer ${token}`);
-  assert.equal(valid.nextCalled, true);
-  assert.deepEqual(valid.requestAuth, {
-    userId: "507f1f77bcf86cd799439011",
-    accountType: "user",
-  });
+  const legacy = await runMiddleware(`Bearer ${legacyToken}`);
+  assert.equal(legacy.statusCode, 401);
+  assert.equal(legacy.body.code, "ACCESS_TOKEN_INVALID");
 });
 
 test("admin middleware rejects customer tokens and requires an active database admin role", async (t) => {
@@ -161,7 +196,7 @@ test("payment setup returns a refreshable auth error when no access token is sen
   );
 
   const response = await fetch(
-    `http://127.0.0.1:${server.address().port}/api/v1/payments/razorpay/order`,
+    `http://127.0.0.1:${server.address().port}/api/v1/payments/phonepe/order`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

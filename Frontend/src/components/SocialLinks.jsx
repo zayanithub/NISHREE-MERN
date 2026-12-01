@@ -24,24 +24,24 @@ const socialPlatforms = [
 const variantClasses = {
   /** Burgundy controls for light backgrounds. */
   default: {
-    text: 'text-[#782724]',
+    text: 'text-[#3B2418]',
     button:
-      'border-[#782724]/20 bg-white/75 hover:border-[#782724]/45 hover:bg-[#f8e9e2] hover:shadow-[#782724]/10 focus-visible:ring-[#a95148]',
+      'border-[#3B2418]/20 bg-white/75 hover:border-[#3B2418]/45 hover:bg-[#F2E8DA] hover:shadow-[#3B2418]/10 focus-visible:ring-[#3B2418]',
     label: 'text-stone-600',
   },
   /** High-contrast controls for dark footers and image overlays. */
   light: {
-    text: 'text-[#f4d9ba]',
+    text: 'text-[#F2E8DA]',
     button:
-      'border-[#f4d9ba]/30 bg-white/[0.06] hover:border-[#f4d9ba]/65 hover:bg-white/[0.13] hover:shadow-black/20 focus-visible:ring-[#f4d9ba]',
+      'border-[#F2E8DA]/30 bg-white/[0.06] hover:border-[#F2E8DA]/65 hover:bg-white/[0.13] hover:shadow-black/20 focus-visible:ring-[#F2E8DA]',
     label: 'text-white/75',
   },
   /** Champagne-gold controls for burgundy surfaces. */
   gold: {
-    text: 'text-[#e8c697]',
+    text: 'text-[#F2E8DA]',
     button:
-      'border-[#e8c697]/35 bg-[#e8c697]/[0.07] hover:border-[#e8c697]/70 hover:bg-[#e8c697]/[0.15] hover:shadow-black/20 focus-visible:ring-[#e8c697]',
-    label: 'text-[#f4d9ba]',
+      'border-[#F2E8DA]/35 bg-[#F2E8DA]/[0.07] hover:border-[#F2E8DA]/70 hover:bg-[#F2E8DA]/[0.15] hover:shadow-black/20 focus-visible:ring-[#F2E8DA]',
+    label: 'text-[#F2E8DA]',
   },
 };
 
@@ -78,14 +78,14 @@ function InstagramIcon() {
     >
       <defs>
         <linearGradient id={gradientId} x1="3" y1="21" x2="21" y2="3" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#FFC107" />
-          <stop offset=".48" stopColor="#F56040" />
-          <stop offset="1" stopColor="#C13584" />
+          <stop stopColor="#F2E8DA" />
+          <stop offset=".48" stopColor="#3B2418" />
+          <stop offset="1" stopColor="#3B2418" />
         </linearGradient>
       </defs>
       <rect x="3.25" y="3.25" width="17.5" height="17.5" rx="5" />
       <circle cx="12" cy="12" r="4" />
-      <circle cx="17.65" cy="6.45" r="1" fill="#C13584" stroke="none" />
+      <circle cx="17.65" cy="6.45" r="1" fill="#3B2418" stroke="none" />
     </svg>
   );
 }
@@ -94,7 +94,7 @@ function FacebookIcon() {
   return (
     <svg
       viewBox="0 0 24 24"
-      fill="#1877F2"
+      fill="#8EC5FF"
       aria-hidden="true"
       focusable="false"
     >
@@ -108,7 +108,7 @@ function WhatsAppIcon() {
     <svg
       viewBox="0 0 24 24"
       fill="none"
-      stroke="#25D366"
+      stroke="#3B2418"
       strokeWidth="1.65"
       strokeLinecap="round"
       strokeLinejoin="round"

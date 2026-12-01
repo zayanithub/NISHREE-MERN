@@ -4,6 +4,7 @@ import {
   getCustomerNotificationPreferencesController,
   getCustomerUnreadNotificationCountController,
   clearCustomerNotificationsController,
+  deleteCustomerNotificationController,
   listCustomerNotificationsController,
   markAllCustomerNotificationsReadController,
   markCustomerNotificationReadController,
@@ -21,6 +22,7 @@ router.get("/", listCustomerNotificationsController);
 router.get("/unread-count", getCustomerUnreadNotificationCountController);
 router.patch("/read-all", markAllCustomerNotificationsReadController);
 router.delete("/", clearCustomerNotificationsController);
+router.delete("/:notificationId", deleteCustomerNotificationController);
 router.get("/preferences", getCustomerNotificationPreferencesController);
 router.patch(
   "/preferences",

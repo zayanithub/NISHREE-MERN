@@ -5,6 +5,7 @@ import {
   processApprovedRefund,
   getAdminRefundById,
   listAdminRefunds,
+  verifyPhonePeRefundStatus,
 } from "../service/refundService.js";
 
 /*
@@ -175,7 +176,7 @@ export const rejectRefundController = async (req, res) => {
 |--------------------------------------------------------------------------
 | POST /api/v1/admin/refunds/:refundId/process
 |
-| This operation can initiate a real Razorpay refund.
+| This operation can initiate a real PhonePe refund.
 | Call only after verifying the refund and order.
 |--------------------------------------------------------------------------
 */
@@ -211,6 +212,29 @@ export const processApprovedRefundController = async (
       res,
       error,
       "Process refund error"
+    );
+  }
+};
+
+export const verifyPhonePeRefundStatusController = async (
+  req,
+  res
+) => {
+  try {
+    const refund = await verifyPhonePeRefundStatus(
+      req.params.refundId
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "PhonePe refund status verified.",
+      data: { refund },
+    });
+  } catch (error) {
+    return handleControllerError(
+      res,
+      error,
+      "Verify PhonePe refund status error"
     );
   }
 };

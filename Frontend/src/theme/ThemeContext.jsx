@@ -16,7 +16,7 @@ export function ThemeProvider({ children }) {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
     const themeColor = document.querySelector('meta[name="theme-color"]');
     if (themeColor) {
-      themeColor.content = theme === 'dark' ? '#181216' : '#faf8f3';
+      themeColor.content = theme === 'dark' ? '#171412' : '#FAF6F0';
     }
   }, [theme]);
 

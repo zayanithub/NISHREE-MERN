@@ -20,6 +20,34 @@ const validateObjectId = (value, fieldName) => {
   return String(value);
 };
 
+const validateReviewImages = (images, customerId) => {
+  if (images === undefined) return undefined;
+  if (!Array.isArray(images) || images.length > 5) {
+    throw createError("A review can include no more than 5 images.", 400);
+  }
+
+  const folder = `nishree/review-images/${customerId}/`;
+  return images.map((image) => {
+    let url;
+    try {
+      url = new URL(image?.url);
+    } catch {
+      throw createError("Review images must be uploaded to Nishree.", 400);
+    }
+
+    if (
+      url.protocol !== "https:" ||
+      url.hostname !== "res.cloudinary.com" ||
+      typeof image?.publicId !== "string" ||
+      !image.publicId.startsWith(folder)
+    ) {
+      throw createError("Review images must be uploaded to your Nishree account.", 400);
+    }
+
+    return { url: url.toString(), publicId: image.publicId };
+  });
+};
+
 const parsePagination = (options = {}) => {
   const page = Number(options.page ?? 1);
   const limit = Number(options.limit ?? 20);
@@ -77,23 +105,14 @@ export const createCustomerReview = async (
     "product ID"
   );
   const orderId = validateObjectId(data?.orderId, "order ID");
-
-  const product = await Product.findOne({
-    _id: validatedProductId,
-    status: "active",
-  }).select("_id");
-
-  if (!product) {
-    throw createError("Active product not found.", 404);
-  }
-
+  const images = validateReviewImages(data?.images, customerId) || [];
   const order = await Order.findOne({
     _id: orderId,
     user: customerId,
     orderStatus: "delivered",
-    "items.product": product._id,
+    "items.product": validatedProductId,
   })
-    .select("_id items.product")
+    .select("_id items.product items.productName")
     .lean();
 
   if (!order) {
@@ -103,14 +122,20 @@ export const createCustomerReview = async (
     );
   }
 
+  const purchasedItem = order.items?.find(
+    (item) => String(item.product) === validatedProductId
+  );
+
   try {
     const [review] = await ProductReview.create([{
-      product: product._id,
+      product: validatedProductId,
+      productName: purchasedItem?.productName ?? "",
       user: customerId,
       order: order._id,
       rating: data.rating,
       title: data.title ?? "",
       comment: data.comment ?? "",
+      images,
       isVerifiedPurchase: true,
       status: "pending",
     }]);
@@ -166,7 +191,7 @@ export const listPublicProductReviews = async (
   const skip = (page - 1) * limit;
   const [reviews, total] = await Promise.all([
     ProductReview.find(filter)
-      .select("user rating title comment isVerifiedPurchase createdAt")
+      .select("user rating title comment images isVerifiedPurchase createdAt")
       .populate("user", "name")
       .sort(sort)
       .skip(skip)
@@ -224,7 +249,7 @@ export const listCustomerReviews = async (userId, options = {}) => {
   const skip = (page - 1) * limit;
   const [reviews, total] = await Promise.all([
     ProductReview.find(filter)
-      .populate("product", "name slug primaryImage")
+      .populate("product", "name slug primaryImage basePrice salePrice currency")
       .populate("order", "orderNumber orderStatus")
       .sort({ createdAt: -1, _id: -1 })
       .skip(skip)
@@ -258,6 +283,9 @@ export const updateCustomerReview = async (
     moderatedBy: null,
     rejectionReason: "",
   };
+  if (Object.hasOwn(data, "images")) {
+    update.images = validateReviewImages(data.images, customerId);
+  }
 
   const review = await ProductReview.findOneAndUpdate(
     {

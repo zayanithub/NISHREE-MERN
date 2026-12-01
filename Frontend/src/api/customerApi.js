@@ -33,8 +33,18 @@ export const customerApi = {
   markNotificationRead: (id) => api.patch(`/notifications/${id}/read`).then((response) => response.data.data.notification),
   markAllNotificationsRead: () => api.patch('/notifications/read-all').then((response) => response.data.data),
   clearNotifications: () => api.delete('/notifications').then((response) => response.data.data),
+  deleteNotification: (id) => api.delete(`/notifications/${id}`).then((response) => response.data.data),
   reviews: (params = {}) => api.get('/reviews/me', { params }).then((response) => response.data.data),
+  uploadReviewImages: (files) => {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('images', file));
+    return api.post('/reviews/images', formData).then((response) => response.data.data.images);
+  },
   createReview: (productId, body) => api.post(`/reviews/products/${productId}`, body).then((response) => response.data.data.review),
   updateReview: (id, body) => api.patch(`/reviews/me/${id}`, body).then((response) => response.data.data.review),
   deleteReview: (id) => api.delete(`/reviews/me/${id}`).then((response) => response.data.data),
+  supportTickets: (params = {}) => api.get('/support-tickets', { params }).then((response) => response.data),
+  supportTicket: (id) => api.get(`/support-tickets/${id}`).then((response) => response.data.ticket),
+  createSupportTicket: (body) => api.post('/support-tickets', body).then((response) => response.data.ticket),
+  replyToSupportTicket: (id, message) => api.post(`/support-tickets/${id}/replies`, { message }).then((response) => response.data.ticket),
 };

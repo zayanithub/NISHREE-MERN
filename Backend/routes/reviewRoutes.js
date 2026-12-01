@@ -6,8 +6,10 @@ import {
   listCustomerReviewsController,
   updateCustomerReviewController,
 } from "../controllers/reviewController.js";
+import { uploadCustomerReviewImagesController } from "../controllers/reviewImageController.js";
 
 import authMiddleware from "../middlewares/authMiddleware.js";
+import { uploadReviewImages } from "../middlewares/returnEvidenceUpload.js";
 import validate from "../middlewares/validateMiddleware.js";
 import {
   createReviewSchema,
@@ -19,6 +21,7 @@ const router = Router();
 router.use(authMiddleware);
 
 router.get("/me", listCustomerReviewsController);
+router.post("/images", uploadReviewImages, uploadCustomerReviewImagesController);
 
 router.post(
   "/products/:productId",

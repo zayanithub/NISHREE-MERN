@@ -16,24 +16,34 @@ const addressLines = (address = {}) => [
   address.phone ? `Phone: ${address.phone}` : '',
 ].filter(Boolean);
 
-const invoiceLines = (order, storeName) => {
+const invoiceLines = (order, storeSettings = {}) => {
+  const storeName = typeof storeSettings === 'string' ? storeSettings : storeSettings.storeName;
+  const hasTaxBreakup = Number(order.taxAmount) > 0;
+  const hasTaxInvoiceDetails = hasTaxBreakup
+    && Boolean(order.sellerDetails?.gstin || storeSettings.gstin)
+    && (order.items || []).every((item) => Boolean(item.hsnCode));
+  const invoiceNumber = order.invoiceNumber || order.orderNumber || order._id;
   const lines = [
     storeName || 'Nishree Attire',
-    'ORDER INVOICE',
-    `Order: ${order.orderNumber}`,
-    `Invoice date: ${invoiceDate(order.createdAt)}`,
+    hasTaxInvoiceDetails ? 'GST TAX INVOICE' : 'ORDER SUMMARY — GST DETAILS INCOMPLETE',
+    `Invoice No: ${invoiceNumber}`,
     `Order date: ${invoiceDate(order.createdAt)}`,
+    `Seller address: ${order.sellerDetails?.address || (typeof storeSettings === 'object' ? storeSettings.businessAddress : '') || 'Not configured'}`,
+    `Seller GSTIN: ${order.sellerDetails?.gstin || (typeof storeSettings === 'object' ? storeSettings.gstin : '') || 'Not configured'}`,
     `Customer: ${order.customerName || order.shippingAddress?.fullName || ''}`,
     `Email: ${order.customerEmail || ''}`,
     '',
-    'BILL TO / SHIP TO',
+    'BILL TO',
     ...addressLines(order.billingAddress || order.shippingAddress),
+    '',
+    'SHIP TO',
+    ...addressLines(order.shippingAddress),
     '',
     'ITEMS',
   ];
 
   for (const [index, item] of (order.items || []).entries()) {
-    lines.push(`${index + 1}. ${item.productName || 'Product'}${item.categoryName ? ` (${item.categoryName})` : ''}`);
+    lines.push(`${index + 1}. ${item.productName || 'Product'}${item.categoryName ? ` (${item.categoryName})` : ''} | HSN: ${item.hsnCode || 'Not provided'}`);
     if (item.variantName) lines.push(`   Option: ${item.variantName}`);
     lines.push(`   SKU: ${item.sku || '—'} | Qty: ${item.quantity} | Unit: ${money(item.unitPrice)}`);
     if (Number(item.discountAmount) > 0) lines.push(`   Item discount: ${money(item.discountAmount)}`);
@@ -42,16 +52,24 @@ const invoiceLines = (order, storeName) => {
 
   lines.push(
     'ORDER TOTALS',
-    `Subtotal: ${money(order.subtotal)}`,
+    `Taxable value: ${money(Number(order.subtotal) - Number(order.discountAmount || 0))}`,
     `Discount: -${money(order.discountAmount)}`,
     `Shipping: ${money(order.shippingAmount)}`,
-    `Tax: ${money(order.taxAmount)}`,
+    `COD fee: ${money(order.codFee)}`,
+    `Payment gateway / platform fee: ${money(order.platformFee)}`,
+    `CGST (2.5%): ${money(order.cgstAmount)}`,
+    `SGST (2.5%): ${money(order.sgstAmount)}`,
+    `IGST (5%): ${money(order.igstAmount)}`,
+    ...(hasTaxInvoiceDetails ? [] : ['GSTIN, HSN, or GST breakup is incomplete; this document is not a GST tax invoice.']),
     `Total: ${money(order.totalAmount)}`,
     '',
     `Payment method: ${order.paymentMethod || '—'}`,
     `Payment status: ${order.paymentStatus || '—'}`,
+    `Payment transaction: ${order.paymentDetails?.transactionId || '—'}`,
+    `Payment date: ${invoiceDate(order.paymentDetails?.paidAt)}`,
     `Order status: ${String(order.orderStatus || '—').replaceAll('_', ' ')}`,
     '',
+    `Authorized signatory for ${storeName || 'Nishree Attire'}.`,
     'Thank you for shopping with Nishree Attire.',
   );
   return lines.flatMap((line) => {
@@ -119,11 +137,11 @@ const downloadBlob = (blob, filename) => {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-export const createInvoicePdf = (order, storeName) => makePdfBlob(invoiceLines(order, storeName));
+export const createInvoicePdf = (order, storeSettings) => makePdfBlob(invoiceLines(order, storeSettings));
 
-export const downloadInvoicePdf = (order, storeName) => {
-  const filename = `Nishree-invoice-${cleanText(order.orderNumber || order._id).replace(/\s+/g, '-')}.pdf`;
-  downloadBlob(createInvoicePdf(order, storeName), filename);
+export const downloadInvoicePdf = (order, storeSettings) => {
+  const filename = `Nishree-invoice-${cleanText(order.invoiceNumber || order.orderNumber || order._id).replace(/\s+/g, '-')}.pdf`;
+  downloadBlob(createInvoicePdf(order, storeSettings), filename);
 };
 
 export const downloadOrderSummary = (order) => {

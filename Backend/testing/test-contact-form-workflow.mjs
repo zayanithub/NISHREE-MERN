@@ -24,6 +24,19 @@ test("contact form validates fields and sends only to the configured store suppo
     subject: "Hi",
     message: "short",
   }).success, false);
+  assert.equal(contactMessageSchema.safeParse({
+    fullName: "Nishree Customer",
+    email: "customer@example.test",
+    subject: "Order question",
+    message: "Could you please help me with my recent order?",
+  }).success, true);
+  assert.equal(contactMessageSchema.safeParse({
+    fullName: "Nishree Customer",
+    email: "customer@example.test",
+    phone: "not a phone",
+    subject: "Order question",
+    message: "Could you please help me with my recent order?",
+  }).success, false);
 
   let sentMessage;
   t.mock.method(StoreSettings, "findOne", () => ({
@@ -49,6 +62,7 @@ test("contact form validates fields and sends only to the configured store suppo
     validatedBody: {
       fullName: "Nishree Customer",
       email: "customer@example.test",
+      phone: "+91 98765 43210",
       subject: "Order question",
       message: "Could you please help me with my recent order?",
     },
@@ -60,5 +74,6 @@ test("contact form validates fields and sends only to the configured store suppo
   assert.equal(sentMessage.to, "configured@nishree.example");
   assert.equal(sentMessage.reply_to, "customer@example.test");
   assert.match(sentMessage.text, /Nishree Customer/);
+  assert.match(sentMessage.text, /Phone: \+91 98765 43210/);
   assert.match(sentMessage.text, /recent order/);
 });

@@ -190,7 +190,8 @@ export const createCategory = async (
 ) => {
   try {
     const category = await createCategoryService(
-      req.validatedBody ?? req.body
+      req.validatedBody ?? req.body,
+      req.file
     );
 
     return res.status(201).json({
@@ -217,15 +218,17 @@ export const updateCategory = async (
   next
 ) => {
   try {
-    const category = await updateCategoryService(
+    const result = await updateCategoryService(
       req.params.categoryId,
-      req.validatedBody ?? req.body
+      req.validatedBody ?? req.body,
+      req.file
     );
 
     return res.status(200).json({
       success: true,
       message: "Category updated successfully.",
-      category,
+      category: result.category,
+      cleanupWarning: result.cleanupWarning,
     });
   } catch (error) {
     return next(error);
@@ -287,6 +290,7 @@ export const deleteCategory = async (
       success: true,
       message: result.message,
       categoryId: result.id,
+      cleanupWarning: result.cleanupWarning,
     });
   } catch (error) {
     return next(error);

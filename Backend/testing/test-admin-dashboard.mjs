@@ -79,7 +79,7 @@ test("sales endpoint returns complete daily buckets, settlement totals, and top 
     }
     return [
       {
-        _id: { day: today, paymentMethod: "razorpay" },
+        _id: { day: today, paymentMethod: "phonepe" },
         orderCount: 2,
         revenue: 1999.99,
       },
@@ -108,7 +108,7 @@ test("inventory alert endpoint returns the requested bound and count", async (t)
   t.mock.method(Inventory, "aggregate", async (pipeline) => {
     assert.equal(pipeline.at(-1).$facet.items.at(-1).$limit, 10);
     return [{
-      items: [{ availableQuantity: 1, lowStockThreshold: 5 }],
+      items: [{ availableQuantity: 1, lowStockThreshold: 10 }],
       metadata: [{ total: 6 }],
     }];
   });
@@ -130,7 +130,7 @@ test("overview combines operational counters and dashboard sales data", async (t
       return [{ _id: "delivered", count: 8 }];
     }
     return [{
-      _id: { day: today, paymentMethod: "razorpay" },
+      _id: { day: today, paymentMethod: "phonepe" },
       orderCount: 2,
       revenue: 1200,
     }];

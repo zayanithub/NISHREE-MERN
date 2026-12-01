@@ -11,9 +11,10 @@ export default function AdminDataTools({ filename, columns, rows = [], loadRows,
     document.body.classList.add('admin-printing');
     window.addEventListener('afterprint', cleanup, { once: true });
     try { window.print(); }
-    finally {
+    catch (error) {
       window.removeEventListener('afterprint', cleanup);
       cleanup();
+      throw error;
     }
   };
   const exportRows = async (format) => {

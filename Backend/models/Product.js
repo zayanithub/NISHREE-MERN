@@ -67,6 +67,20 @@ const productSchema = new mongoose.Schema(
       maxlength: 50,
     },
 
+    colorDetails: {
+      type: String,
+      trim: true,
+      default: "",
+      maxlength: 100,
+    },
+
+    manualReviewReason: {
+      type: String,
+      trim: true,
+      default: "",
+      maxlength: 500,
+    },
+
     sareeLength: {
       type: String,
       trim: true,

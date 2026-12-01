@@ -41,6 +41,9 @@ http.interceptors.response.use((response) => response, async (error) => {
 });
 
 const data = (request) => request.then((response) => response.data);
+const categoryRequestConfig = (body) => typeof FormData !== 'undefined' && body instanceof FormData
+  ? { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 }
+  : undefined;
 const createBlogPayload = (fields, image) => {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) {
@@ -86,8 +89,8 @@ export const adminApi = {
       categories: [...(firstPage.categories || []), ...remainingPages.flat()],
     };
   },
-  createCategory: (body) => data(http.post('/categories', body)),
-  updateCategory: (id, body) => data(http.patch(`/categories/${id}`, body)),
+  createCategory: (body) => data(http.post('/categories', body, categoryRequestConfig(body))),
+  updateCategory: (id, body) => data(http.patch(`/categories/${id}`, body, categoryRequestConfig(body))),
   updateCategoryStatus: (id, isActive) => data(http.patch(`/categories/${id}/status`, { isActive })),
   deleteCategory: (id) => data(http.delete(`/categories/${id}`)),
   inventory: (params = {}) => data(http.get('/inventory', { params })),
@@ -97,6 +100,7 @@ export const adminApi = {
   orders: (params = {}) => data(http.get('/orders', { params })),
   order: (id) => data(http.get(`/orders/${id}`)).then((result) => result.order),
   updateOrderStatus: (id, status) => data(http.patch(`/orders/${id}/status`, { status })).then((result) => result.order),
+  collectCodPayment: (id) => data(http.patch(`/orders/${id}/cod-payment/collect`)).then((result) => result.order),
   shipments: (params = {}) => data(http.get('/shipping', { params })).then((result) => result.data),
   eligibleShipmentOrders: (params = {}) => data(http.get('/shipping/eligible-orders', { params })).then((result) => result.data),
   createShipment: (body) => data(http.post('/shipping', body)).then((result) => result.data.shipment),
@@ -133,7 +137,18 @@ export const adminApi = {
   reviewExchange: (id, body) => data(http.patch(`/exchanges/${id}/review`, body)).then((result) => result.data.exchangeRequest),
   updateExchangeWorkflow: (id, body) => data(http.patch(`/exchanges/${id}/workflow`, body)).then((result) => result.data.exchangeRequest),
   settleExchangePriceDifference: (id, body) => data(http.patch(`/exchanges/${id}/price-difference`, body)).then((result) => result.data.exchangeRequest),
+  supportTickets: (params = {}) => data(http.get('/support-tickets', { params })),
+  supportTicket: (id) => data(http.get(`/support-tickets/${id}`)).then((result) => result.ticket),
+  replyToSupportTicket: (id, message) => data(http.post(`/support-tickets/${id}/replies`, { message })).then((result) => result.ticket),
+  updateSupportTicketStatus: (id, status) => data(http.patch(`/support-tickets/${id}/status`, { status })).then((result) => result.ticket),
   refunds: (params = {}) => data(http.get('/refunds', { params })).then((result) => result.data),
+  billingInvoices: (params = {}) => data(http.get('/billing/invoices', { params })),
+  customOrders: (params = {}) => data(http.get('/billing/custom-orders', { params })),
+  createCustomOrder: (body) => data(http.post('/billing/custom-orders', body)),
+  taxSettings: () => data(http.get('/billing/tax-settings')).then((result) => result.settings),
+  updateTaxSettings: (body) => data(http.patch('/billing/tax-settings', body)).then((result) => result.settings),
+  creditNotes: () => data(http.get('/billing/credit-notes')).then((result) => result.creditNotes),
+  createCreditNote: (invoiceId, body) => data(http.post(`/billing/invoices/${invoiceId}/credit-notes`, body)).then((result) => result.creditNote),
   createRefundForReturn: (returnId) => data(http.post(`/refunds/returns/${returnId}`)).then((result) => result.data.refund),
   approveRefund: (id) => data(http.patch(`/refunds/${id}/approve`)).then((result) => result.data.refund),
   rejectRefund: (id, body) => data(http.patch(`/refunds/${id}/reject`, body)).then((result) => result.data.refund),

@@ -31,8 +31,8 @@ const publicPages = {
     description: 'Shop sarees online at Nishree Attire. Explore silk, cotton and designer sarees selected for thoughtful style and graceful draping.',
   },
   '/about': {
-    title: 'Our Story | Nishree Attire',
-    description: 'Get to know Nishree Attire, our point of view and our considered selection of sarees for personal, memorable moments.',
+    title: 'Nishree Story | Nishree Attire',
+    description: 'Discover the Nishree story, rooted in quality, heritage, trust and craftsmanship, and the values behind every saree we share.',
   },
   '/contact': {
     title: 'Contact Nishree Attire | Customer Care',

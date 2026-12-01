@@ -11,6 +11,9 @@ import {
 import {
   getCustomerShipmentByOrderIdController,
 } from "../controllers/shippingController.js";
+import {
+  downloadCustomerInvoicePdfController,
+} from "../controllers/invoiceController.js";
 
 import authMiddleware from "../middlewares/authMiddleware.js";
 
@@ -70,6 +73,11 @@ router.get(
 router.patch(
   "/:orderId/cancel",
   cancelCustomerOrderController
+);
+
+router.get(
+  "/:orderId/invoice.pdf",
+  downloadCustomerInvoicePdfController
 );
 
 /*

@@ -41,6 +41,9 @@ build/Release
 node_modules/
 jspm_packages/
 
+# Private server-generated invoice PDFs
+Backend/private/invoices/
+
 # Snowpack dependency directory (https://snowpack.dev/)
 web_modules/
 

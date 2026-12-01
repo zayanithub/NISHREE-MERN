@@ -48,7 +48,7 @@ export default function CollectionPage({ collection }) {
     <div className="collection-page-intro">
       <CollectionBreadcrumb collection={collection} />
       <section className="collection-banner" aria-labelledby="collection-title">
-        <img
+        {collection.bannerImage && <img
           className="collection-banner-image"
           src={collection.bannerImage}
           alt=""
@@ -56,7 +56,7 @@ export default function CollectionPage({ collection }) {
           decoding="async"
           width="1800"
           height="900"
-        />
+        />}
         <div className="collection-banner-shade" />
         <div className="collection-banner-copy">
           <span className="eyebrow">Nishree Attire · The collection</span>

@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
-import Razorpay from "razorpay";
+import {
+  RefundRequest,
+} from "@phonepe-pg/pg-sdk-node";
 
 import Refund from "../models/Refund.js";
 import Payment from "../models/Payment.js";
@@ -10,6 +12,7 @@ import {
   completeReturnExchangeQuantity,
 } from "./returnExchangeReservationService.js";
 import { emitCustomerNotification } from "./notificationService.js";
+import { getPhonePeClient } from "./phonepeClient.js";
 
 /*
 |--------------------------------------------------------------------------
@@ -79,23 +82,6 @@ const generateRefundNumber = () => {
   return `NIA-REF-${date}-${uniquePart}`;
 };
 
-const getRazorpayClient = () => {
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
-
-  if (!keyId || !keySecret) {
-    throw createError(
-      "Razorpay configuration is missing.",
-      503
-    );
-  }
-
-  return new Razorpay({
-    key_id: keyId,
-    key_secret: keySecret,
-  });
-};
-
 /*
 |--------------------------------------------------------------------------
 | Populate Configuration
@@ -111,7 +97,7 @@ const populateRefundDetails = [
   {
     path: "payment",
     select:
-      "paymentMethod paymentProvider amount currency status razorpayPaymentId refundAmount refundReservedAmount",
+      "paymentMethod paymentProvider amount currency status razorpayPaymentId phonepeMerchantOrderId phonepeTransactionId refundAmount refundReservedAmount",
   },
   {
     path: "user",
@@ -297,6 +283,7 @@ export const createRefundForReturnRequest = async (
   let refundMethod = "original_payment";
   let alreadyRefunded = 0;
   let alreadyReserved = 0;
+  let legacyRefundAmount = 0;
 
   if (order.paymentMethod === "cod") {
     if (!["paid", "partially_refunded"].includes(order.paymentStatus)) {
@@ -312,27 +299,64 @@ export const createRefundForReturnRequest = async (
       order.manualRefundReservedAmount ?? 0
     );
   } else if (order.paymentMethod === "razorpay") {
+    if (!["paid", "partially_refunded"].includes(order.paymentStatus)) {
+      throw createError(
+        "A legacy online-payment return can be refunded only after payment is confirmed.",
+        409
+      );
+    }
+
     const payments = await Payment.find({
       order: order._id,
       paymentProvider: "razorpay",
+      status: { $in: ["captured", "partially_refunded"] },
+      razorpayPaymentId: { $type: "string" },
+    }).lean();
+
+    if (payments.length !== 1) {
+      throw createError(
+        "The legacy payment record could not be identified uniquely. Manual reconciliation is required.",
+        409
+      );
+    }
+
+    payment = payments[0];
+    refundMethod = "manual";
+    legacyRefundAmount = Math.max(
+      Number(payment.refundAmount ?? 0) -
+        Number(order.manualRefundAmount ?? 0),
+      0
+    );
+    alreadyRefunded =
+      Number(order.manualRefundAmount ?? 0) +
+      legacyRefundAmount;
+    alreadyReserved = Number(order.manualRefundReservedAmount ?? 0);
+  } else if (order.paymentMethod === "phonepe") {
+    const payments = await Payment.find({
+      order: order._id,
+      paymentProvider: "phonepe",
       status: {
         $in: ["captured", "partially_refunded"],
       },
-      razorpayPaymentId: {
-        $type: "string",
-      },
+      phonepeMerchantOrderId: { $type: "string" },
     }).lean();
 
     if (payments.length !== 1) {
       throw createError(
         payments.length === 0
-          ? "A captured Razorpay payment was not found for this order."
+          ? "A captured PhonePe payment was not found for this order."
           : "Multiple captured payments were found for this order. Manual reconciliation is required.",
         409
       );
     }
 
     payment = payments[0];
+    if (Math.round(refundAmount * 100) < 100) {
+      throw createError(
+        "PhonePe refunds must be at least ₹1.00. Review this return for an eligible manual payout.",
+        409
+      );
+    }
     alreadyRefunded = Number(payment.refundAmount ?? 0);
     alreadyReserved = Number(
       payment.refundReservedAmount ?? 0
@@ -347,8 +371,11 @@ export const createRefundForReturnRequest = async (
   if (payment) {
     const availableAmount = roundMoney(
       Number(payment.amount) -
-      alreadyRefunded -
-      alreadyReserved
+      Number(payment.refundAmount ?? 0) -
+      Number(payment.refundReservedAmount ?? 0) -
+      (refundMethod === "manual"
+        ? Number(order.manualRefundReservedAmount ?? 0)
+        : 0)
     );
 
     if (refundAmount > availableAmount + 0.001) {
@@ -387,6 +414,7 @@ export const createRefundForReturnRequest = async (
                         0,
                       ],
                     },
+                    legacyRefundAmount,
                     refundAmount,
                   ],
                 },
@@ -407,7 +435,7 @@ export const createRefundForReturnRequest = async (
 
         if (!reservedOrder) {
           throw createError(
-            "The requested COD refund exceeds the remaining paid order balance.",
+            "The requested refund exceeds the remaining paid order balance.",
             409
           );
         }
@@ -723,7 +751,8 @@ export const rejectRefund = async (adminId, refundId, data) => {
 const markRefundFailed = async (
   refundId,
   failureReason,
-  razorpayRefundId = null
+  phonepeRefundId = null,
+  phonepeMerchantRefundId = null
 ) => {
   const session = await mongoose.startSession();
 
@@ -776,8 +805,12 @@ const markRefundFailed = async (
         failureReason || "The payment provider rejected the refund."
       ).slice(0, 500);
 
-      if (razorpayRefundId) {
-        refund.razorpayRefundId = razorpayRefundId;
+      if (phonepeRefundId) {
+        refund.phonepeRefundId = phonepeRefundId;
+      }
+      if (phonepeMerchantRefundId) {
+        refund.phonepeMerchantRefundId =
+          phonepeMerchantRefundId;
       }
 
       await refund.save({ session });
@@ -831,7 +864,7 @@ const finalizeSuccessfulRefund = async (refundId) => {
 
       if (
         refund.status !== "processing" ||
-        !refund.razorpayRefundId
+        !refund.phonepeMerchantRefundId
       ) {
         throw createError(
           "The refund is not ready to be finalized.",
@@ -965,6 +998,142 @@ const finalizeSuccessfulRefund = async (refundId) => {
   }
 };
 
+export const reconcilePhonePeRefundStatus = async (
+  refundId,
+  gatewayStatus,
+  phonepeRefundId = null
+) => {
+  const validatedRefundId = validateObjectId(
+    String(refundId ?? ""),
+    "refund ID"
+  );
+  const refund = await Refund.findById(validatedRefundId);
+
+  if (!refund) {
+    throw createError("Refund not found.", 404);
+  }
+
+  const payment = await Payment.findById(refund.payment).lean();
+  if (
+    !payment ||
+    payment.paymentProvider !== "phonepe" ||
+    !refund.phonepeMerchantRefundId ||
+    !payment.phonepeMerchantOrderId ||
+    gatewayStatus?.merchantRefundId !==
+      refund.phonepeMerchantRefundId ||
+    gatewayStatus?.originalMerchantOrderId !==
+      payment.phonepeMerchantOrderId ||
+    Number(gatewayStatus?.amount) !== rupeesToPaise(refund.amount) ||
+    !["COMPLETED", "FAILED", "PENDING"].includes(
+      gatewayStatus?.state
+    )
+  ) {
+    throw createError(
+      "PhonePe refund status does not match the stored refund.",
+      409
+    );
+  }
+
+  const updatedRefund = await Refund.findOneAndUpdate(
+    { _id: refund._id, status: "processing" },
+    {
+      $set: {
+        ...(phonepeRefundId
+          ? { phonepeRefundId }
+          : {}),
+        metadata: {
+          ...(refund.metadata || {}),
+          gatewayStatus: gatewayStatus.state,
+          lastRefundStatusCheckedAt: new Date().toISOString(),
+        },
+      },
+    },
+    { returnDocument: "after", runValidators: true }
+  );
+
+  if (!updatedRefund && refund.status !== "processed") {
+    throw createError(
+      "The refund changed while PhonePe status was being reconciled.",
+      409
+    );
+  }
+
+  if (gatewayStatus.state === "COMPLETED") {
+    return finalizeSuccessfulRefund(refund._id);
+  }
+
+  if (gatewayStatus.state === "FAILED") {
+    return markRefundFailed(
+      refund._id,
+      "PhonePe reported that the refund failed.",
+      phonepeRefundId,
+      refund.phonepeMerchantRefundId
+    );
+  }
+
+  return (updatedRefund || refund).toObject();
+};
+
+export const verifyPhonePeRefundStatus = async (refundId) => {
+  const validatedRefundId = validateObjectId(
+    String(refundId ?? ""),
+    "refund ID"
+  );
+  const refund = await Refund.findById(validatedRefundId);
+
+  if (!refund) {
+    throw createError("Refund not found.", 404);
+  }
+
+  if (refund.status === "processed") {
+    return refund.toObject();
+  }
+
+  if (
+    refund.status !== "processing" ||
+    !refund.phonepeMerchantRefundId
+  ) {
+    throw createError(
+      "Only a PhonePe refund awaiting reconciliation can be verified.",
+      409
+    );
+  }
+
+  const payment = await Payment.findById(refund.payment).lean();
+  if (
+    !payment ||
+    payment.paymentProvider !== "phonepe" ||
+    !payment.phonepeMerchantOrderId
+  ) {
+    throw createError(
+      "The original PhonePe payment could not be verified.",
+      409
+    );
+  }
+
+  let gatewayStatus;
+  try {
+    gatewayStatus = await getPhonePeClient().getRefundStatus(
+      refund.phonepeMerchantRefundId
+    );
+  } catch (error) {
+    console.error("PhonePe refund status lookup failed:", {
+      code: error?.code || error?.response?.data?.code || null,
+      statusCode: error?.statusCode || error?.response?.status || null,
+    });
+    throw createError(
+      "Unable to verify refund status with PhonePe. Please retry.",
+      502
+    );
+  }
+
+  return reconcilePhonePeRefundStatus(
+    refund._id,
+    gatewayStatus,
+    refund.phonepeRefundId
+  );
+};
+
 const recordManualRefundPayout = async (
   adminId,
   refund,
@@ -1092,7 +1261,7 @@ const recordManualRefundPayout = async (
       const order = await Order.findOneAndUpdate(
         {
           _id: refund.order,
-          paymentMethod: "cod",
+          paymentMethod: { $in: ["cod", "razorpay"] },
           paymentStatus: {
             $in: ["paid", "partially_refunded"],
           },
@@ -1129,23 +1298,47 @@ const recordManualRefundPayout = async (
         );
       }
 
-      const orderPaymentStatus =
-        Number(order.manualRefundAmount) >=
-        Number(order.totalAmount) - 0.005
-          ? "refunded"
-          : "partially_refunded";
+      let overallRefundAmount = Number(order.manualRefundAmount);
+
+      if (refund.payment) {
+        const payment = await Payment.findById(refund.payment)
+          .session(session);
+        if (
+          !payment ||
+          payment.paymentProvider !== "razorpay" ||
+          !["captured", "partially_refunded"].includes(payment.status)
+        ) {
+          throw createError(
+            "The legacy online payment changed while recording its manual refund.",
+            409
+          );
+        }
+
+        payment.refundAmount = roundMoney(
+          Number(payment.refundAmount ?? 0) + refund.amount
+        );
+        overallRefundAmount = payment.refundAmount;
+        payment.status =
+          payment.refundAmount >= Number(payment.amount) - 0.005
+            ? "refunded"
+            : "partially_refunded";
+        await payment.save({ session });
+      }
 
       const orderStatusUpdate = await Order.updateOne(
         {
           _id: refund.order,
-          paymentMethod: "cod",
+          paymentMethod: { $in: ["cod", "razorpay"] },
           paymentStatus: {
             $in: ["paid", "partially_refunded"],
           },
         },
         {
           $set: {
-            paymentStatus: orderPaymentStatus,
+            paymentStatus:
+              overallRefundAmount >= Number(order.totalAmount) - 0.005
+                ? "refunded"
+                : "partially_refunded",
           },
         },
         {
@@ -1221,7 +1414,7 @@ const markManualRefundFailed = async (
       const releasedOrder = await Order.updateOne(
         {
           _id: refund.order,
-          paymentMethod: "cod",
+          paymentMethod: { $in: ["cod", "razorpay"] },
           paymentStatus: {
             $in: ["paid", "partially_refunded"],
           },
@@ -1266,7 +1459,8 @@ const markManualRefundFailed = async (
 | 5. Process An Approved Refund
 |--------------------------------------------------------------------------
 |
-| Only approved refunds may reach Razorpay.
+| Only approved refunds may be sent to PhonePe or paid through the
+| admin-approved manual payout workflow.
 |
 | The amount is reserved atomically before calling the
 | provider. If the provider outcome is uncertain, the
@@ -1397,21 +1591,29 @@ export const processApprovedRefund = async (
     );
   }
 
+  const isPhonePePayment = payment.paymentProvider === "phonepe";
+
   if (
-    payment.paymentProvider !== "razorpay" ||
-    !payment.razorpayPaymentId ||
-    !["captured", "partially_refunded"].includes(
-      payment.status
-    )
+    !isPhonePePayment ||
+    !payment.phonepeMerchantOrderId ||
+    !["captured", "partially_refunded"].includes(payment.status)
   ) {
     throw createError(
-      "The original Razorpay payment is not eligible for refund.",
+      "The original online payment is not eligible for refund.",
       409
     );
   }
 
-  const razorpay = getRazorpayClient();
   const refundAmountPaise = rupeesToPaise(refund.amount);
+  if (isPhonePePayment && refundAmountPaise < 100) {
+    throw createError(
+      "PhonePe refunds must be at least ₹1.00.",
+      400
+    );
+  }
+  const phonepe = getPhonePeClient();
+  const phonepeMerchantRefundId =
+    refund.phonepeMerchantRefundId || refund.refundNumber;
 
   /*
    * Claim this refund so concurrent admin requests cannot
@@ -1431,6 +1633,9 @@ export const processApprovedRefund = async (
             ...(refund.metadata || {}),
             processingStartedAt: new Date().toISOString(),
           },
+          ...(isPhonePePayment
+            ? { phonepeMerchantRefundId }
+            : {}),
         },
       },
       {
@@ -1501,144 +1706,111 @@ export const processApprovedRefund = async (
     );
   }
 
-  let gatewayRefund;
+  {
+    let gatewayRefund;
 
-  try {
-    gatewayRefund = await razorpay.payments.refund(
-      payment.razorpayPaymentId,
-      {
-        amount: refundAmountPaise,
-        receipt: refund.refundNumber,
-        speed: "normal",
-        notes: {
-          refundNumber: refund.refundNumber,
-          orderId: String(refund.order),
-          returnRequestId: String(
-            refund.metadata?.returnRequestId || ""
-          ),
-        },
+    try {
+      const request = RefundRequest.builder()
+        .merchantRefundId(phonepeMerchantRefundId)
+        .originalMerchantOrderId(payment.phonepeMerchantOrderId)
+        .amount(refundAmountPaise)
+        .build();
+      gatewayRefund = await phonepe.refund(request);
+    } catch (error) {
+      const providerStatus =
+        Number(error?.statusCode || error?.response?.status);
+      if (providerStatus >= 400 && providerStatus < 500) {
+        await markRefundFailed(
+          refund._id,
+          "PhonePe rejected the refund request.",
+          null,
+          phonepeMerchantRefundId
+        );
+        throw createError(
+          "PhonePe rejected the refund request. Review the payment before attempting another refund.",
+          502
+        );
       }
-    );
-  } catch (error) {
-    /*
-     * A clear 4xx response means the provider rejected the
-     * request. Release the reservation.
-     *
-     * A timeout/network/5xx error may have an uncertain
-     * outcome. Keep status processing and retain the
-     * reservation: retrying blindly could refund twice.
-     */
-    if (
-      Number.isInteger(error.statusCode) &&
-      error.statusCode >= 400 &&
-      error.statusCode < 500
-    ) {
-      await markRefundFailed(
-        refund._id,
-        error.error?.description ||
-          "Razorpay rejected the refund request."
-      );
 
+      await Refund.updateOne(
+        { _id: refund._id, status: "processing" },
+        {
+          $set: {
+            "metadata.gatewayOutcome": "unknown",
+            "metadata.lastGatewayError":
+              "PhonePe refund response was not conclusive.",
+          },
+        }
+      );
       throw createError(
-        "Razorpay rejected the refund request. The refund is marked failed; review the payment before attempting a new refund.",
+        "The PhonePe refund result is uncertain. Reconcile it before taking further action.",
         502
       );
     }
 
-    await Refund.updateOne(
-      {
-        _id: refund._id,
-        status: "processing",
-      },
-      {
-        $set: {
-          "metadata.gatewayOutcome": "unknown",
-          "metadata.lastGatewayError":
-            String(error.message || "Unknown gateway error")
-              .slice(0, 300),
-        },
-      }
-    );
+    if (
+      !gatewayRefund?.refundId ||
+      Number(gatewayRefund.amount) !== refundAmountPaise
+    ) {
+      await Refund.updateOne(
+        { _id: refund._id, status: "processing" },
+        {
+          $set: {
+            "metadata.gatewayOutcome": "unknown",
+            "metadata.lastGatewayError":
+              "PhonePe returned an incomplete refund response.",
+          },
+        }
+      );
+      throw createError(
+        "PhonePe returned an incomplete refund response. Reconcile it before resubmitting.",
+        502
+      );
+    }
 
-    throw createError(
-      "The refund result is uncertain. Do not retry automatically; reconcile it with Razorpay before taking further action.",
-      502
-    );
-  }
-
-  if (!gatewayRefund?.id) {
-    await Refund.updateOne(
-      {
-        _id: refund._id,
-        status: "processing",
-      },
-      {
-        $set: {
-          "metadata.gatewayOutcome": "unknown",
-          "metadata.lastGatewayError":
-            "Razorpay returned no refund ID.",
-        },
-      }
-    );
-
-    throw createError(
-      "Razorpay returned no refund ID. The refund requires reconciliation; do not resubmit it.",
-      502
-    );
-  }
-
-  /*
-   * Save the gateway refund ID before finalizing. This
-   * gives later webhook/reconciliation handlers a durable
-   * reference even if the final database transaction fails.
-   */
-  const refundWithGatewayId =
     await Refund.findOneAndUpdate(
-      {
-        _id: refund._id,
-        status: "processing",
-      },
+      { _id: refund._id, status: "processing" },
       {
         $set: {
-          razorpayRefundId: gatewayRefund.id,
+          phonepeMerchantRefundId,
+          phonepeRefundId: gatewayRefund.refundId,
           metadata: {
             ...(claimedRefund.metadata || {}),
-            gatewayStatus: gatewayRefund.status || "unknown",
-            gatewayCreatedAt: gatewayRefund.created_at ?? null,
+            gatewayStatus: gatewayRefund.state || "unknown",
           },
         },
       },
-      {
-        returnDocument: "after",
-        runValidators: true,
-      }
+      { returnDocument: "after", runValidators: true }
     );
 
-  if (!refundWithGatewayId) {
-    throw createError(
-      "The gateway refund was created but its local record needs reconciliation.",
-      409
-    );
-  }
+    let refundStatus;
+    try {
+      refundStatus = await phonepe.getRefundStatus(
+        phonepeMerchantRefundId
+      );
+    } catch (error) {
+      await Refund.updateOne(
+        { _id: refund._id, status: "processing" },
+        {
+          $set: {
+            "metadata.gatewayOutcome": "unknown",
+            "metadata.lastGatewayError":
+              "PhonePe refund status could not be verified.",
+          },
+        }
+      );
+      throw createError(
+        "The PhonePe refund was submitted but its status could not be verified. Reconcile it before retrying.",
+        502
+      );
+    }
 
-  if (gatewayRefund.status === "processed") {
-    return finalizeSuccessfulRefund(refund._id);
-  }
-
-  if (gatewayRefund.status === "failed") {
-    return markRefundFailed(
+    return reconcilePhonePeRefundStatus(
       refund._id,
-      "Razorpay reported that the refund failed.",
-      gatewayRefund.id
+      refundStatus,
+      gatewayRefund.refundId
     );
   }
-
-  /*
-   * Pending/unknown provider status:
-   * keep the refund processing and reservation intact.
-   * A verified refund webhook/reconciliation must finalize it.
-   */
-  return refundWithGatewayId.toObject();
 };
 
 /*

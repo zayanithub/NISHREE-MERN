@@ -7,6 +7,7 @@
     "dev": "node ../scripts/dev.mjs",
     "build": "npm run optimize:images && vite build",
     "lint": "eslint .",
+    "catalogue:generate": "node tools/generate-product-catalogue.mjs",
     "optimize:images": "node tools/optimize-images.mjs",
     "preview": "vite preview"
   },

@@ -10,6 +10,7 @@ import {
   hashProductImage,
   validateProductImageFiles,
 } from "./productImageValidation.js";
+import { MAX_PRODUCT_IMAGE_COUNT } from "../config/productImageLimits.js";
 
 /*
 |--------------------------------------------------------------------------
@@ -249,9 +250,9 @@ export const uploadProductImages = async (
 
   const hasLegacyPrimary = existingCount === 0 && Boolean(product.primaryImage?.url);
   const currentImageCount = existingCount + Number(hasLegacyPrimary);
-  if (currentImageCount + files.length > 5) {
+  if (currentImageCount + files.length > MAX_PRODUCT_IMAGE_COUNT) {
     throw createError(
-      `This product can have up to 5 unique images. It currently has ${currentImageCount}.`,
+      `This product can have up to ${MAX_PRODUCT_IMAGE_COUNT} unique images. It currently has ${currentImageCount}.`,
       400
     );
   }
@@ -553,8 +554,8 @@ export const reorderProductImages = async (
   validateAdminId(adminId);
   const product = await findProduct(productId);
 
-  if (!Array.isArray(imageIds) || imageIds.length < 1 || imageIds.length > 5) {
-    throw createError("Provide the ordered IDs for 1–5 product images.", 400);
+  if (!Array.isArray(imageIds) || imageIds.length < 1 || imageIds.length > MAX_PRODUCT_IMAGE_COUNT) {
+    throw createError(`Provide the ordered IDs for 1–${MAX_PRODUCT_IMAGE_COUNT} product images.`, 400);
   }
 
   if (new Set(imageIds).size !== imageIds.length ||

@@ -2,6 +2,7 @@ import {
   getNotificationPreferences,
   getUnreadNotificationCount,
   clearNotifications,
+  deleteNotification,
   listNotifications,
   markAllNotificationsRead,
   markNotificationRead,
@@ -75,6 +76,23 @@ export const markCustomerNotificationReadController = async (
       success: true,
       message: "Notification marked as read.",
       data: { notification },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const deleteCustomerNotificationController = async (req, res, next) => {
+  try {
+    const result = await deleteNotification(
+      "user",
+      req.auth?.userId,
+      req.params.notificationId
+    );
+    return res.status(200).json({
+      success: true,
+      message: "Notification deleted successfully.",
+      data: result,
     });
   } catch (error) {
     return next(error);

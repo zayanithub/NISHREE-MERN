@@ -156,19 +156,86 @@ export const verifyGoogleOtp = async (req, res) => {
 };
 
 export const register = async (req, res) => {
-  const result = await registerUser(req.validatedBody);
+  let result;
+  try {
+    result = await registerUser(req.validatedBody);
+  } catch (error) {
+    if (
+      ["ACCOUNT_ALREADY_EXISTS", "ACCOUNT_CREDENTIALS_MISMATCH"].includes(
+        error?.code
+      )
+    ) {
+      return res.status(error.statusCode).json({
+        success: false,
+        code: error.code,
+        message: error.message,
+      });
+    }
+    if (error?.code === "OTP_EMAIL_DELIVERY_FAILED") {
+      return res.status(503).json({
+        success: false,
+        code: error.code,
+        message:
+          "Your account is saved, but we could not confirm email delivery. Please wait briefly, then resend the verification code.",
+      });
+    }
+    if (error?.code === "OTP_RESEND_COOLDOWN") {
+      return res.status(429).json({
+        success: false,
+        code: error.code,
+        message: error.message,
+      });
+    }
+    throw error;
+  }
 
   res.status(202).json({
     success: true,
-    message: "Enter the verification code sent to your email address.",
+    message: result.resumed
+      ? "This account still needs email verification. Continue with the code or resend one."
+      : "Enter the verification code sent to your email address.",
     user: result.user,
     challengeId: result.challengeId,
+    expiresAt: result.expiresAt,
+    resendAvailableAt: result.resendAvailableAt,
     otpRequired: true,
+    resumed: result.resumed === true,
   });
 };
 
 export const login = async (req, res) => {
-  const result = await loginUser(req.validatedBody);
+  let result;
+  try {
+    result = await loginUser(req.validatedBody);
+  } catch (error) {
+    if (error?.code === "OTP_EMAIL_DELIVERY_FAILED") {
+      return res.status(503).json({
+        success: false,
+        code: error.code,
+        message:
+          "Your account is not verified yet, and we could not confirm email delivery. Please wait briefly, then request a new verification code.",
+      });
+    }
+    if (error?.code === "OTP_RESEND_COOLDOWN") {
+      return res.status(429).json({
+        success: false,
+        code: error.code,
+        message: error.message,
+      });
+    }
+    throw error;
+  }
+  if (result.verificationRequired) {
+    return res.status(403).json({
+      success: false,
+      code: "EMAIL_VERIFICATION_REQUIRED",
+      message: "Please verify your email address to finish signing in.",
+      challengeId: result.challengeId,
+      expiresAt: result.expiresAt,
+      resendAvailableAt: result.resendAvailableAt,
+      otpRequired: true,
+    });
+  }
   setRefreshCookie(res, result.refreshToken);
   res.status(200).json({
     success: true,
@@ -183,8 +250,7 @@ export const resendRegistrationOtp = async (req, res) => {
   res.status(200).json({
     success: true,
     message: "A new verification code has been sent to your email address.",
-    challengeId: result.challengeId,
-    otpRequired: true,
+    ...result,
   });
 };
 

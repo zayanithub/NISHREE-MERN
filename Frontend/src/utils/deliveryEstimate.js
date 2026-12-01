@@ -1,32 +1,36 @@
-const CHENNAI_PIN_START = 600001;
-const CHENNAI_PIN_END = 600119;
-const TAMIL_NADU_PIN_START = 600001;
-const TAMIL_NADU_PIN_END = 643253;
+import tamilNaduPincodeDirectory from './tamilNaduPincodeDirectory.json' with { type: 'json' };
 
-export function getTamilNaduDeliveryEstimate(postalCode, city = '', state = '') {
-  const pin = Number(String(postalCode || '').trim());
-  if (!/^\d{6}$/.test(String(postalCode || '').trim())) return null;
+const tamilNaduPincodes = tamilNaduPincodeDirectory.pincodes;
+const validIndianPincode = /^[1-9]\d{5}$/;
 
-  const normalizedState = state.trim().toLowerCase();
+export function getTamilNaduPincodeDetails(postalCode) {
+  const pincode = String(postalCode ?? '');
+  if (!validIndianPincode.test(pincode)) return null;
+
+  const districts = tamilNaduPincodes[pincode];
+  if (!districts) return null;
+
+  return {
+    pincode,
+    districts,
+    isChennai: districts.length === 1 && districts[0] === 'CHENNAI',
+  };
+}
+
+export function getTamilNaduDeliveryEstimate(postalCode, state = '') {
+  const normalizedState = String(state).trim().toLowerCase();
   if (normalizedState && !['tamil nadu', 'tamilnadu', 'tn'].includes(normalizedState)) {
     return null;
   }
 
-  if (pin >= CHENNAI_PIN_START && pin <= CHENNAI_PIN_END) {
-    return {
-      region: 'Chennai',
-      days: '2–3 days',
-      message: 'Estimated delivery in Chennai: 2–3 days. Final PIN-code serviceability is confirmed at dispatch.',
-    };
-  }
+  const details = getTamilNaduPincodeDetails(postalCode);
+  if (!details) return null;
 
-  if (pin >= TAMIL_NADU_PIN_START && pin <= TAMIL_NADU_PIN_END) {
-    return {
-      region: city.trim() || 'Tamil Nadu',
-      days: '4–5 days',
-      message: 'Estimated delivery to other Tamil Nadu districts: 4–5 days. Final PIN-code serviceability is confirmed at dispatch.',
-    };
-  }
-
-  return null;
+  return {
+    region: details.isChennai ? 'Chennai' : 'Tamil Nadu',
+    days: details.isChennai ? '3–4 days' : '5–10 days',
+    message: details.isChennai
+      ? 'Estimated delivery in Chennai: 3–4 days. Courier availability is confirmed at dispatch.'
+      : 'Estimated delivery in Tamil Nadu: 5–10 days. Courier availability is confirmed at dispatch.',
+  };
 }

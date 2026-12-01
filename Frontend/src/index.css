@@ -2,12 +2,17 @@
 @import "@fontsource-variable/dm-sans/wght.css";
 @import "@fontsource-variable/lora/wght.css";
 
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 :root {
   font-family: "DM Sans Variable", "Avenir Next", Avenir, "Segoe UI", sans-serif;
   --sans: "DM Sans Variable", "Avenir Next", Avenir, "Segoe UI", sans-serif;
   --serif: "Lora Variable", Georgia, serif;
-  color: #302623;
-  background: #faf8f3;
+  --color-primary: #3B2418;
+  --color-secondary: #F2E8DA;
+  --color-accent: #8EC5FF;
+  color: var(--color-primary);
+  background: var(--color-secondary);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -23,5 +28,5 @@ button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 img { display: block; max-width: 100%; }
 a { color: inherit; text-decoration: none; }
-::selection { color: #fffaf2; background: #672033; }
-:focus-visible { outline: 2px solid #a8854d; outline-offset: 3px; }
+::selection { color: var(--color-secondary); background: var(--color-primary); }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }

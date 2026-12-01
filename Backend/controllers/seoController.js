@@ -1,6 +1,7 @@
 import BlogPost from "../models/BlogPost.js";
 import Category from "../models/Category.js";
 import Product from "../models/Product.js";
+import { sareeCategories } from "../seed/sareeCatalogue.js";
 import { buildSitemap, MAX_SITEMAP_URLS } from "../utils/sitemap.js";
 
 const publicPaths = [
@@ -19,46 +20,13 @@ const publicPaths = [
   "/policies/privacy",
   "/policies/returns",
   "/policies/shipping",
-  "/collections/new-arrival",
-  "/collections/silk",
-  "/collections/kanjivaram-silk",
-  "/collections/banarasi-silk",
-  "/collections/other-silks",
-  "/collections/cotton",
-  "/collections/silk-cotton",
-  "/collections/silk-cotton-raagam",
-  "/collections/kanchi-silk-cotton",
-  "/collections/maheshwari-silk-cotton",
-  "/collections/ikat-silk-cotton",
-  "/collections/kuppadam-silk-cotton",
-  "/collections/mangalgiri-silk-cotton",
-  "/collections/kora-silk-cotton",
-  "/collections/tussars",
-  "/collections/madhubani-saree",
-  "/collections/matka-silk",
-  "/collections/tussar",
-  "/collections/linens",
-  "/collections/fancy",
-  "/collections/dupion-silk",
-  "/collections/semi-tissue-silks",
-  "/collections/semi-mysore-silks",
-  "/collections/organza-sarees",
-  "/collections/semi-patola-sarees",
-  "/collections/jute-sarees",
-  "/collections/raw-silks",
-  "/collections/modal-silks",
-  "/collections/kota-sarees",
-  "/collections/dola-silk",
-  "/collections/designer",
+  ...sareeCategories.map((category) => `/collections/${encodeURIComponent(category.slug)}`),
 ];
 
 export const getSitemap = async (req, res, next) => {
   try {
     const now = new Date();
-    const productFilter = {
-      status: "active",
-      tags: { $nin: ["catalogue-preview"] },
-    };
+    const productFilter = { status: "active" };
     const [activeCategories, posts] = await Promise.all([
       Category.find({ isActive: true }).select("_id slug updatedAt").lean(),
       BlogPost.find({

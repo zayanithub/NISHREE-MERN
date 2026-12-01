@@ -116,7 +116,7 @@ export default function BlogPostPage() {
   return (
     <main className="journal-detail-page">
       <div className="journal-detail-shell">
-        <nav className="journal-breadcrumbs" aria-label="Breadcrumb"><Link to="/blogs"><ArrowLeft size={14} aria-hidden="true" /> Back to stories</Link><span>/</span><span>{post.category}</span></nav>
+        <nav className="journal-breadcrumbs" aria-label="Breadcrumb"><Link to="/blogs"><span className="journal-back-icon"><ArrowLeft size={14} aria-hidden="true" /></span> Back to stories</Link><span>/</span><span>{post.category}</span></nav>
         <motion.header className="journal-article-heading" initial={reduceMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5 }}>
           <span className={`journal-type-chip is-${post.contentType}`}>{post.category}</span>
           <h1>{post.title}</h1>

@@ -1,6 +1,7 @@
 import Product from "../models/Product.js";
 import Category from "../models/Category.js";
 import ProductImage from "../models/ProductImage.js";
+import { MAX_PRODUCT_IMAGE_COUNT, MIN_PRODUCT_IMAGE_COUNT } from "../config/productImageLimits.js";
 import ProductVariant from "../models/ProductVariant.js";
 import Inventory from "../models/Inventory.js";
 import Order from "../models/Order.js";
@@ -283,12 +284,17 @@ const withAvailability = async (products) => {
   const activeVariants = await ProductVariant.find({
     product: { $in: productIds },
     isActive: true,
-  }).select("_id product").lean();
+  }).select("_id product color").lean();
   const variantsByProduct = new Map();
+  const variantColorsByProduct = new Map();
   for (const variant of activeVariants) {
     const key = String(variant.product);
     if (!variantsByProduct.has(key)) variantsByProduct.set(key, new Set());
     variantsByProduct.get(key).add(String(variant._id));
+    if (variant.color?.trim()) {
+      if (!variantColorsByProduct.has(key)) variantColorsByProduct.set(key, new Set());
+      variantColorsByProduct.get(key).add(variant.color.trim());
+    }
   }
   const inventory = await Inventory.find({ product: { $in: productIds } })
     .select("product variant inventoryType quantity reservedQuantity")
@@ -309,6 +315,7 @@ const withAvailability = async (products) => {
   return products.map((product) => ({
     ...product,
     availableQuantity: quantityByProduct.get(String(product._id)) || 0,
+    variantColors: [...(variantColorsByProduct.get(String(product._id)) || [])],
   }));
 };
 
@@ -482,10 +489,34 @@ export const listProducts = async ({
   if (queryConditions.length) filter.$and = queryConditions;
 
   if (typeof color === "string" && color.trim()) {
-    filter.color = new RegExp(
-      escapeRegex(color.trim()),
-      "i"
-    );
+    const colorAliases = {
+      red: ["red", "maroon", "burgundy", "wine", "rust", "crimson"],
+      pink: ["pink", "rose", "magenta", "fuchsia", "blush"],
+      blue: ["blue", "navy", "teal", "turquoise", "cyan"],
+      green: ["green", "emerald", "olive", "sage", "mint"],
+      gold: ["gold", "golden", "mustard", "yellow"],
+      pastel: ["pastel", "lavender", "lilac", "peach", "mauve"],
+      "cream-beige": ["cream", "beige", "ivory", "offwhite", "sand", "champagne"],
+      black: ["black", "charcoal", "grey", "gray"],
+    };
+    const colorKey = color.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const aliases = colorAliases[colorKey] || [color.trim()];
+    const colorExpressions = aliases.map((alias) => new RegExp(
+      `(^|[^a-z])${escapeRegex(alias)}([^a-z]|$)`,
+      "i",
+    ));
+    const matchingVariantProducts = await ProductVariant.distinct("product", {
+      isActive: true,
+      color: { $in: colorExpressions },
+    });
+    const colorFilter = {
+      $or: [
+        { color: { $in: colorExpressions } },
+        { tags: { $in: colorExpressions } },
+        { _id: { $in: matchingVariantProducts } },
+      ],
+    };
+    filter.$and = [...(filter.$and || []), colorFilter];
   }
 
   if (typeof occasion === "string" && occasion.trim()) {
@@ -929,8 +960,8 @@ export const getProductImageCompletionReport = async ({
       $match: {
         $expr: {
           $or: [
-            { $lt: ["$imageCount", 4] },
-            { $gt: ["$imageCount", 5] },
+            { $lt: ["$imageCount", MIN_PRODUCT_IMAGE_COUNT] },
+            { $gt: ["$imageCount", MAX_PRODUCT_IMAGE_COUNT] },
             { $ne: ["$imageCount", "$uniqueImageCount"] },
             { $ne: ["$primaryImageCount", 1] },
           ],
@@ -953,7 +984,40 @@ export const getProductImageCompletionReport = async ({
               imageCount: 1,
               uniqueImageCount: 1,
               primaryImageCount: 1,
-              missingImages: { $max: [0, { $subtract: [4, "$imageCount"] }] },
+              missingImages: { $max: [0, { $subtract: [MIN_PRODUCT_IMAGE_COUNT, "$imageCount"] }] },
+              primaryImage: {
+                $let: {
+                  vars: {
+                    galleryPrimaryImage: {
+                      $arrayElemAt: [
+                        {
+                          $filter: {
+                            input: "$gallery",
+                            as: "image",
+                            cond: { $eq: ["$$image.isPrimary", true] },
+                          },
+                        },
+                        0,
+                      ],
+                    },
+                    galleryPreviewImage: { $arrayElemAt: ["$gallery", 0] },
+                  },
+                  in: {
+                    url: {
+                      $ifNull: [
+                        "$$galleryPrimaryImage.url",
+                        { $ifNull: ["$$galleryPreviewImage.url", "$primaryImage.url"] },
+                      ],
+                    },
+                    altText: {
+                      $ifNull: [
+                        "$$galleryPrimaryImage.altText",
+                        { $ifNull: ["$$galleryPreviewImage.altText", "$imageAltText"] },
+                      ],
+                    },
+                  },
+                },
+              },
             },
           },
         ],
@@ -985,9 +1049,9 @@ const assertProductCanBePublished = async (productId) => {
   const imageUrls = images.length ? images.map((image) => image.url) : legacyImage ? [legacyImage] : [];
   const uniqueUrls = new Set(imageUrls);
 
-  if (imageUrls.length < 4 || imageUrls.length > 5 || uniqueUrls.size !== imageUrls.length) {
+  if (imageUrls.length < MIN_PRODUCT_IMAGE_COUNT || imageUrls.length > MAX_PRODUCT_IMAGE_COUNT || uniqueUrls.size !== imageUrls.length) {
     throw createError(
-      "Add 4–5 unique product images before publishing this product.",
+      `Add ${MIN_PRODUCT_IMAGE_COUNT}–${MAX_PRODUCT_IMAGE_COUNT} unique product images before publishing this product.`,
       400
     );
   }
@@ -1039,7 +1103,7 @@ export const createProduct = async (data, adminId) => {
 
     if (data.status === "active") {
       throw createError(
-        "Create the product as a draft, upload 4–5 unique images, then publish it.",
+        `Create the product as a draft, upload ${MIN_PRODUCT_IMAGE_COUNT}–${MAX_PRODUCT_IMAGE_COUNT} unique images, then publish it.`,
         400
       );
     }

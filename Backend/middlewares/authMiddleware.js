@@ -34,6 +34,13 @@ const authMiddleware = (req, res, next) => {
         message: "Customer access required",
       });
     }
+    if (payload.emailVerified !== true) {
+      return res.status(401).json({
+        success: false,
+        code: "ACCESS_TOKEN_INVALID",
+        message: "Access token is invalid or expired",
+      });
+    }
 
     req.auth = {
       userId: payload.sub,

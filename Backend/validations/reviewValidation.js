@@ -5,6 +5,11 @@ const objectIdSchema = z
   .trim()
   .regex(/^[a-f\d]{24}$/i, "Please provide a valid MongoDB ID");
 
+const reviewImageSchema = z.object({
+  url: z.string().url().max(1000),
+  publicId: z.string().trim().min(1).max(300),
+}).strict();
+
 const reviewFields = {
   rating: z
     .number()
@@ -21,6 +26,7 @@ const reviewFields = {
     .trim()
     .max(2000, "Comment cannot exceed 2000 characters")
     .optional(),
+  images: z.array(reviewImageSchema).max(5, "A review can include no more than 5 images").optional(),
 };
 
 export const createReviewSchema = z

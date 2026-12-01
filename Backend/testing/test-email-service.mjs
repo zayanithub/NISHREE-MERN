@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   getEmailDeliveryErrorDetails,
+  renderBrandedEmail,
   sendTransactionalEmail,
 } from "../service/emailService.js";
 
@@ -66,6 +67,17 @@ test("sends a validated message to Resend over HTTPS and tracks its message ID",
     html: "<p>Your verification code is ready.</p>",
     reply_to: "support@example.test",
   });
+});
+
+test("verification email template uses the configured OTP expiry", () => {
+  const html = renderBrandedEmail({
+    title: "Verify your email",
+    body: "Enter the code to continue.",
+    otp: "123456",
+    expiresInMinutes: 5,
+  });
+  assert.match(html, /Valid for 5 minutes/);
+  assert.doesNotMatch(html, /Valid for 10 minutes/);
 });
 
 test("rejects malformed or unsafe email payloads before making a provider request", async (t) => {

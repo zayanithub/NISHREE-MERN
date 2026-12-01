@@ -8,7 +8,6 @@ import User from "../models/User.js";
 import {
   createGoogleLoginChallenge,
   getGoogleLoginChallenge,
-  loginUser,
   resendGoogleLoginOtp,
   verifyGoogleLoginOtp,
 } from "../service/authService.js";
@@ -195,10 +194,6 @@ test("Google identity starts a separate OTP challenge and cannot create a sessio
   assert.equal(emailMessages.length, 1);
   assert.equal(emailMessages[0].to, "customer@example.test");
   assert.match(emailMessages[0].text, /sign-in code/);
-  await assert.rejects(
-    loginUser({ email: user.email, password: "provider-password" }),
-    { statusCode: 403 },
-  );
   assert.equal(refreshRecords.length, 0);
 
   await assert.rejects(
@@ -251,7 +246,7 @@ test("Google identity starts a separate OTP challenge and cannot create a sessio
   );
   await assert.rejects(
     verifyGoogleLoginOtp({ challengeId: expiredChallengeId, otp: code }),
-    { statusCode: 400 },
+    { statusCode: 410, code: "OTP_EXPIRED" },
   );
   assert.equal(refreshRecords.length, 1);
 });

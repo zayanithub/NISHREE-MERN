@@ -1,7 +1,10 @@
+import { Readable } from "node:stream";
+import cloudinary, { assertCloudinaryConfigured } from "../config/cloudinary.js";
 import mongoose from "mongoose";
 
 import Category from "../models/Category.js";
 import Product from "../models/Product.js";
+import { validateCategoryImageFile } from "./categoryImageValidation.js";
 
 /*
 |--------------------------------------------------------------------------
@@ -39,6 +42,62 @@ const handleDatabaseError = (error) => {
   }
 
   throw error;
+};
+
+const requireCategoryImageStorage = () => {
+  try {
+    assertCloudinaryConfigured();
+  } catch (error) {
+    throw createError(error.message, 503);
+  }
+};
+
+const uploadCategoryImage = async (file) => {
+  validateCategoryImageFile(file);
+  requireCategoryImageStorage();
+
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder: "nishree-attaire/categories",
+        resource_type: "image",
+        allowed_formats: ["jpg", "jpeg", "png", "webp"],
+        use_filename: false,
+        unique_filename: true,
+        overwrite: false,
+      },
+      (error, result) => {
+        if (error) {
+          return reject(createError("Category image could not be uploaded.", 502));
+        }
+        if (!result?.secure_url || !result?.public_id) {
+          return reject(createError("Image storage returned invalid category image details.", 502));
+        }
+        return resolve({ url: result.secure_url, publicId: result.public_id });
+      }
+    );
+    Readable.from([file.buffer]).pipe(stream);
+  });
+};
+
+const removeCategoryImage = async (publicId) => {
+  if (!publicId) return;
+  requireCategoryImageStorage();
+  const result = await cloudinary.uploader.destroy(publicId, {
+    resource_type: "image",
+    invalidate: true,
+  });
+  if (result.result !== "ok" && result.result !== "not found") {
+    throw createError("Cloudinary could not remove the previous category image.", 502);
+  }
+};
+
+const cleanupUploadedCategoryImage = async (asset, context) => {
+  try {
+    await removeCategoryImage(asset.publicId);
+  } catch (error) {
+    console.error(`Category image cleanup failed after ${context}:`, error.message);
+  }
 };
 
 /*
@@ -336,14 +395,20 @@ export const getCategoryById = async (categoryId) => {
 |--------------------------------------------------------------------------
 */
 
-export const createCategory = async (data) => {
+export const createCategory = async (data, imageFile) => {
+  let uploadedImage = null;
   try {
+    if (imageFile) uploadedImage = await uploadCategoryImage(imageFile);
     await validateParentCategory(data.parentCategory);
 
-    const category = await Category.create(data);
+    const category = await Category.create({
+      ...data,
+      ...(uploadedImage ? { image: uploadedImage } : {}),
+    });
 
     return category;
   } catch (error) {
+    if (uploadedImage) await cleanupUploadedCategoryImage(uploadedImage, "category creation");
     handleDatabaseError(error);
   }
 };
@@ -356,7 +421,8 @@ export const createCategory = async (data) => {
 
 export const updateCategory = async (
   categoryId,
-  data
+  data,
+  imageFile
 ) => {
   if (!isValidObjectId(String(categoryId))) {
     throw createError(
@@ -365,16 +431,15 @@ export const updateCategory = async (
     );
   }
 
+  const category = await Category.findById(categoryId);
+  if (!category) {
+    throw createError("Category not found.", 404);
+  }
+
+  const oldPublicId = category.image?.publicId;
+  let uploadedImage = null;
   try {
-    const category = await Category.findById(categoryId);
-
-    if (!category) {
-      throw createError(
-        "Category not found.",
-        404
-      );
-    }
-
+    if (imageFile) uploadedImage = await uploadCategoryImage(imageFile);
     // Validate the parent only when the request changes it.
     if (
       Object.prototype.hasOwnProperty.call(
@@ -389,13 +454,25 @@ export const updateCategory = async (
     }
 
     Object.assign(category, data);
+    if (uploadedImage) category.image = uploadedImage;
 
     await category.save();
-
-    return category;
   } catch (error) {
+    if (uploadedImage) await cleanupUploadedCategoryImage(uploadedImage, "category update");
     handleDatabaseError(error);
   }
+
+  let cleanupWarning = null;
+  if (uploadedImage && oldPublicId && oldPublicId !== uploadedImage.publicId) {
+    try {
+      await removeCategoryImage(oldPublicId);
+    } catch (error) {
+      console.error("Previous category image cleanup failed:", error.message);
+      cleanupWarning = "Category updated, but its previous image could not be removed from storage.";
+    }
+  }
+
+  return { category, cleanupWarning };
 };
 
 /*
@@ -520,8 +597,19 @@ export const deleteCategory = async (categoryId) => {
 
   await Category.findByIdAndDelete(category._id);
 
+  let cleanupWarning = null;
+  if (category.image?.publicId) {
+    try {
+      await removeCategoryImage(category.image.publicId);
+    } catch (error) {
+      console.error("Deleted category image cleanup failed:", error.message);
+      cleanupWarning = "Category deleted, but its stored image could not be removed from storage.";
+    }
+  }
+
   return {
     id: String(category._id),
     message: "Category deleted successfully.",
+    cleanupWarning,
   };
 };

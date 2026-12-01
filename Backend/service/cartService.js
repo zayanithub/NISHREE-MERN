@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Cart from "../models/Cart.js";
 import Product from "../models/Product.js";
 import Category from "../models/Category.js";
@@ -525,6 +526,81 @@ export const getCart = async (identity) => {
   );
 
   return buildCartResponse(populatedCart);
+};
+
+/*
+|--------------------------------------------------------------------------
+| Merge Guest Cart Into Customer Cart
+|--------------------------------------------------------------------------
+*/
+
+export const mergeGuestCartIntoUser = async ({
+  userId,
+  sessionIdHash,
+} = {}) => {
+  const owner = resolveCartOwner({ userId });
+
+  if (
+    typeof sessionIdHash !== "string" ||
+    !/^[a-f\d]{64}$/i.test(sessionIdHash)
+  ) {
+    throw createError("A valid guest cart session is required.", 400);
+  }
+
+  await findOrCreateCart(owner);
+
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      const userCart = await Cart.findOne(owner.filter).session(session);
+      const guestCart = await Cart.findOne({ sessionIdHash }).session(session);
+
+      if (!userCart) {
+        throw createError("Your account bag could not be loaded.", 404);
+      }
+
+      if (!guestCart?.items?.length) return;
+
+      for (const guestItem of guestCart.items) {
+        const matchingItem = findMatchingItem(
+          userCart,
+          String(guestItem.product),
+          guestItem.variant ? String(guestItem.variant) : null
+        );
+        const quantity = (matchingItem?.quantity || 0) + guestItem.quantity;
+
+        if (quantity > 20) {
+          throw createError(
+            "Your guest and account bags contain more than 20 of the same style. Sign out, adjust the guest bag, then sign in again.",
+            409
+          );
+        }
+
+        if (matchingItem) {
+          matchingItem.quantity = quantity;
+        } else {
+          userCart.items.push({
+            product: guestItem.product,
+            variant: guestItem.variant ?? null,
+            quantity: guestItem.quantity,
+          });
+        }
+      }
+
+      const now = new Date();
+      userCart.lastActivityAt = now;
+      guestCart.items = [];
+      guestCart.lastActivityAt = now;
+
+      await userCart.save({ session });
+      await guestCart.save({ session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return getCart({ userId: owner.createFields.user });
 };
 
 /*

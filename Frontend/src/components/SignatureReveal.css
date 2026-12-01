@@ -1,0 +1,124 @@
+﻿.signature-reel {
+  min-height: 100vh;
+  min-height: 100dvh;
+  perspective: 900px;
+}
+
+.signature-reel::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(82vw, 720px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(210, 176, 112, 0.17), rgba(210, 176, 112, 0) 68%);
+  filter: blur(16px);
+  content: "";
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: signature-reel-aura 3.2s ease-in-out infinite alternate;
+}
+
+.signature-reel__lockup {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.signature-reel__name {
+  margin: 0;
+  font-family: var(--serif, "Lora Variable", Georgia, serif);
+  font-size: clamp(32px, 7.2vw, 84px);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.signature-reel__name.handwriting-text {
+  justify-content: center;
+  gap: 0.16em;
+}
+
+.signature-reel__attire {
+  margin: 16px 0 0;
+  font-family: var(--sans, "DM Sans Variable", sans-serif);
+  font-size: clamp(8px, 0.78vw, 11px);
+  font-weight: 500;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.signature-reel__divider {
+  width: clamp(36px, 4.5vw, 54px);
+  margin-top: 17px;
+  transform-origin: center;
+}
+
+.signature-reel__tagline {
+  margin: 15px 0 0;
+  font-family: var(--sans, "DM Sans Variable", sans-serif);
+  font-size: clamp(7px, 0.72vw, 10px);
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  line-height: 1.4;
+}
+
+@keyframes signature-reel-aura {
+  from {
+    opacity: 0.45;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+
+  to {
+    opacity: 0.8;
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+}
+
+@media (max-width: 600px) {
+  .signature-reel__name {
+    font-size: clamp(28px, 8.4vw, 42px);
+  }
+
+  .signature-reel__name.handwriting-text {
+    gap: 0.12em;
+  }
+
+  .signature-reel__attire {
+    margin-top: 13px;
+    font-size: 8px;
+  }
+
+  .signature-reel__divider {
+    width: 36px;
+    margin-top: 14px;
+  }
+
+  .signature-reel__tagline {
+    max-width: calc(100vw - 36px);
+    margin-top: 12px;
+    font-size: 7px;
+    letter-spacing: 0.16em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signature-reel::before {
+    animation: none !important;
+  }
+
+  .signature-reel *,
+  .signature-reel *::before,
+  .signature-reel *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

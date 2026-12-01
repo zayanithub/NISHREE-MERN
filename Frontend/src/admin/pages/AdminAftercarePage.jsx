@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, CircleAlert, PackageCheck, RefreshCw, RotateCcw, ShieldCheck, WalletCards } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminApi } from '../adminApi';
 import { formatPrice } from '../../utils/format';
 import AdminDataTools from '../components/AdminDataTools';
+import './AdminAftercarePage.css';
 
 const tabs = [
-  { id: 'returns', label: 'Returns', statuses: ['requested', 'under_review', 'approved', 'rejected', 'pickup_scheduled', 'in_transit', 'received', 'inspection_passed', 'inspection_failed', 'refund_pending', 'completed', 'cancelled'] },
-  { id: 'exchanges', label: 'Exchanges', statuses: ['requested', 'under_review', 'approved', 'rejected', 'pickup_scheduled', 'original_in_transit', 'original_received', 'inspection_passed', 'inspection_failed', 'replacement_pending', 'replacement_shipped', 'completed', 'cancelled'] },
-  { id: 'refunds', label: 'Refunds', statuses: ['requested', 'approved', 'processing', 'processed', 'rejected', 'failed', 'cancelled'] },
+  { id: 'returns', label: 'Returns', Icon: RotateCcw, statuses: ['requested', 'under_review', 'approved', 'rejected', 'pickup_scheduled', 'in_transit', 'received', 'inspection_passed', 'inspection_failed', 'refund_pending', 'completed', 'cancelled'] },
+  { id: 'exchanges', label: 'Exchanges', Icon: ArrowLeftRight, statuses: ['requested', 'under_review', 'approved', 'rejected', 'pickup_scheduled', 'original_in_transit', 'original_received', 'inspection_passed', 'inspection_failed', 'replacement_pending', 'replacement_shipped', 'completed', 'cancelled'] },
+  { id: 'refunds', label: 'Refunds', Icon: WalletCards, statuses: ['requested', 'approved', 'processing', 'processed', 'rejected', 'failed', 'cancelled'] },
 ];
 
 const returnTransitions = {
@@ -26,6 +27,46 @@ const exchangeTransitions = {
   inspection_passed: ['replacement_pending'],
   replacement_pending: ['replacement_shipped'],
   replacement_shipped: ['completed'],
+};
+const workflowSteps = {
+  returns: [
+    { label: 'Review', statuses: ['requested', 'under_review', 'approved'] },
+    { label: 'Pickup', statuses: ['pickup_scheduled', 'in_transit'] },
+    { label: 'Received', statuses: ['received'] },
+    { label: 'Inspect', statuses: ['inspection_passed', 'inspection_failed'] },
+    { label: 'Refund', statuses: ['refund_pending'] },
+    { label: 'Complete', statuses: ['completed'] },
+  ],
+  exchanges: [
+    { label: 'Review', statuses: ['requested', 'under_review', 'approved'] },
+    { label: 'Pickup', statuses: ['pickup_scheduled', 'original_in_transit'] },
+    { label: 'Received', statuses: ['original_received'] },
+    { label: 'Inspect', statuses: ['inspection_passed', 'inspection_failed'] },
+    { label: 'Replacement', statuses: ['replacement_pending', 'replacement_shipped'] },
+    { label: 'Complete', statuses: ['completed'] },
+  ],
+  refunds: [
+    { label: 'Requested', statuses: ['requested'] },
+    { label: 'Approved', statuses: ['approved', 'processing'] },
+    { label: 'Processed', statuses: ['processed'] },
+  ],
+};
+const workflowGuidance = {
+  returns: {
+    Icon: RotateCcw,
+    title: 'Inspect before refunding',
+    description: 'Receive and inspect the returned item before creating a refund record.',
+  },
+  exchanges: {
+    Icon: ArrowLeftRight,
+    title: 'Verify each handoff',
+    description: 'Track the original item through inspection before preparing a replacement.',
+  },
+  refunds: {
+    Icon: WalletCards,
+    title: 'Confirm settlement carefully',
+    description: 'Only record a payout after the provider or external transfer is verified.',
+  },
 };
 const title = (value = '') => value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 const requestDate = (value) => value ? new Date(value).toLocaleDateString('en-IN') : '—';
@@ -205,6 +246,23 @@ export default function AdminAftercarePage() {
     return null;
   };
 
+  const renderWorkflowProgress = (status) => {
+    const steps = workflowSteps[tab] || [];
+    const currentIndex = steps.findIndex((step) => step.statuses.includes(status));
+    if (currentIndex < 0) return null;
+    const isComplete = ['completed', 'processed'].includes(status);
+    return <ol className={`admin-aftercare-progress${isComplete ? ' is-complete' : ''}`} aria-label={`${title(tab.slice(0, -1))} progress`}>
+      {steps.map((step, index) => {
+        const stepComplete = isComplete || index < currentIndex;
+        const stepCurrent = !isComplete && index === currentIndex;
+        return <li className={`${stepComplete ? 'is-complete' : ''}${stepCurrent ? ' is-current' : ''}`} key={step.label} aria-current={stepCurrent ? 'step' : undefined}>
+          <span>{stepComplete ? <Check size={12} aria-hidden="true" /> : index + 1}</span>
+          <small>{step.label}</small>
+        </li>;
+      })}
+    </ol>;
+  };
+
   const reviewControls = (item, number, status, rejectedStatus) => <div className="admin-aftercare-actions">
     {['requested', 'under_review'].includes(status) && <>
       {tab === 'returns' && status === 'requested' && <button className="admin-button-secondary" type="button" disabled={busy === String(item._id)} onClick={() => void review(item, 'under_review')}>Mark under review</button>}
@@ -225,6 +283,7 @@ export default function AdminAftercarePage() {
     return <article className="admin-aftercare-card" key={id}>
       <div className="admin-aftercare-card-heading"><div><span className="eyebrow">{item.returnNumber} · {requestDate(item.createdAt)}</span><h2>{item.productName || item.product?.name || 'Return request'}{item.sku ? ` · ${item.sku}` : ''}</h2></div><span className={`admin-status status-${item.status}`}>{title(item.status)}</span></div>
       <div className="admin-aftercare-details"><span><small>Customer</small>{item.user?.name || item.user?.email || 'Customer'}{item.user?.email && item.user?.name && <small>{item.user.email}</small>}</span><span><small>Order</small>{item.order?.orderNumber || 'Order details unavailable'}</span><span><small>Quantity</small>{item.quantity}</span><span><small>Reason</small>{title(item.reason)}</span></div>
+      {renderWorkflowProgress(item.status)}
       {item.reasonDetails && <p className="admin-aftercare-note">{item.reasonDetails}</p>}
       {reviewControls(item, item.returnNumber, item.status, 'reject')}
       {nextStatuses.length > 0 && <form className="admin-workflow-form" onSubmit={(event) => { event.preventDefault(); void transition(item); }}>
@@ -247,6 +306,7 @@ export default function AdminAftercarePage() {
     return <article className="admin-aftercare-card" key={id}>
       <div className="admin-aftercare-card-heading"><div><span className="eyebrow">{item.exchangeNumber} · {requestDate(item.createdAt)}</span><h2>{item.originalProductName || 'Exchange request'}</h2></div><span className={`admin-status status-${item.status}`}>{title(item.status)}</span></div>
       <div className="admin-aftercare-details"><span><small>Customer</small>{item.user?.name || item.user?.email || 'Customer'}{item.user?.email && item.user?.name && <small>{item.user.email}</small>}</span><span><small>Order</small>{item.order?.orderNumber || 'Order details unavailable'}</span><span><small>Requested replacement</small>{item.requestedProductName || item.requestedProduct?.name || 'Replacement variant'}</span><span><small>Quantity</small>{item.quantity}</span></div>
+      {renderWorkflowProgress(item.status)}
       {item.reasonDetails && <p className="admin-aftercare-note">{item.reasonDetails}</p>}
       {reviewControls(item, item.exchangeNumber, item.status, 'rejected')}
       {nextStatuses.length > 0 && <form className="admin-workflow-form" onSubmit={(event) => { event.preventDefault(); void transition(item); }}>
@@ -270,6 +330,7 @@ export default function AdminAftercarePage() {
     return <article className="admin-aftercare-card" key={id}>
       <div className="admin-aftercare-card-heading"><div><span className="eyebrow">{item.refundNumber} · {requestDate(item.createdAt)}</span><h2>{formatPrice(item.amount, item.currency)} refund</h2></div><span className={`admin-status status-${item.status}`}>{title(item.status)}</span></div>
       <div className="admin-aftercare-details"><span><small>Order</small>{item.order?.orderNumber || 'Order details unavailable'}</span><span><small>Customer</small>{item.user?.name || item.user?.email || 'Customer'}{item.user?.email && item.user?.name && <small>{item.user.email}</small>}</span><span><small>Method</small>{manual ? 'Manual payout' : 'Original payment'}</span><span><small>Reason</small>{title(item.reason)}</span></div>
+      {renderWorkflowProgress(item.status)}
       {item.reasonDetails && <p className="admin-aftercare-note">{item.reasonDetails}</p>}
       {item.status === 'requested' && <div className="admin-aftercare-actions">
         <button className="admin-button-primary" type="button" disabled={busy === id} onClick={() => void run(id, () => adminApi.approveRefund(id), `Refund ${item.refundNumber} approved.`)}>Approve refund</button>
@@ -304,14 +365,64 @@ export default function AdminAftercarePage() {
   };
 
   const activeTab = tabs.find((item) => item.id === tab);
-  return <div className="admin-page">
-    <div className="admin-page-heading"><div><span className="eyebrow">Customer care workflows</span><h1>Returns, exchanges &amp; refunds</h1><p>Review requests, progress verified fulfillment steps and reconcile refunds without recording unverified payments.</p></div><div className="admin-heading-actions"><AdminDataTools filename={`nishree-${tab}`} columns={exportColumns} rows={records} loadRows={exportFilteredRecords} disabled={!pagination.total} /><button className="admin-button-secondary" type="button" onClick={() => void load()} disabled={loading}><RefreshCw size={15} /> Refresh</button></div></div>
-    <div className="admin-aftercare-tabs" role="tablist" aria-label="Customer care management">
-      {tabs.map((item) => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? 'is-active' : ''} onClick={() => changeTab(item.id)}>{item.label}</button>)}
-    </div>
-    <div className="admin-toolbar"><label>Status<select value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }}><option value="">All statuses</option>{activeTab.statuses.map((status) => <option key={status} value={status}>{title(status)}</option>)}</select></label><span className="admin-aftercare-count">{pagination.total} {tab}</span></div>
-    {error && <p className="admin-inline-error" role="alert">{error}</p>}
-    {loading ? <div className="admin-empty-state">Loading {tab}…</div> : records.length ? <div className="admin-aftercare-list">{records.map((item) => tab === 'returns' ? renderReturn(item) : tab === 'exchanges' ? renderExchange(item) : renderRefund(item))}</div> : <div className="admin-empty-state">No {tab} match this view.</div>}
-    {pagination.totalPages > 1 && <div className="admin-pagination"><button className="admin-button-secondary" type="button" disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><span>Page {page} of {pagination.totalPages}</span><button className="admin-button-secondary" type="button" disabled={page >= pagination.totalPages || loading} onClick={() => setPage((current) => current + 1)}>Next</button></div>}
+  const guidance = workflowGuidance[tab];
+  const GuidanceIcon = guidance.Icon;
+  const pageCount = Math.max(1, pagination.totalPages || 1);
+  const firstResult = pagination.total ? ((page - 1) * 25) + 1 : 0;
+  const lastResult = Math.min(page * 25, pagination.total);
+  return <div className="admin-page admin-aftercare-workspace">
+    <header className="admin-page-heading aftercare-page-heading">
+      <div className="aftercare-heading-copy">
+        <span className="eyebrow"><ShieldCheck size={14} aria-hidden="true" /> CUSTOMER CARE OPERATIONS</span>
+        <h1>Returns, exchanges &amp; refunds</h1>
+        <p>Resolve every post-purchase request with a clear, verified next step.</p>
+      </div>
+      <div className="aftercare-heading-actions">
+        <AdminDataTools filename={`nishree-${tab}`} columns={exportColumns} rows={records} loadRows={exportFilteredRecords} disabled={!pagination.total || loading} />
+        <button className="admin-button-secondary aftercare-refresh-button" type="button" onClick={() => void load()} disabled={loading} aria-label="Refresh current care queue">
+          <RefreshCw size={15} aria-hidden="true" className={loading ? 'is-spinning' : ''} /> {loading ? 'Updating…' : 'Refresh'}
+        </button>
+      </div>
+    </header>
+
+    <section className="aftercare-guidance" aria-label="Current workflow guidance">
+      <span className="aftercare-guidance-icon"><GuidanceIcon size={19} aria-hidden="true" /></span>
+      <div><small>WORKFLOW GUARDRAIL · {activeTab.label.toUpperCase()}</small><strong>{guidance.title}</strong><p>{guidance.description}</p></div>
+      <div className="aftercare-guidance-count"><strong>{pagination.total.toLocaleString('en-IN')}</strong><span>matching {tab}<small>{filter ? title(filter) : 'All statuses'}</small></span></div>
+    </section>
+
+    <nav className="admin-aftercare-tabs" role="tablist" aria-label="Customer care management">
+      {tabs.map((item) => {
+        const Icon = item.Icon;
+        return <button key={item.id} id={`aftercare-tab-${item.id}`} type="button" role="tab" aria-selected={tab === item.id} aria-controls="aftercare-panel" className={tab === item.id ? 'is-active' : ''} onClick={() => changeTab(item.id)}>
+          <Icon size={16} aria-hidden="true" /><span>{item.label}</span>{tab === item.id && <small>{pagination.total}</small>}
+        </button>;
+      })}
+    </nav>
+
+    <section className="aftercare-queue" id="aftercare-panel" role="tabpanel" aria-labelledby={`aftercare-tab-${tab}`} tabIndex={0}>
+      <div className="admin-toolbar aftercare-toolbar">
+        <label><span>Status</span><select value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }}><option value="">All statuses</option>{activeTab.statuses.map((status) => <option key={status} value={status}>{title(status)}</option>)}</select></label>
+        <div className="aftercare-toolbar-meta"><span><strong>{pagination.total.toLocaleString('en-IN')}</strong> matching cases</span><span>{records.length} shown on this page</span></div>
+      </div>
+
+      {error && <p className="admin-inline-error" role="alert">{error}</p>}
+      {loading ? <div className="aftercare-loading-list" role="status" aria-label={`Loading ${tab}`}>
+        {Array.from({ length: 3 }, (_, index) => <div className="aftercare-loading-card" key={index}><span /><span /><span /></div>)}
+      </div> : error ? <div className="aftercare-empty-state">
+        <CircleAlert size={22} aria-hidden="true" /><h2>Queue unavailable</h2><p>We couldn't load this workflow. Check your connection or admin permissions and try again.</p>
+        <button className="admin-button-secondary" type="button" onClick={() => void load()}><RefreshCw size={14} aria-hidden="true" /> Try again</button>
+      </div> : records.length ? <div className="admin-aftercare-list" aria-live="polite">
+        {records.map((item) => tab === 'returns' ? renderReturn(item) : tab === 'exchanges' ? renderExchange(item) : renderRefund(item))}
+      </div> : <div className="aftercare-empty-state">
+        <PackageCheck size={22} aria-hidden="true" /><h2>No {tab} in this view</h2><p>There are no requests matching {filter ? `“${title(filter)}”` : 'the current queue'} right now.</p>
+      </div>}
+
+      {pagination.totalPages > 1 && <nav className="admin-pagination aftercare-pagination" aria-label={`${activeTab.label} pagination`}>
+        <button className="admin-button-secondary" type="button" aria-label="Previous page" disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))}><ChevronLeft size={16} aria-hidden="true" /> Previous</button>
+        <span>Showing {firstResult}–{lastResult} · Page {page} of {pageCount}</span>
+        <button className="admin-button-secondary" type="button" aria-label="Next page" disabled={page >= pageCount || loading} onClick={() => setPage((current) => current + 1)}>Next <ChevronRight size={16} aria-hidden="true" /></button>
+      </nav>}
+    </section>
   </div>;
 }

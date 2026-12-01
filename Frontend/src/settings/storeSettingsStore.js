@@ -12,6 +12,8 @@ export const defaultStoreSettings = {
   codLimit: 2000,
   returnWindowDays: 7,
   exchangeWindowDays: 7,
+  storeSettingsLoaded: false,
+  storeSettingsError: '',
 };
 
 export const StoreSettingsContext = createContext(defaultStoreSettings);

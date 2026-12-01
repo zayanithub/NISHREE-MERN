@@ -77,17 +77,22 @@ export const renderBrandedEmail = ({
   body,
   preheader = "",
   otp = "",
+  expiresInMinutes = 10,
   actionUrl = "",
   actionLabel = "View details",
 }) => {
   const logoUrl = safeLogoUrl();
+  const safeExpiryMinutes =
+    Number.isInteger(expiresInMinutes) && expiresInMinutes > 0
+      ? expiresInMinutes
+      : 10;
   const safeTitle = escapeHtml(title);
   const safeBody = escapeHtml(body).replaceAll("\n", "<br>");
   const logo = logoUrl
     ? `<img src="${escapeHtml(logoUrl)}" alt="Nishree Attire" width="54" height="54" style="display:block;margin:0 auto 10px;border-radius:8px;">`
     : "";
   const otpBlock = otp
-    ? `<tr><td style="padding:4px 0 22px;"><div style="padding:20px 12px;border:1px solid #ead9c6;border-radius:10px;background:#fff9f4;text-align:center;"><span style="display:block;color:#786d66;font-size:11px;letter-spacing:2px;text-transform:uppercase;">Your verification code</span><strong style="display:block;margin-top:8px;color:#4a1028;font-family:Arial,sans-serif;font-size:32px;letter-spacing:9px;">${escapeHtml(otp)}</strong><span style="display:block;margin-top:8px;color:#786d66;font-size:12px;">Valid for 10 minutes</span></div></td></tr>`
+    ? `<tr><td style="padding:4px 0 22px;"><div style="padding:20px 12px;border:1px solid #ead9c6;border-radius:10px;background:#fff9f4;text-align:center;"><span style="display:block;color:#786d66;font-size:11px;letter-spacing:2px;text-transform:uppercase;">Your verification code</span><strong style="display:block;margin-top:8px;color:#4a1028;font-family:Arial,sans-serif;font-size:32px;letter-spacing:9px;">${escapeHtml(otp)}</strong><span style="display:block;margin-top:8px;color:#786d66;font-size:12px;">Valid for ${safeExpiryMinutes} minutes</span></div></td></tr>`
     : "";
   const action = actionUrl
     ? `<tr><td style="padding:8px 0 24px;text-align:center;"><a href="${escapeHtml(actionUrl)}" style="display:inline-block;padding:13px 24px;border-radius:5px;background:#4a1028;color:#fff9f4;font-size:13px;font-weight:bold;text-decoration:none;">${escapeHtml(actionLabel)}</a></td></tr>`
@@ -127,6 +132,7 @@ export const sendVerificationCodeEmail = async ({
   preheader,
   body,
   text,
+  expiresInMinutes = 10,
 }) =>
   sendTransactionalEmail({
     to,
@@ -138,6 +144,7 @@ export const sendVerificationCodeEmail = async ({
       preheader,
       body,
       otp,
+      expiresInMinutes,
     }),
   });
 

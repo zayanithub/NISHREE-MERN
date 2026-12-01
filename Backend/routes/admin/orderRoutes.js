@@ -4,6 +4,7 @@ import {
   listAdminOrdersController,
   getAdminOrderByIdController,
   updateAdminOrderStatusController,
+  collectAdminCodPaymentController,
 } from "../../controllers/orderController.js";
 
 import adminAuthMiddleware from "../../middlewares/adminAuthMiddleware.js";
@@ -71,6 +72,12 @@ router.patch(
   "/:orderId/status",
   requirePermission("orders", "update"),
   updateAdminOrderStatusController
+);
+
+router.patch(
+  "/:orderId/cod-payment/collect",
+  requirePermission("orders", "update"),
+  collectAdminCodPaymentController
 );
 
 export default router;

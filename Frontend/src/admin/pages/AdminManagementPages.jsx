@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Pencil, Plus, RefreshCw, Save, Tags, Trash2, X, Search, Package, Boxes, AlertTriangle, Ban, IndianRupee } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pencil, Plus, RefreshCw, Save, Tags, Trash2, X, Search, Package, Boxes, AlertTriangle, Ban, IndianRupee, Eye, EyeOff, ImagePlus, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminApi } from '../adminApi';
 import { useAdminAuth } from '../useAdminAuth';
 import AdminDataTools from '../components/AdminDataTools';
 import { formatPrice, productImage } from '../../utils/format';
+import './AdminCategories.css';
+import './AdminInventory.css';
 
 const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const MAX_CATEGORY_IMAGE_SIZE = 5 * 1024 * 1024;
+const CATEGORY_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const categoryColumns = [
   ['Category', (item) => item.name],
   ['Slug', (item) => item.slug],
@@ -15,17 +19,41 @@ const categoryColumns = [
   ['Description', (item) => item.description || ''],
 ];
 
+function CategoryArtwork({ src, name, className = '' }) {
+  const [failedSource, setFailedSource] = useState('');
+  const imageUrl = typeof src === 'string' ? src.trim() : '';
+  const artworkClass = `categories-artwork ${className}`.trim();
+
+  if (!imageUrl || failedSource === imageUrl) {
+    return <div className={`${artworkClass} is-placeholder`} aria-hidden="true"><Tags size={22} /></div>;
+  }
+
+  return <img
+    className={artworkClass}
+    src={imageUrl}
+    alt={`${name || 'Category'} image`}
+    loading="lazy"
+    decoding="async"
+    onError={() => setFailedSource(imageUrl)}
+  />;
+}
+
 export function AdminCategoriesPage() {
   const [categories, setCategories] = useState([]);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState('');
+  const imagePreviewRef = useRef('');
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [editingCategory, setEditingCategory] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const first = await adminApi.categories({ page: 1, limit: 100 });
       const records = [...(first.categories || [])];
@@ -36,6 +64,7 @@ export function AdminCategoriesPage() {
       setCategories(records);
       setError('');
     } catch (requestError) {
+      setCategories([]);
       setError(requestError.response?.data?.message || 'Categories could not be loaded.');
     }
     finally { setLoading(false); }
@@ -44,18 +73,63 @@ export function AdminCategoriesPage() {
     const timer = window.setTimeout(() => { void load(); }, 0);
     return () => window.clearTimeout(timer);
   }, [load]);
-  const resetForm = () => { setEditingCategory(null); setName(''); setDescription(''); setImageUrl(''); };
+  useEffect(() => () => {
+    if (imagePreviewRef.current) {
+      URL.revokeObjectURL(imagePreviewRef.current);
+      imagePreviewRef.current = '';
+    }
+  }, []);
+  const selectCategoryImage = (file) => {
+    if (imagePreviewRef.current) URL.revokeObjectURL(imagePreviewRef.current);
+    imagePreviewRef.current = file ? URL.createObjectURL(file) : '';
+    setImagePreviewUrl(imagePreviewRef.current);
+    setImageFile(file);
+  };
+  const handleImageChange = (event) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    if (!CATEGORY_IMAGE_TYPES.has(file.type)) {
+      toast.error('Choose a JPG, PNG or WEBP image.');
+      return;
+    }
+    if (file.size === 0) {
+      toast.error('The selected image is empty.');
+      return;
+    }
+    if (file.size > MAX_CATEGORY_IMAGE_SIZE) {
+      toast.error('Category images must be 5 MB or smaller.');
+      return;
+    }
+    selectCategoryImage(file);
+  };
+  const resetForm = () => {
+    setEditingCategory(null);
+    setName('');
+    setDescription('');
+    setImageUrl('');
+    selectCategoryImage(null);
+  };
   const save = async (event) => {
     event.preventDefault(); setBusy(true);
-    const category = { name: name.trim(), slug: slugify(name), description: description.trim(), image: { url: imageUrl.trim() } };
+    const category = new FormData();
+    category.append('name', name.trim());
+    category.append('slug', slugify(name));
+    category.append('description', description.trim());
+    if (imageFile) category.append('image', imageFile, imageFile.name);
     try {
+      let result;
       if (editingCategory) {
-        await adminApi.updateCategory(editingCategory._id, category);
-        toast.success('Category updated.');
+        result = await adminApi.updateCategory(editingCategory._id, category);
+        toast.success(imageFile ? 'Category and image updated.' : 'Category updated.');
       } else {
-        await adminApi.createCategory({ ...category, isActive: true, isFeatured: false, sortOrder: categories.length });
-        toast.success('Category created.');
+        category.append('isActive', 'true');
+        category.append('isFeatured', 'false');
+        category.append('sortOrder', String(categories.length));
+        result = await adminApi.createCategory(category);
+        toast.success(imageFile ? 'Category and image created.' : 'Category created.');
       }
+      if (result.cleanupWarning) toast.warning(result.cleanupWarning);
       resetForm();
       await load();
     }
@@ -63,6 +137,7 @@ export function AdminCategoriesPage() {
     finally { setBusy(false); }
   };
   const edit = (category) => {
+    selectCategoryImage(null);
     setEditingCategory(category);
     setName(category.name);
     setDescription(category.description || '');
@@ -75,13 +150,188 @@ export function AdminCategoriesPage() {
   };
   const remove = async (category) => {
     if (!window.confirm(`Delete "${category.name}"? Categories used by products cannot be deleted.`)) return;
-    try { await adminApi.deleteCategory(category._id); toast.success('Category deleted.'); await load(); }
+    try {
+      const result = await adminApi.deleteCategory(category._id);
+      toast.success('Category deleted.');
+      if (result.cleanupWarning) toast.warning(result.cleanupWarning);
+      await load();
+    }
     catch (error) { toast.error(error.response?.data?.message || 'The category could not be deleted.'); }
   };
-  const visibleCategories = categories.filter((category) => `${category.name} ${category.slug}`.toLowerCase().includes(search.trim().toLowerCase()));
-  return <div className="admin-page"><div className="admin-page-heading"><div><span className="eyebrow">Shop navigation</span><h1>Categories</h1><p>Group sarees into browsable edits for the storefront.</p></div><AdminDataTools filename="nishree-categories" columns={categoryColumns} rows={visibleCategories} disabled={!visibleCategories.length} /></div>
-    <form className="admin-panel admin-category-form" onSubmit={save}><h2><Tags size={18} /> {editingCategory ? 'Edit category' : 'Add a category'}</h2><label>Category name<input required value={name} onChange={(event) => setName(event.target.value)} maxLength={100} /></label><label>Description<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={1000} /></label><label>Category image URL<input type="url" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} maxLength={2048} placeholder="https://…" /></label><div className="admin-form-actions"><button className="admin-button-primary" type="submit" disabled={busy || !name.trim()}>{editingCategory ? <Save size={16} /> : <Plus size={16} />} {busy ? 'Saving…' : editingCategory ? 'Save changes' : 'Create category'}</button>{editingCategory && <button className="admin-button-secondary" type="button" onClick={resetForm}><X size={15} /> Cancel edit</button>}</div></form>
-    <section className="admin-panel"><div className="admin-panel-heading"><h2>Current categories</h2><button className="admin-button-secondary" onClick={() => void load()} type="button"><RefreshCw size={15} /> Refresh</button></div><input className="admin-category-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search categories" aria-label="Search categories" />{error && <p className="admin-inline-error" role="alert">{error}</p>}{loading ? <div className="admin-empty-state">Loading categories…</div> : visibleCategories.length ? <div className="admin-simple-list">{visibleCategories.map((category) => <article key={category._id}><div className="admin-category-info">{category.image?.url && <img src={category.image.url} alt="" loading="lazy" width="52" height="52" />}<div><strong>{category.name}</strong><small>/{category.slug} · {category.productCount ?? 0} products</small>{category.description && <small>{category.description}</small>}</div></div><div className="admin-category-actions"><span className={`admin-status ${category.isActive ? 'status-active' : 'status-draft'}`}>{category.isActive ? 'Active' : 'Hidden'}</span><button className="admin-button-secondary" type="button" onClick={() => edit(category)} aria-label={`Edit ${category.name}`}><Pencil size={14} /> Edit</button><button className="admin-button-secondary" type="button" onClick={() => void toggle(category)}>{category.isActive ? 'Hide' : 'Show'}</button><button className="admin-button-secondary" type="button" onClick={() => void remove(category)} aria-label={`Delete ${category.name}`}><Trash2 size={14} /> Delete</button></div></article>)}</div> : !error && <div className="admin-empty-state">{categories.length ? 'No categories match your search.' : 'No categories have been created.'}</div>}</section>
+  const activeCount = categories.filter((category) => category.isActive).length;
+  const hiddenCount = categories.length - activeCount;
+  const populatedCount = categories.filter((category) => Number(category.productCount || 0) > 0).length;
+  const normalizedSearch = search.trim().toLowerCase();
+  const visibleCategories = categories.filter((category) => {
+    const matchesSearch = `${category.name} ${category.slug} ${category.description || ''}`.toLowerCase().includes(normalizedSearch);
+    const matchesStatus = statusFilter === 'all'
+      || (statusFilter === 'visible' ? category.isActive : !category.isActive);
+    return matchesSearch && matchesStatus;
+  });
+  const statusFilters = [
+    { value: 'all', label: 'All', count: categories.length },
+    { value: 'visible', label: 'Visible', count: activeCount },
+    { value: 'hidden', label: 'Hidden', count: hiddenCount },
+  ];
+  const stats = [
+    { label: 'Total categories', value: categories.length, detail: 'Storefront collections', Icon: Tags },
+    { label: 'Visible', value: activeCount, detail: 'Available to shoppers', Icon: Eye },
+    { label: 'Hidden', value: hiddenCount, detail: 'Not shown in the shop', Icon: EyeOff },
+    { label: 'With products', value: populatedCount, detail: 'Categories with listings', Icon: Package },
+  ];
+
+  return <div className="admin-page admin-categories-page">
+    <div className="admin-page-heading categories-page-heading">
+      <div>
+        <span className="eyebrow">Catalog · Storefront</span>
+        <h1>Categories</h1>
+        <p>Shape how customers browse your saree collections.</p>
+      </div>
+      <AdminDataTools filename="nishree-categories" columns={categoryColumns} rows={visibleCategories} disabled={!visibleCategories.length} />
+    </div>
+
+    <section className="categories-stats" aria-label="Category summary">
+      {stats.map(({ label, value, detail, Icon }) => <article className="categories-stat-card" key={label}>
+        <span className="categories-stat-icon"><Icon size={17} aria-hidden="true" /></span>
+        <div><span>{label}</span><strong>{loading ? '—' : value.toLocaleString()}</strong><small>{detail}</small></div>
+      </article>)}
+    </section>
+
+    <section className="categories-editor-card" aria-labelledby="categories-editor-title">
+      <div className="categories-section-heading">
+        <div>
+          <span className="eyebrow">{editingCategory ? 'Update your catalog' : 'Build your storefront'}</span>
+          <h2 id="categories-editor-title">{editingCategory ? 'Edit category' : 'Create a category'}</h2>
+          <p>Keep collections clear, easy to browse, and true to your catalog.</p>
+        </div>
+        {editingCategory && <span className="categories-editing-label"><Pencil size={13} /> Editing {editingCategory.name}</span>}
+      </div>
+
+      <form className="categories-editor-form" onSubmit={save}>
+        <div className="categories-editor-fields">
+          <label>
+            <span>Category name <span aria-hidden="true">*</span></span>
+            <input required value={name} onChange={(event) => setName(event.target.value)} maxLength={100} placeholder="e.g. Kanchipuram silk" autoComplete="off" />
+          </label>
+          <label className="categories-description-field">
+            <span>Description</span>
+            <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={1000} rows={3} placeholder="Describe the collection for your shoppers." />
+            <small>{description.length}/1000 characters</small>
+          </label>
+          <div className="categories-image-upload-field">
+            <span className="categories-image-field-label">Category image <span className="categories-optional-label">Optional</span></span>
+            <label className="categories-image-upload">
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleImageChange}
+                disabled={busy}
+                aria-label="Upload category image"
+              />
+              <span className="categories-upload-icon"><ImagePlus size={17} aria-hidden="true" /></span>
+              <span className="categories-upload-copy">
+                <strong>{imageFile ? imageFile.name : imageUrl ? 'Current artwork selected' : 'Upload category artwork'}</strong>
+                <small>{imageFile
+                  ? `${Math.max(1, Math.round(imageFile.size / 1024))} KB selected · JPG, PNG or WEBP`
+                  : imageUrl
+                    ? 'Current image stays unless you choose a replacement.'
+                    : 'JPG, PNG or WEBP · up to 5 MB'}</small>
+              </span>
+              <span className="categories-upload-action"><Upload size={14} aria-hidden="true" /> Browse</span>
+            </label>
+            {imageFile && <button className="categories-clear-image" type="button" onClick={() => selectCategoryImage(null)} disabled={busy}>
+              <X size={13} aria-hidden="true" /> Remove selected image
+            </button>}
+          </div>
+        </div>
+
+        <aside className="categories-preview-card" aria-label="Category image preview">
+          <span className="eyebrow">Storefront preview</span>
+          <CategoryArtwork src={imagePreviewUrl || imageUrl} name={name || 'Category'} className="categories-form-artwork" />
+          <div className="categories-preview-copy">
+            <strong>{name.trim() || 'Your category name'}</strong>
+            <small>{description.trim() || 'Your collection description will appear here.'}</small>
+          </div>
+        </aside>
+
+        <div className="categories-form-actions">
+          <button className="admin-button-primary" type="submit" disabled={busy || !name.trim()}>
+            {editingCategory ? <Save size={16} /> : <Plus size={16} />}
+            {busy ? imageFile ? 'Uploading image…' : 'Saving…' : imageFile ? editingCategory ? 'Upload & save' : 'Upload & create' : editingCategory ? 'Save changes' : 'Create category'}
+          </button>
+          {editingCategory && <button className="admin-button-secondary" type="button" onClick={resetForm}><X size={15} /> Cancel edit</button>}
+        </div>
+      </form>
+    </section>
+
+    <section className="categories-library-card" aria-labelledby="categories-library-title">
+      <div className="categories-library-heading">
+        <div>
+          <span className="eyebrow">Collection library</span>
+          <h2 id="categories-library-title">Your categories</h2>
+          <p>Manage visibility, product assignments, and collection artwork.</p>
+        </div>
+        <button className="admin-button-secondary categories-refresh-button" type="button" onClick={() => void load()} disabled={loading} aria-label="Refresh categories">
+          <RefreshCw size={15} aria-hidden="true" /> Refresh
+        </button>
+      </div>
+
+      <div className="categories-toolbar">
+        <label className="categories-search">
+          <Search size={16} aria-hidden="true" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search categories…" aria-label="Search categories" />
+        </label>
+        <div className="categories-status-filters" role="group" aria-label="Filter categories by visibility">
+          {statusFilters.map((filter) => <button
+            className={statusFilter === filter.value ? 'is-active' : ''}
+            key={filter.value}
+            type="button"
+            aria-pressed={statusFilter === filter.value}
+            onClick={() => setStatusFilter(filter.value)}
+          >{filter.label}<span>{loading ? '—' : filter.count.toLocaleString()}</span></button>)}
+        </div>
+      </div>
+
+      <div className="categories-results-summary" aria-live="polite">
+        {loading ? 'Loading categories…' : `Showing ${visibleCategories.length.toLocaleString()} of ${categories.length.toLocaleString()} categories`}
+      </div>
+      {error && <div className="categories-error" role="alert"><span>{error}</span><button type="button" onClick={() => void load()}>Try again</button></div>}
+
+      {loading ? <div className="categories-loading-grid" role="status" aria-label="Loading categories">
+        {Array.from({ length: 6 }, (_, index) => <div className="categories-skeleton-card" key={index}><span /><div><i /><i /><i /></div></div>)}
+      </div> : visibleCategories.length ? <div className="categories-grid">
+        {visibleCategories.map((category) => <article className="category-card" key={category._id}>
+          <div className="category-card-artwork">
+            <CategoryArtwork src={category.image?.url} name={category.name} className="categories-card-image" />
+            <span className={`categories-status ${category.isActive ? 'is-visible' : 'is-hidden'}`}>
+              {category.isActive ? <Eye size={12} aria-hidden="true" /> : <EyeOff size={12} aria-hidden="true" />}
+              {category.isActive ? 'Visible' : 'Hidden'}
+            </span>
+          </div>
+          <div className="category-card-content">
+            <div className="category-card-title-row">
+              <h3>{category.name}</h3>
+              <span className="category-product-count"><Package size={13} aria-hidden="true" /> {Number(category.productCount || 0).toLocaleString()}</span>
+            </div>
+            <p className="category-slug">/{category.slug}</p>
+            <p className="category-description">{category.description || 'No description added yet.'}</p>
+          </div>
+          <div className="category-card-actions">
+            <button className="category-action-edit" type="button" onClick={() => edit(category)} aria-label={`Edit ${category.name}`}><Pencil size={14} aria-hidden="true" /><span>Edit</span></button>
+            <button type="button" onClick={() => void toggle(category)} aria-label={`${category.isActive ? 'Hide' : 'Show'} ${category.name}`}>
+              {category.isActive ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
+              <span>{category.isActive ? 'Hide' : 'Show'}</span>
+            </button>
+            <button className="category-action-delete" type="button" onClick={() => void remove(category)} aria-label={`Delete ${category.name}`}><Trash2 size={14} aria-hidden="true" /><span>Delete</span></button>
+          </div>
+        </article>)}
+      </div> : <div className="categories-empty-state">
+        <span><ImagePlus size={20} aria-hidden="true" /></span>
+        <h3>{categories.length ? 'No matching categories' : error ? 'Categories are unavailable' : 'No categories yet'}</h3>
+        <p>{categories.length ? 'Try another search or visibility filter.' : error ? 'Retry the request to load your storefront categories.' : 'Create your first category to help shoppers explore the collection.'}</p>
+        {!categories.length && error && <button className="admin-button-secondary" type="button" onClick={() => void load()}>Retry loading</button>}
+      </div>}
+    </section>
   </div>;
 }
 
@@ -120,7 +370,13 @@ export function AdminInventoryPage() {
       setCategories(allCategories);
       setFeedback({});
       setError('');
-    } catch (requestError) { setError(requestError.response?.data?.message || 'Inventory could not be loaded.'); }
+    } catch (requestError) {
+      setItems([]);
+      setQuantities({});
+      setCategories([]);
+      setFeedback({});
+      setError(requestError.response?.data?.message || 'Inventory could not be loaded.');
+    }
     finally { setLoading(false); }
   }, []);
   useEffect(() => {
@@ -156,7 +412,7 @@ export function AdminInventoryPage() {
   const inventoryStatus = (item) => {
     const available = Number(item.availableQuantity ?? (item.quantity - item.reservedQuantity));
     if (available <= 0) return 'out';
-    if (available <= Number(item.lowStockThreshold ?? 5)) return 'low';
+    if (available > 0 && available < 10) return 'low';
     return 'in';
   };
   const filteredItems = items.filter((item) => {
@@ -209,36 +465,104 @@ export function AdminInventoryPage() {
     ['Stock value (INR)', (item) => Number(item.quantity || 0) * Number(item.product?.basePrice || 0)],
     ['Last updated', (item) => item.updatedAt ? new Date(item.updatedAt).toISOString() : ''],
   ];
-  return <div className="admin-page"><div className="admin-page-heading"><div><span className="eyebrow">Available units and reservations</span><h1>Inventory</h1><p>Update physical stock inline; row-level saves preserve your current view and scroll position.</p></div><div className="admin-heading-actions"><AdminDataTools filename="nishree-inventory" columns={inventoryColumns} rows={filteredItems} disabled={!filteredItems.length} /><button className="admin-button-secondary" type="button" onClick={() => void load()} disabled={loading}><RefreshCw size={15} /> Refresh</button></div></div>
-    <div className="admin-metric-grid admin-inventory-metrics">
-      <article className="admin-metric-card"><span className="admin-metric-icon"><Package size={17} /></span><small>Total products</small><strong>{items.length}</strong></article>
-      <article className="admin-metric-card"><span className="admin-metric-icon"><Boxes size={17} /></span><small>Available stock</small><strong>{totalStock.toLocaleString('en-IN')}</strong></article>
-      <article className="admin-metric-card"><span className="admin-metric-icon"><AlertTriangle size={17} /></span><small>Low stock</small><strong>{lowStock}</strong></article>
-      <article className="admin-metric-card"><span className="admin-metric-icon"><Ban size={17} /></span><small>Out of stock</small><strong>{outOfStock}</strong></article>
-      <article className="admin-metric-card"><span className="admin-metric-icon"><IndianRupee size={17} /></span><small>Inventory value</small><strong>{formatPrice(stockValue)}</strong></article>
-    </div>
-    {(lowStock > 0 || outOfStock > 0) && <div className="admin-stock-alert" role="status"><AlertTriangle size={17} /><span><strong>Stock attention needed</strong>{lowStock > 0 && ` ${lowStock} low-stock product${lowStock === 1 ? '' : 's'}`}{lowStock > 0 && outOfStock > 0 ? ' · ' : ''}{outOfStock > 0 && `${outOfStock} out of stock`}</span></div>}
-    <div className="admin-toolbar admin-inventory-toolbar"><form className="admin-search" onSubmit={(event) => { event.preventDefault(); setPage(1); }}><Search size={17} /><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search name, SKU or product ID" aria-label="Search inventory" /><button type="submit">Search</button></form><label>Category<select value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setPage(1); }}><option value="">All categories</option>{categories.map((category) => <option key={category._id} value={category._id}>{category.name}</option>)}</select></label><label>Stock status<select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}><option value="">All stock</option><option value="in">In stock</option><option value="low">Low stock</option><option value="out">Out of stock</option></select></label><button className="admin-button-primary" type="button" disabled={!dirtyItems.length || bulkSaving} onClick={() => void saveAll()}>{bulkSaving ? 'Saving changes…' : `Save all changes${dirtyItems.length ? ` (${dirtyItems.length})` : ''}`}</button></div>
-    {error && <p className="admin-inline-error" role="alert">{error}</p>}
-    {loading ? <div className="admin-empty-state">Loading stock…</div> : visibleItems.length ? <><div className="admin-table-wrap"><table className="admin-table admin-inventory-table"><thead><tr><th>Product image</th><th>Product</th><th>Category</th><th>SKU / Product ID</th><th>Stock</th><th>Status</th><th>Last updated</th><th>Quick stock update</th><th>Actions</th></tr></thead><tbody>{visibleItems.map((item) => {
-      const status = inventoryStatus(item);
-      const available = Number(item.availableQuantity ?? item.quantity - item.reservedQuantity);
-      const message = feedback[item._id];
-      const changed = Number(quantities[item._id]) !== Number(item.quantity);
-      return <tr key={item._id}>
-        <td><img className="admin-inventory-image" src={productImage(item.product)} alt="" loading="lazy" /></td>
-        <td><strong>{item.product?.name || 'Product'}</strong><small>Reserved: {item.reservedQuantity || 0}</small></td>
-        <td>{item.product?.category?.name || 'Uncategorised'}</td>
-        <td>{item.product?.sku || item.product?._id || item._id}</td>
-        <td><strong>{available}</strong> / {item.quantity}</td>
-        <td><span className={`admin-status ${status === 'in' ? 'status-active' : status === 'low' ? 'status-pending' : 'status-out-of-stock'}`}>{status === 'in' ? 'In stock' : status === 'low' ? 'Low stock' : 'Out of stock'}</span></td>
-        <td>{item.updatedAt ? new Date(item.updatedAt).toLocaleDateString('en-IN') : '—'}</td>
-        <td><input className="admin-stock-input" type="number" min={item.reservedQuantity || 0} step="1" value={quantities[item._id] ?? item.quantity} onChange={(event) => { setQuantities((current) => ({ ...current, [item._id]: event.target.value })); setFeedback((current) => ({ ...current, [item._id]: {} })); }} aria-label={`Quantity for ${item.product?.name || 'product'}`} />{message?.success && <small className="admin-stock-feedback is-success">{message.success}</small>}{message?.error && <small className="admin-stock-feedback is-error" role="alert">{message.error}</small>}</td>
-        <td><button className="admin-button-secondary" type="button" disabled={!changed || saving === String(item._id) || bulkSaving} onClick={() => void saveQuantity(item)}>{saving === String(item._id) ? 'Saving…' : 'Save'}</button></td>
-      </tr>;
-    })}</tbody></table></div>
-      {totalPages > 1 && <div className="admin-pagination"><button className="admin-button-secondary" type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button><span>Page {page} of {totalPages} · {filteredItems.length} products</span><button className="admin-button-secondary" type="button" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>Next</button></div>}
-    </> : <div className="admin-empty-state">{items.length ? 'No inventory rows match these filters.' : 'No inventory records exist yet. New products can be stocked from the product form.'}</div>}
+  return <div className="admin-page admin-inventory-page">
+    <header className="inventory-page-heading">
+      <div className="inventory-heading-copy">
+        <span className="eyebrow"><Boxes size={14} /> Stock operations</span>
+        <h1>Inventory</h1>
+        <p>Keep every product ready for its next order. Review availability and adjust stock without leaving this view.</p>
+        <div className="inventory-heading-meta"><span><i aria-hidden="true" /> Live stock overview</span><span>{items.length} tracked products</span></div>
+      </div>
+      <div className="inventory-heading-actions">
+        <AdminDataTools filename="nishree-inventory" columns={inventoryColumns} rows={filteredItems} disabled={!filteredItems.length} />
+        <button className="inventory-refresh-button" type="button" onClick={() => void load()} disabled={loading}><RefreshCw size={15} className={loading ? 'is-spinning' : ''} /> Refresh</button>
+      </div>
+    </header>
+
+    <section className="inventory-summary" aria-label="Inventory summary">
+      <article className="inventory-summary-card">
+        <span className="inventory-summary-icon is-products"><Package size={18} /></span>
+        <div><small>Tracked products</small><strong>{items.length.toLocaleString('en-IN')}</strong><span>Product-level records</span></div>
+      </article>
+      <article className="inventory-summary-card">
+        <span className="inventory-summary-icon is-available"><Boxes size={18} /></span>
+        <div><small>Available units</small><strong>{totalStock.toLocaleString('en-IN')}</strong><span>After reservations</span></div>
+      </article>
+      <article className="inventory-summary-card">
+        <span className="inventory-summary-icon is-low"><AlertTriangle size={18} /></span>
+        <div><small>Running low</small><strong>{lowStock.toLocaleString('en-IN')}</strong><span>Fewer than 10 available</span></div>
+      </article>
+      <article className="inventory-summary-card">
+        <span className="inventory-summary-icon is-out"><Ban size={18} /></span>
+        <div><small>Out of stock</small><strong>{outOfStock.toLocaleString('en-IN')}</strong><span>No available units</span></div>
+      </article>
+      <article className="inventory-summary-card inventory-value-card">
+        <span className="inventory-summary-icon is-value"><IndianRupee size={18} /></span>
+        <div><small>Estimated stock value</small><strong>{formatPrice(stockValue)}</strong><span>Based on product prices</span></div>
+      </article>
+    </section>
+
+    {(lowStock > 0 || outOfStock > 0) ? <div className="inventory-stock-notice" role="status">
+      <span className="inventory-notice-icon"><AlertTriangle size={17} /></span>
+      <span><strong>Stock needs a little attention</strong><small>{lowStock > 0 && `${lowStock} product${lowStock === 1 ? '' : 's'} running low`}{lowStock > 0 && outOfStock > 0 ? ' · ' : ''}{outOfStock > 0 && `${outOfStock} currently out of stock`}</small></span>
+      <span className="inventory-notice-mark" aria-hidden="true">!</span>
+    </div> : <div className="inventory-stock-notice is-clear" role="status">
+      <span className="inventory-notice-icon"><Package size={17} /></span>
+      <span><strong>Stock is looking healthy</strong><small>There are no low-stock or out-of-stock products right now.</small></span>
+    </div>}
+
+    <section className="inventory-workspace" aria-labelledby="inventory-list-title">
+      <div className="inventory-workspace-heading">
+        <div><span className="eyebrow">Stock ledger</span><h2 id="inventory-list-title">Product availability</h2><p>Search, filter and make precise quantity updates.</p></div>
+        <span className="inventory-result-count">{filteredItems.length.toLocaleString('en-IN')} {filteredItems.length === 1 ? 'result' : 'results'}</span>
+      </div>
+
+      <div className="inventory-filters">
+        <label className="inventory-search-field"><Search size={17} /><span className="sr-only">Search inventory</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search product, SKU or ID" /></label>
+        <label className="inventory-select-field"><span>Category</span><select value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setPage(1); }}><option value="">All categories</option>{categories.map((category) => <option key={category._id} value={category._id}>{category.name}</option>)}</select></label>
+        <label className="inventory-select-field"><span>Availability</span><select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}><option value="">All stock</option><option value="in">In stock</option><option value="low">Low stock</option><option value="out">Out of stock</option></select></label>
+        <button className="inventory-save-all" type="button" disabled={!dirtyItems.length || bulkSaving} onClick={() => void saveAll()}><Save size={15} />{bulkSaving ? 'Saving updates…' : `Save all${dirtyItems.length ? ` (${dirtyItems.length})` : ''}`}</button>
+      </div>
+
+      {error && <p className="inventory-error" role="alert">{error}</p>}
+      {loading ? <div className="inventory-loading" role="status" aria-live="polite"><span className="inventory-loading-mark" /><span>Loading your stock ledger…</span></div> : visibleItems.length ? <>
+        <div className="inventory-table-wrap">
+          <table className="inventory-table">
+            <thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col">Stock position</th><th scope="col">Availability</th><th scope="col">Quick adjustment</th></tr></thead>
+            <tbody>{visibleItems.map((item) => {
+              const status = inventoryStatus(item);
+              const available = Number(item.availableQuantity ?? item.quantity - item.reservedQuantity);
+              const message = feedback[item._id];
+              const changed = Number(quantities[item._id]) !== Number(item.quantity);
+              const statusLabel = status === 'in' ? 'In stock' : status === 'low' ? 'Running low' : 'Out of stock';
+              const stockPercent = item.quantity ? Math.max(0, Math.min(100, (available / item.quantity) * 100)) : 0;
+              return <tr key={item._id}>
+                <td><div className="inventory-product-cell">{productImage(item.product) ? <img src={productImage(item.product)} alt="" loading="lazy" /> : <span className="inventory-product-placeholder" aria-hidden="true"><Package size={16} /></span>}<div><strong>{item.product?.name || 'Product'}</strong><small>{item.product?.sku || item.product?._id || item._id}</small></div></div></td>
+                <td><span className="inventory-category-name">{item.product?.category?.name || 'Uncategorised'}</span></td>
+                <td><div className="inventory-stock-position"><div><strong>{available.toLocaleString('en-IN')}</strong><span>available of {Number(item.quantity || 0).toLocaleString('en-IN')}</span></div><div className="inventory-stock-track" role="img" aria-label={`${available} available, ${Number(item.reservedQuantity || 0)} reserved`}><span className={status === 'out' ? 'is-out' : status === 'low' ? 'is-low' : ''} style={{ width: `${stockPercent}%` }} /></div><small>{Number(item.reservedQuantity || 0).toLocaleString('en-IN')} reserved</small></div></td>
+                <td><span className={`inventory-status is-${status}`}><i aria-hidden="true" />{statusLabel}</span><small className="inventory-updated-date">Updated {item.updatedAt ? new Date(item.updatedAt).toLocaleDateString('en-IN') : '—'}</small></td>
+                <td><div className="inventory-quantity-editor"><label className="sr-only" htmlFor={`inventory-quantity-${item._id}`}>Total quantity for {item.product?.name || 'product'}</label><input id={`inventory-quantity-${item._id}`} type="number" min={item.reservedQuantity || 0} step="1" value={quantities[item._id] ?? item.quantity} onChange={(event) => { setQuantities((current) => ({ ...current, [item._id]: event.target.value })); setFeedback((current) => ({ ...current, [item._id]: {} })); }} /><button type="button" disabled={!changed || saving === String(item._id) || bulkSaving} onClick={() => void saveQuantity(item)}>{saving === String(item._id) ? 'Saving…' : <><Save size={14} /><span>Save</span></>}</button>{message?.success && <small className="inventory-feedback is-success">{message.success}</small>}{message?.error && <small className="inventory-feedback is-error" role="alert">{message.error}</small>}</div></td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>
+
+        <div className="inventory-mobile-list">{visibleItems.map((item) => {
+          const status = inventoryStatus(item);
+          const available = Number(item.availableQuantity ?? item.quantity - item.reservedQuantity);
+          const message = feedback[item._id];
+          const changed = Number(quantities[item._id]) !== Number(item.quantity);
+          return <article className="inventory-mobile-card" key={item._id}>
+            <div className="inventory-mobile-product">{productImage(item.product) ? <img src={productImage(item.product)} alt="" loading="lazy" /> : <span className="inventory-product-placeholder" aria-hidden="true"><Package size={16} /></span>}<div><strong>{item.product?.name || 'Product'}</strong><small>{item.product?.sku || item.product?._id || item._id}</small></div><span className={`inventory-status is-${status}`}><i aria-hidden="true" />{status === 'in' ? 'In stock' : status === 'low' ? 'Running low' : 'Out of stock'}</span></div>
+            <div className="inventory-mobile-details"><span>Category<strong>{item.product?.category?.name || 'Uncategorised'}</strong></span><span>Available<strong>{available.toLocaleString('en-IN')} <small>/ {Number(item.quantity || 0).toLocaleString('en-IN')}</small></strong></span><span>Reserved<strong>{Number(item.reservedQuantity || 0).toLocaleString('en-IN')}</strong></span></div>
+            <div className="inventory-mobile-update"><label htmlFor={`inventory-mobile-quantity-${item._id}`}>Set total quantity</label><div><input id={`inventory-mobile-quantity-${item._id}`} type="number" min={item.reservedQuantity || 0} step="1" value={quantities[item._id] ?? item.quantity} onChange={(event) => { setQuantities((current) => ({ ...current, [item._id]: event.target.value })); setFeedback((current) => ({ ...current, [item._id]: {} })); }} /><button type="button" disabled={!changed || saving === String(item._id) || bulkSaving} onClick={() => void saveQuantity(item)}>{saving === String(item._id) ? 'Saving…' : <><Save size={14} /> Save</>}</button></div>{message?.success && <small className="inventory-feedback is-success">{message.success}</small>}{message?.error && <small className="inventory-feedback is-error" role="alert">{message.error}</small>}</div>
+            <small className="inventory-mobile-date">Last updated {item.updatedAt ? new Date(item.updatedAt).toLocaleDateString('en-IN') : '—'}</small>
+          </article>;
+        })}</div>
+
+        {totalPages > 1 && <nav className="inventory-pagination" aria-label="Inventory pages"><button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button><span>Page <strong>{page}</strong> of {totalPages}<small>{filteredItems.length} products</small></span><button type="button" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>Next</button></nav>}
+      </> : <div className="inventory-empty-state"><span className="inventory-empty-icon"><Package size={20} /></span><strong>{items.length ? 'No products match these filters' : 'Your stock ledger is empty'}</strong><p>{items.length ? 'Try another search or choose a different category or availability filter.' : 'New products can be stocked from the product form.'}</p></div>}
+    </section>
   </div>;
 }
 
@@ -258,7 +582,20 @@ export function AdminStoreSettingsPage() {
   const setField = (key, value) => setSettings((current) => ({ ...current, [key]: value }));
   const save = async (event) => {
     event.preventDefault(); setSaving(true); setError('');
-    try { setSettings((current) => current); const saved = await adminApi.updateSettings(settings); setSettings({ ...initialSettings, ...saved }); toast.success('Store contact details saved.'); }
+    try {
+      const saved = await adminApi.updateSettings({
+        storeName: settings.storeName,
+        supportEmail: settings.supportEmail,
+        supportPhone: settings.supportPhone,
+        businessAddress: settings.businessAddress,
+        whatsappNumber: settings.whatsappNumber,
+        whatsappUrl: settings.whatsappUrl,
+        instagramUrl: settings.instagramUrl,
+        facebookUrl: settings.facebookUrl,
+      });
+      setSettings({ ...initialSettings, ...saved });
+      toast.success('Store contact details saved.');
+    }
     catch (requestError) { setError(requestError.response?.data?.message || 'Store settings could not be saved.'); }
     finally { setSaving(false); }
   };

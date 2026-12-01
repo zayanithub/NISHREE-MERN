@@ -264,7 +264,7 @@ export const createInventory = async (
     );
 
     const lowStockThreshold = validateInteger(
-      data.lowStockThreshold ?? 5,
+      data.lowStockThreshold ?? 10,
       "Low stock threshold"
     );
 
@@ -362,6 +362,12 @@ export const listInventory = async ({
     );
   }
 
+  const existingProductIds = await Product.distinct(
+    "_id",
+    productId ? { _id: filter.product } : {}
+  );
+  filter.product = { $in: existingProductIds };
+
   if (variantId !== undefined && variantId !== "") {
     filter.variant = validateObjectId(
       variantId,
@@ -377,11 +383,10 @@ export const listInventory = async ({
   if (showLowStock) {
     /*
      * Available stock is quantity - reservedQuantity.
-     * Find records where available stock is at or below
-     * the configured low-stock threshold.
+     * Compare against each inventory record's configured threshold.
      */
     filter.$expr = {
-      $lte: [
+      $lt: [
         {
           $subtract: [
             "$quantity",

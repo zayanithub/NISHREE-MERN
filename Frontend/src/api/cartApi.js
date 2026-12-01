@@ -1,11 +1,19 @@
 import { api } from './client';
 
-let hydrationPromise = null;
+const hydrationPromises = new Map();
 
-export const hydrateCart = () => {
-  if (!hydrationPromise) {
-    hydrationPromise = api.get('/cart').then((response) => response.data.cart).finally(() => { hydrationPromise = null; });
-  }
+export const hydrateCart = (ownerKey = 'guest') => {
+  const key = String(ownerKey);
+  const existingPromise = hydrationPromises.get(key);
+  if (existingPromise) return existingPromise;
+
+  let hydrationPromise;
+  hydrationPromise = api.get('/cart')
+    .then((response) => response.data.cart)
+    .finally(() => {
+      if (hydrationPromises.get(key) === hydrationPromise) hydrationPromises.delete(key);
+    });
+  hydrationPromises.set(key, hydrationPromise);
   return hydrationPromise;
 };
 

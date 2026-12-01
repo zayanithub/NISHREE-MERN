@@ -9,21 +9,40 @@ import {
   startNotificationOutboxWorker,
   stopNotificationOutboxWorker,
 } from "./service/notificationService.js";
+import {
+  startPhonePeReconciliationWorker,
+} from "./service/phonepeReconciliationService.js";
+import { getPhonePeConfigurationStatus } from "./service/phonepeClient.js";
+import { isTransactionalEmailConfigured } from "./service/emailService.js";
 import { validateRuntimeConfig } from "./config/runtimeConfig.js";
 import mongoose from "mongoose";
 
 const startServer = async () => {
   try {
     const { port } = validateRuntimeConfig();
+    const phonepeStatus = getPhonePeConfigurationStatus();
+    console.log(
+      `PhonePe ${phonepeStatus.environment || "environment"} setup: gateway ${
+        phonepeStatus.gatewayReady ? "ready" : "incomplete"
+      }; redirect ${phonepeStatus.redirectReady ? "ready" : "incomplete"}; webhook ${
+        phonepeStatus.webhookReady ? "ready" : "incomplete"
+      }.`
+    );
+    if (!phonepeStatus.ready) {
+      console.warn("PhonePe setup issues:", phonepeStatus.issues);
+    }
     await connectDB();
     startNotificationDeliveryWorker();
     startNotificationOutboxWorker();
+    const stopPhonePeReconciliationWorker = phonepeStatus.gatewayReady
+      ? startPhonePeReconciliationWorker()
+      : () => {};
 
     const server = app.listen(port, () => {
       console.log(`Nishree Attire API running on port ${port}`);
       console.log(`Health check: http://localhost:${port}/api/health`);
       console.log(
-        process.env.RESEND_API_KEY && process.env.EMAIL_FROM
+        isTransactionalEmailConfigured()
           ? "Resend email API is configured."
           : "Resend email API is not configured in this environment."
       );
@@ -48,6 +67,7 @@ const startServer = async () => {
           await Promise.all([
             stopNotificationDeliveryWorker(),
             stopNotificationOutboxWorker(),
+            Promise.resolve(stopPhonePeReconciliationWorker()),
             serverClosed,
           ]);
           await mongoose.disconnect();

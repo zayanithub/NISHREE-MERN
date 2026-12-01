@@ -2,6 +2,10 @@ import mongoose from "mongoose";
 import connectDB from "../config/DBconfig.js";
 import Product from "../models/Product.js";
 import ProductImage from "../models/ProductImage.js";
+import {
+  MAX_PRODUCT_IMAGE_COUNT,
+  MIN_PRODUCT_IMAGE_COUNT,
+} from "../config/productImageLimits.js";
 
 const migrateLegacyProductImages = async () => {
   await connectDB();
@@ -29,7 +33,7 @@ const migrateLegacyProductImages = async () => {
     migrated += 1;
   }
 
-  const [counts = { products: 0, withFourImages: 0, withFiveImages: 0, needingImages: 0 }] =
+  const [counts = { products: 0, withValidImageCount: 0, needingImages: 0 }] =
     await Product.aggregate([
       {
         $lookup: {
@@ -65,28 +69,14 @@ const migrateLegacyProductImages = async () => {
         $group: {
           _id: null,
           products: { $sum: 1 },
-          withFourImages: {
+          withValidImageCount: {
             $sum: {
               $cond: [
                 {
                   $and: [
-                    { $eq: ["$imageCount", 4] },
-                    { $eq: ["$uniqueImageCount", 4] },
-                    { $eq: ["$primaryImageCount", 1] },
-                  ],
-                },
-                1,
-                0,
-              ],
-            },
-          },
-          withFiveImages: {
-            $sum: {
-              $cond: [
-                {
-                  $and: [
-                    { $eq: ["$imageCount", 5] },
-                    { $eq: ["$uniqueImageCount", 5] },
+                    { $gte: ["$imageCount", MIN_PRODUCT_IMAGE_COUNT] },
+                    { $lte: ["$imageCount", MAX_PRODUCT_IMAGE_COUNT] },
+                    { $eq: ["$uniqueImageCount", "$imageCount"] },
                     { $eq: ["$primaryImageCount", 1] },
                   ],
                 },
@@ -100,8 +90,8 @@ const migrateLegacyProductImages = async () => {
               $cond: [
                 {
                   $or: [
-                    { $lt: ["$imageCount", 4] },
-                    { $gt: ["$imageCount", 5] },
+                    { $lt: ["$imageCount", MIN_PRODUCT_IMAGE_COUNT] },
+                    { $gt: ["$imageCount", MAX_PRODUCT_IMAGE_COUNT] },
                     { $ne: ["$imageCount", "$uniqueImageCount"] },
                     { $ne: ["$primaryImageCount", 1] },
                   ],
@@ -117,8 +107,7 @@ const migrateLegacyProductImages = async () => {
         $project: {
           _id: 0,
           products: 1,
-          withFourImages: 1,
-          withFiveImages: 1,
+          withValidImageCount: 1,
           needingImages: 1,
         },
       },

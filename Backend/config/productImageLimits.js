@@ -1,0 +1,3 @@
+export const MIN_PRODUCT_IMAGE_COUNT = 4;
+export const MAX_PRODUCT_IMAGE_COUNT = 100;
+export const MAX_PRODUCT_IMAGE_UPLOAD_COUNT = 5;

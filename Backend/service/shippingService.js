@@ -347,7 +347,7 @@ const parseShipmentDetails = (data) => {
 | POST /api/v1/admin/shipping
 |
 | Only processing orders are eligible.
-| Razorpay orders must have successful payment.
+| Online orders must have successful payment.
 | COD orders may have pending payment.
 |
 | Only one shipping record is allowed per order.
@@ -387,11 +387,11 @@ export const createShipment = async (
   }
 
   if (
-    order.paymentMethod === "razorpay" &&
+    ["razorpay", "phonepe"].includes(order.paymentMethod) &&
     order.paymentStatus !== "paid"
   ) {
     throw createError(
-      "Razorpay payment must be successful before shipment creation.",
+      "Online payment must be successful before shipment creation.",
       409
     );
   }

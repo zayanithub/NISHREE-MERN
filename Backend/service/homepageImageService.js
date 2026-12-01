@@ -3,15 +3,21 @@ import cloudinary, { assertCloudinaryConfigured } from "../config/cloudinary.js"
 import HomepageImage from "../models/HomepageImage.js";
 
 const SECTIONS = ["hero", "category", "editorial", "atelier", "social"];
+const LEGACY_HERO_SEED_KEYS = [
+  "hero-showroom",
+  "hero-celestial",
+  "hero-heavenly",
+  "hero-neon",
+  "hero-blush",
+  "hero-reflections",
+  "hero-royal",
+];
 
 const DEFAULT_IMAGES = [
-  { seedKey: "hero-showroom", section: "hero", url: "/homepage-images/showroom.png", title: "Saree showroom", altText: "A welcoming Nishree saree showroom", sortOrder: 0 },
-  { seedKey: "hero-celestial", section: "hero", url: "/homepage-images/celestial-mandala.png", title: "Celestial golden mandala", altText: "A golden mandala-inspired saree editorial", sortOrder: 1 },
-  { seedKey: "hero-heavenly", section: "hero", url: "/homepage-images/heavenly-dancer.png", title: "Heavenly saree dancer", altText: "A saree dancer beneath a luminous halo", sortOrder: 2 },
-  { seedKey: "hero-neon", section: "hero", url: "/homepage-images/neon-carnival.png", title: "Neon carnival saree", altText: "A vivid saree at a neon carnival", sortOrder: 3 },
-  { seedKey: "hero-blush", section: "hero", url: "/homepage-images/blush-arch.png", title: "Regal blush saree", altText: "A blush saree framed by a floral arch", sortOrder: 4 },
-  { seedKey: "hero-reflections", section: "hero", url: "/homepage-images/glass-reflections.png", title: "Saree reflections", altText: "A regal saree reflected in glass cubes", sortOrder: 5 },
-  { seedKey: "hero-royal", section: "hero", url: "/homepage-images/palace-editorial.png", title: "Royal blue and ivory", altText: "A royal blue and ivory saree in a palace", sortOrder: 6 },
+  { seedKey: "hero-peach-selfie", section: "hero", url: "/homepage-images/hero-peach-selfie.webp", title: "Elegant peach saree selfie shoot", altText: "A model in a dark saree in a warm peach boutique setting", sortOrder: 0 },
+  { seedKey: "hero-boutique-display", section: "hero", url: "/homepage-images/hero-boutique-display.webp", title: "Elegant saree boutique display", altText: "A rose saree displayed in a softly lit boutique", sortOrder: 1 },
+  { seedKey: "hero-traditional-portrait", section: "hero", url: "/homepage-images/hero-traditional-portrait.webp", title: "Elegant saree portrait", altText: "A model in a richly patterned saree in a traditional setting", sortOrder: 2 },
+  { seedKey: "hero-maroon-temple", section: "hero", url: "/homepage-images/hero-maroon-temple.webp", title: "Serene maroon saree in temple glow", altText: "A model in a maroon saree among warmly lit temple architecture", sortOrder: 3 },
   { seedKey: "category-folded-silk", section: "category", url: "/homepage-images/folded-silk.jpg", title: "Folded silk", altText: "Golden silk folded to show its woven border", sortOrder: 0 },
   { seedKey: "category-flatlay", section: "category", url: "/homepage-images/saree-flatlay.jpg", title: "Saree flatlay", altText: "A saree arranged to show its fabric and details", sortOrder: 1 },
   { seedKey: "category-red-saree", section: "category", url: "/homepage-images/red-saree.jpg", title: "Red saree", altText: "A red saree presented as a collection image", sortOrder: 2 },
@@ -34,6 +40,14 @@ const requireImageStorage = () => {
 export const seedHomepageImages = async () => {
   if (!seedPromise) {
     seedPromise = (async () => {
+      await HomepageImage.updateMany(
+        {
+          seedKey: { $in: LEGACY_HERO_SEED_KEYS },
+          isDeleted: false,
+          cloudinaryPublicId: "",
+        },
+        { $set: { isDeleted: true } }
+      );
       const seededCount = await HomepageImage.countDocuments({
         seedKey: { $in: DEFAULT_IMAGES.map((image) => image.seedKey) },
       });

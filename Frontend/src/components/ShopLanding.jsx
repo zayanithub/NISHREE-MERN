@@ -3,10 +3,10 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { productImage } from '../utils/format';
 import ShopProductRail from './ShopProductRail';
-import categoryImageOne from '../assets/saree product image 1.jpg';
-import categoryImageTwo from '../assets/saree images.jpg';
-import categoryImageThree from '../assets/saree imagess.jpg';
-import categoryImageFour from '../assets/saree product image.jpg';
+import categoryImageOne from '../assets/Elegant Saree Portrait in a Warm Traditional Setting.png';
+import categoryImageTwo from '../assets/Elegant Peach Saree Selfie Shoot.png';
+import categoryImageThree from '../assets/Elegant Saree Boutique Display.png';
+import categoryImageFour from '../assets/Serene Maroon Saree in Temple Glow.png';
 import '../pages/ShopPage.css';
 
 const categoryFallbackImages = [categoryImageOne, categoryImageTwo, categoryImageThree, categoryImageFour];
@@ -18,7 +18,6 @@ function ShopByCategory({ categories, loading, error, onRetry }) {
     <section id="shop-all-categories" className="shop-category-section" aria-labelledby="shop-all-categories-title">
       <div className="shop-section-heading">
         <div>
-          <span className="eyebrow">Find the weave that speaks to you</span>
           <h2 id="shop-all-categories-title">Shop by category</h2>
         </div>
         <Link to="/shop" className="text-link">View all sarees <ArrowRight size={15} aria-hidden="true" /></Link>
@@ -116,6 +115,11 @@ export default function ShopLanding({
 
   return (
     <div className="shop-landing">
+      <header className="shop-landing-intro">
+        <span className="eyebrow">Nishree Attire</span>
+        <h1>Find the weave that speaks to you</h1>
+      </header>
+
       <ShopByCategory categories={categories} loading={categoriesLoading} error={categoryError} onRetry={onRetryCategories} />
 
       <ShopByOccasion facets={facets} status={facetsStatus} products={productSet} onRetry={onRetryContent} />

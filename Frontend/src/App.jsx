@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider } from './auth/AuthContext';
@@ -14,6 +14,7 @@ import RouteSeo from './components/RouteSeo';
 const AccountLayout = lazy(() => import('./layouts/AccountLayout'));
 const HomePage = lazy(() => import('./pages/HomePage'));
 const NewArrivalsPage = lazy(() => import('./pages/NewArrivalsPage'));
+const OffersPage = lazy(() => import('./pages/OffersPage'));
 const AtelierPage = lazy(() => import('./pages/AtelierPage'));
 const FindYourDrapePage = lazy(() => import('./pages/FindYourDrapePage'));
 const ProductHubPage = lazy(() => import('./pages/ProductHubPage'));
@@ -23,6 +24,7 @@ const ShopPage = lazy(() => import('./pages/ShopPage'));
 const ProductPage = lazy(() => import('./pages/ProductPage'));
 const CartPage = lazy(() => import('./pages/CartPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
+const PhonePePaymentStatusPage = lazy(() => import('./pages/PhonePePaymentStatusPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage'));
@@ -32,6 +34,7 @@ const WishlistPage = lazy(() => import('./pages/WishlistPage'));
 const AddressesPage = lazy(() => import('./pages/CustomerCarePages').then((module) => ({ default: module.AddressesPage })));
 const NotificationsPage = lazy(() => import('./pages/CustomerCarePages').then((module) => ({ default: module.NotificationsPage })));
 const ReturnExchangePage = lazy(() => import('./pages/CustomerCarePages').then((module) => ({ default: module.ReturnExchangePage })));
+const SupportPage = lazy(() => import('./pages/SupportPage'));
 const AboutPage = lazy(() => import('./pages/BrandPages').then((module) => ({ default: module.AboutPage })));
 const ContactPage = lazy(() => import('./pages/BrandPages').then((module) => ({ default: module.ContactPage })));
 const FAQPage = lazy(() => import('./pages/BrandPages').then((module) => ({ default: module.FAQPage })));
@@ -50,8 +53,10 @@ const AdminStoreSettingsPage = lazy(() => import('./admin/pages/AdminManagementP
 const AdminPolicyPage = lazy(() => import('./admin/pages/AdminPolicyPage'));
 const AdminCouponPage = lazy(() => import('./admin/pages/AdminCouponPage'));
 const AdminAftercarePage = lazy(() => import('./admin/pages/AdminAftercarePage'));
+const AdminSupportPage = lazy(() => import('./admin/pages/AdminSupportPage'));
 const AdminHomepageImagesPage = lazy(() => import('./admin/pages/AdminHomepageImagesPage'));
 const AdminBlogPostsPage = lazy(() => import('./admin/pages/AdminBlogPostsPage'));
+const AdminBillingPage = lazy(() => import('./admin/pages/AdminBillingPage'));
 
 function NotFoundPage() {
   return <div className="page-wrap not-found-page"><span className="eyebrow">A small detour</span><h1>This page has slipped away.</h1><p>The link may have moved. Let us take you back to the Nishree collection.</p><a className="button button-primary" href="/">Return home</a></div>;
@@ -79,6 +84,7 @@ function AppRoutes() {
         <Route index element={<HomePage />} />
         <Route path="home" element={<LegacyHomeRoute />} />
         <Route path="new-arrivals" element={<NewArrivalsPage />} />
+        <Route path="offers" element={<OffersPage />} />
         <Route path="atelier" element={<AtelierPage />} />
         <Route path="find-your-drape" element={<FindYourDrapePage />} />
         <Route path="product_hub" element={<ProductHubPage />} />
@@ -97,6 +103,7 @@ function AppRoutes() {
         <Route path="register" element={<AuthPage key={location.pathname} mode="register" />} />
         <Route path="forgot-password" element={<AuthPage key={location.pathname} mode="forgot" />} />
         <Route path="checkout" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
+        <Route path="payment/phonepe/return" element={<ProtectedRoute><PhonePePaymentStatusPage /></ProtectedRoute>} />
         <Route path="wishlist" element={<Navigate to="/account/wishlist" replace />} />
         <Route path="account" element={<ProtectedRoute><AccountLayout /></ProtectedRoute>}>
           <Route index element={<AccountPage />} />
@@ -107,6 +114,8 @@ function AppRoutes() {
           <Route path="addresses" element={<AddressesPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="returns" element={<ReturnExchangePage />} />
+          <Route path="support" element={<SupportPage />} />
+          <Route path="support/:ticketId" element={<SupportPage />} />
         </Route>
         <Route path="orders/:orderId" element={<ProtectedRoute><OrderDetailPage /></ProtectedRoute>} />
       </Route>
@@ -126,6 +135,8 @@ function AppRoutes() {
           <Route path="policies" element={<AdminPolicyPage />} />
           <Route path="coupons" element={<AdminCouponPage />} />
           <Route path="aftercare" element={<AdminAftercarePage />} />
+          <Route path="support" element={<AdminSupportPage />} />
+          <Route path="billing/*" element={<AdminBillingPage />} />
         </Route>
       </Route>
       <Route element={<StorefrontLayout />}><Route path="*" element={<NotFoundPage />} /></Route>
@@ -135,5 +146,13 @@ function AppRoutes() {
 }
 
 export default function App() {
+  useEffect(() => {
+    try {
+      window.localStorage.removeItem('nishree.recently-viewed.v1');
+    } catch (error) {
+      console.warn('Could not clear the obsolete recently viewed product cache:', error.message);
+    }
+  }, []);
+
   return <ThemeProvider><StoreSettingsProvider><AuthProvider><CartProvider><WishlistProvider><BrowserRouter><AppRoutes /></BrowserRouter></WishlistProvider></CartProvider></AuthProvider></StoreSettingsProvider></ThemeProvider>;
 }

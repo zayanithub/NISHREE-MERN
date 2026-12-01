@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-const hiddenPaths = new Set(['/', '/shop', '/bag', '/admin', '/admin/login']);
+const hiddenPaths = new Set(['/', '/shop', '/offers', '/bag', '/admin', '/admin/login']);
 
 function fallbackPath(location) {
   const { pathname, state } = location;
@@ -51,8 +51,8 @@ export default function BackNavigation() {
 
   return (
     <button className={`back-navigation${isAdminPage ? ' admin-back-navigation' : ''}`} type="button" onClick={goBack} aria-label="Go back to the previous page">
-      <ArrowLeft size={17} aria-hidden="true" />
-      <span>Back</span>
+      <span className="back-navigation-icon"><ArrowLeft size={15} aria-hidden="true" /></span>
+      <span className="back-navigation-label">Back</span>
     </button>
   );
 }

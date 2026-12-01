@@ -7,21 +7,41 @@ import sharp from 'sharp';
 const frontendRoot = fileURLToPath(new URL('../', import.meta.url));
 const images = [
   {
-    key: '/assets/saree girls image.jpg',
-    input: 'src/assets/saree girls image.jpg',
+    key: '/assets/Elegant Saree Portrait in a Warm Traditional Setting.png',
+    input: 'src/assets/Elegant Saree Portrait in a Warm Traditional Setting.png',
     name: 'product-hub/hero',
     widths: [320, 480, 640, 768, 1024],
   },
   {
-    key: '/assets/Regal Blush Saree in a Floral Arch.webp',
-    input: 'src/assets/Regal Blush Saree in a Floral Arch.webp',
-    name: 'account/dashboard-hero',
-    widths: [320, 480, 640, 768, 1024, 1280, 1440],
+    key: '/assets/Nishree Creations_ A Luxe Saree Showcase.png',
+    input: 'src/assets/Nishree Creations_ A Luxe Saree Showcase.png',
+    name: 'about/nishree-showcase',
+    widths: [480, 768, 1024, 1280, 1600],
     avifQuality: 52,
   },
+  ...[
+    ['blue', 'blog-model-blue.jpg'],
+    ['peach', 'blog-model-peach.jpg'],
+    ['red', 'blog-model-red.jpg'],
+    ['red-green', 'blog-model-red-green.jpg'],
+    ['violet', 'blog-model-violet.jpg'],
+  ].map(([name, file]) => ({
+    key: `/blog-media/${file}`,
+    input: `public/blog-media/${file}`,
+    name: `blog/${name}`,
+    widths: [320, 480, 640, 768, 960],
+    avifQuality: 52,
+  })),
   {
-    key: '/assets/Opulent Indian Bridal Portrait.webp',
-    input: 'src/assets/Opulent Indian Bridal Portrait.webp',
+    key: '/assets/Elegant Peach Saree Selfie Shoot.png',
+    input: 'src/assets/Elegant Peach Saree Selfie Shoot.png',
+    name: 'account/dashboard-hero',
+    widths: [320, 480, 640, 768, 1024, 1280, 1440],
+    avifQuality: 66,
+  },
+  {
+    key: '/assets/Serene Maroon Saree in Temple Glow.png',
+    input: 'src/assets/Serene Maroon Saree in Temple Glow.png',
     name: 'account/campaign',
     widths: [320, 480, 640, 768, 1024, 1280],
     avifQuality: 52,
@@ -46,6 +66,18 @@ const images = [
     name: `homepage/${name}`,
     widths: [480, 768, 1024, 1280, 1440, 1600],
   })),
+  ...[
+    ['hero-peach-selfie', 'Elegant Peach Saree Selfie Shoot.png'],
+    ['hero-boutique-display', 'Elegant Saree Boutique Display.png'],
+    ['hero-traditional-portrait', 'Elegant Saree Portrait in a Warm Traditional Setting.png'],
+    ['hero-maroon-temple', 'Serene Maroon Saree in Temple Glow.png'],
+  ].map(([name, file]) => ({
+    key: `/homepage-images/${name}.webp`,
+    input: `src/assets/${file}`,
+    name: `homepage/${name}`,
+    widths: [480, 768, 1024, 1280, 1440, 1600],
+    avifQuality: 50,
+  })),
   {
     key: '/assets/Nishree Attire Navbar Logo.png',
     input: 'src/assets/Nishree Attire Navbar Logo.png',
@@ -64,12 +96,6 @@ const images = [
     name: `homepage/${name}`,
     widths: [320, 480, 640, 768, Math.min(960, width)],
     height,
-  })),
-  ...['033', '038', '043', '046', '048', '049', '050'].map((number) => ({
-    key: `/catalogue-preview/NIA-SAMPLE-${number}.jpg`,
-    input: `public/catalogue-preview/NIA-SAMPLE-${number}.jpg`,
-    name: `catalogue/NIA-SAMPLE-${number}`,
-    widths: [320, 480, 640, 800, 960],
   })),
 ];
 
@@ -122,12 +148,6 @@ for (const relativePath of [
   'public/homepage-images/blush-arch.png',
   'public/homepage-images/glass-reflections.png',
   'public/homepage-images/palace-editorial.png',
-  'src/assets/saree showroom images.png',
-  'src/assets/Royal Blue and Ivory Palace Wedding Editorial.png',
-  'src/assets/Regal Blush Saree in a Floral Arch.png',
-  'src/assets/Maroon Saree in a Festive Bridal Showroom.png',
-  'src/assets/Opulent Indian Bridal Portrait.png',
-  'src/assets/Royal Diwali Saree by the Palace.png',
   'src/assets/Nishree Attire Navbar Logo.png',
   'src/assets/Nishree Attaire Company Logo HD_640x640.png',
 ]) {

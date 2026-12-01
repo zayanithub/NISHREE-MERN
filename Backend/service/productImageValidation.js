@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
+import { MAX_PRODUCT_IMAGE_UPLOAD_COUNT } from "../config/productImageLimits.js";
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-const MAX_IMAGES = 5;
 
 const createError = (message, statusCode) => {
   const error = new Error(message);
@@ -41,8 +41,8 @@ export const validateProductImageFiles = (files) => {
     throw createError("Please provide at least one image.", 400);
   }
 
-  if (files.length > MAX_IMAGES) {
-    throw createError("A maximum of 5 product images are allowed.", 400);
+  if (files.length > MAX_PRODUCT_IMAGE_UPLOAD_COUNT) {
+    throw createError(`Upload no more than ${MAX_PRODUCT_IMAGE_UPLOAD_COUNT} product images per request.`, 400);
   }
 
   const hashes = [];

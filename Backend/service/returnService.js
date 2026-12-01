@@ -541,6 +541,7 @@ export const listCustomerReturnRequests = async (
 
   const [requests, total] = await Promise.all([
     ReturnRequest.find(filter)
+      .populate("refund", "refundNumber status amount currency")
       .sort({
         createdAt: -1,
         _id: -1,

@@ -79,16 +79,34 @@ test("review request schemas reject spoofed fields and invalid values", () => {
   );
 });
 
-test("creates verified reviews only for the customer's delivered order", async (t) => {
-  t.mock.method(Product, "findOne", () =>
-    queryWith({ _id: PRODUCT_ID })
+test("review images must belong to the authenticated customer's review folder", async () => {
+  await assert.rejects(
+    createCustomerReview(
+      CUSTOMER_ID,
+      PRODUCT_ID,
+      {
+        orderId: ORDER_ID,
+        rating: 5,
+        images: [{
+          url: "https://res.cloudinary.com/nishree/image/upload/review.jpg",
+          publicId: "nishree/review-images/507f1f77bcf86cd799439099/review",
+        }],
+      }
+    ),
+    (error) => error.statusCode === 400
   );
+});
+
+test("creates a verified review from the customer's delivered order snapshot", async (t) => {
   t.mock.method(Order, "findOne", (filter) => {
     assert.equal(filter._id, ORDER_ID);
     assert.equal(filter.user, CUSTOMER_ID);
     assert.equal(filter.orderStatus, "delivered");
     assert.equal(filter["items.product"], PRODUCT_ID);
-    return queryWith({ _id: ORDER_ID });
+    return queryWith({
+      _id: ORDER_ID,
+      items: [{ product: PRODUCT_ID, productName: "Archived silk saree" }],
+    });
   });
   t.mock.method(ProductReview, "create", async ([review]) => [{
     ...review,
@@ -107,12 +125,10 @@ test("creates verified reviews only for the customer's delivered order", async (
   assert.equal(review.status, "pending");
   assert.equal(review.isVerifiedPurchase, true);
   assert.equal(review.user, CUSTOMER_ID);
+  assert.equal(review.productName, "Archived silk saree");
 });
 
 test("rejects a review when the customer's order is not delivered or eligible", async (t) => {
-  t.mock.method(Product, "findOne", () =>
-    queryWith({ _id: PRODUCT_ID })
-  );
   t.mock.method(Order, "findOne", () => queryWith(null));
   t.mock.method(ProductReview, "create", () => {
     throw new Error("Review creation must not be reached");

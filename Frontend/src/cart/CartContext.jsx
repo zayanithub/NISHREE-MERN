@@ -25,7 +25,7 @@ export function CartProvider({ children }) {
   useEffect(() => {
     if (authLoading) return undefined;
     let active = true;
-    hydrateCart().then((nextCart) => {
+    hydrateCart(ownerKey).then((nextCart) => {
       if (active) { setCart(nextCart); setLoadedOwner(ownerKey); setLoadError(''); }
     }).catch((error) => {
       if (active) { setLoadError(normalizeApiError(error).message); setLoadedOwner(ownerKey); }
@@ -35,11 +35,11 @@ export function CartProvider({ children }) {
     return () => { active = false; };
   }, [authLoading, ownerKey]);
 
-  const addItem = useCallback(async (productId, quantity = 1, variantId) => {
+  const addItem = useCallback(async (productId, quantity = 1, variantId, options = {}) => {
     const updated = await cartApi.add(productId, quantity, variantId);
     setCart(updated);
-    setDrawerOpen(true);
-    toast.success('Added to your bag.');
+    if (options.openDrawer !== false) setDrawerOpen(true);
+    if (options.notify !== false) toast.success('Added to your bag.');
     return updated;
   }, []);
 

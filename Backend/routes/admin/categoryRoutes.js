@@ -10,6 +10,7 @@ import {
 } from "../../controllers/categoryController.js";
 
 import adminAuthMiddleware from "../../middlewares/adminAuthMiddleware.js";
+import { uploadCategoryImage } from "../../middlewares/categoryImageUpload.js";
 import requirePermission from "../../middlewares/requirePermission.js";
 import validate from "../../middlewares/validateMiddleware.js";
 
@@ -52,6 +53,7 @@ router.get(
 router.post(
   "/",
   requirePermission("categories", "create"),
+  uploadCategoryImage,
   validate(createCategorySchema),
   createCategory
 );
@@ -80,6 +82,7 @@ router.patch(
 router.patch(
   "/:categoryId",
   requirePermission("categories", "update"),
+  uploadCategoryImage,
   validate(updateCategorySchema),
   updateCategory
 );

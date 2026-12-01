@@ -245,6 +245,18 @@ const permissions = [
     action: "update",
     description: "Mark notifications assigned to the authenticated admin as read",
   },
+  {
+    name: "support.read",
+    resource: "support",
+    action: "read",
+    description: "View customer support tickets and conversations",
+  },
+  {
+    name: "support.update",
+    resource: "support",
+    action: "update",
+    description: "Reply to and update customer support tickets",
+  },
 ];
 
 const seedRoles = async () => {
@@ -315,7 +327,7 @@ const seedRoles = async () => {
   );
 
     console.log(
-      "✅ super_admin role updated with product, category, inventory, order, shipping, return, refund, exchange, review, coupon, dashboard, audit-log, and notification permissions."
+      "✅ super_admin role updated with product, category, inventory, order, shipping, return, refund, exchange, review, coupon, dashboard, audit-log, notification, and support permissions."
   );
 };
 

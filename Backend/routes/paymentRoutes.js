@@ -1,8 +1,8 @@
 import { Router } from "express";
 
 import {
-  createRazorpayPaymentOrderController,
-  verifyRazorpayPaymentController,
+  createPhonePePaymentOrderController,
+  verifyPhonePePaymentStatusController,
 } from "../controllers/paymentController.js";
 
 import authMiddleware from "../middlewares/authMiddleware.js";
@@ -21,36 +21,14 @@ const router = Router();
 
 router.use(authMiddleware);
 
-/*
-|--------------------------------------------------------------------------
-| 1. Create Razorpay Checkout Order
-|--------------------------------------------------------------------------
-| POST /api/v1/payments/razorpay/order
-|
-| Headers:
-|   Idempotency-Key: unique-request-key-123
-|
-| Body:
-|   { "orderId": "ORDER_ID" }
-|--------------------------------------------------------------------------
-*/
-
 router.post(
-  "/razorpay/order",
-  createRazorpayPaymentOrderController
+  "/phonepe/order",
+  createPhonePePaymentOrderController
 );
 
-/*
-|--------------------------------------------------------------------------
-| 2. Verify Razorpay Payment
-|--------------------------------------------------------------------------
-| POST /api/v1/payments/razorpay/verify
-|--------------------------------------------------------------------------
-*/
-
-router.post(
-  "/razorpay/verify",
-  verifyRazorpayPaymentController
+router.get(
+  "/phonepe/:paymentId/status",
+  verifyPhonePePaymentStatusController
 );
 
 export default router;

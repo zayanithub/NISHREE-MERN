@@ -252,7 +252,7 @@ export const adjustInventoryQuantityController = async (
 |
 | Request body:
 | {
-|   "lowStockThreshold": 5
+|   "lowStockThreshold": 10
 | }
 |--------------------------------------------------------------------------
 */

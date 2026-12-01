@@ -1,0 +1,147 @@
+/*
+ * Nishree Attire — premium editorial reveal system
+ * Additive, self-contained styles. The component remains visible when motion
+ * is disabled or IntersectionObserver is unavailable.
+ */
+
+.reveal {
+  --reveal-x: 0px;
+  --reveal-y: 20px;
+  --reveal-scale: 0.985;
+  --reveal-blur: 0px;
+  --reveal-duration: 0.85s;
+  --reveal-delay: 0s;
+  --reveal-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --reveal-stagger: 0s;
+  --reveal-child-distance: 14px;
+
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* Only hide content after the observer has been successfully attached. */
+.reveal[data-reveal-ready='true']:not(.is-visible) {
+  opacity: 0;
+  transform: translate3d(var(--reveal-x), var(--reveal-y), 0) scale(var(--reveal-scale));
+  filter: blur(var(--reveal-blur));
+  transition: none;
+  will-change: opacity, transform, filter;
+}
+
+.reveal[data-reveal-ready='true'] {
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
+    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
+    filter var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
+    clip-path var(--reveal-duration) var(--reveal-ease) var(--reveal-delay);
+  backface-visibility: hidden;
+}
+
+.reveal[data-reveal-ready='true'].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+  clip-path: inset(0 0 0 0);
+  will-change: auto;
+}
+
+/* Purposeful presets: understated movement, gentle focus and editorial masking. */
+.reveal--fade {
+  --reveal-x: 0px !important;
+  --reveal-y: 0px !important;
+  --reveal-scale: 1 !important;
+  --reveal-blur: 0px !important;
+}
+
+.reveal--soft-scale {
+  --reveal-x: 0px !important;
+  --reveal-y: 10px !important;
+  --reveal-scale: 0.955 !important;
+  --reveal-blur: 0px !important;
+}
+
+.reveal--blur {
+  --reveal-x: 0px !important;
+  --reveal-y: 12px !important;
+  --reveal-scale: 0.99 !important;
+  --reveal-blur: 10px !important;
+}
+
+.reveal--editorial {
+  --reveal-y: 22px !important;
+  --reveal-scale: 0.985 !important;
+  --reveal-blur: 0px !important;
+  clip-path: inset(0 0 12% 0);
+}
+
+.reveal--mask-up {
+  --reveal-x: 0px !important;
+  --reveal-y: 18px !important;
+  --reveal-scale: 1 !important;
+  --reveal-blur: 0px !important;
+  clip-path: inset(12% 0 0 0);
+}
+
+.reveal--mask-left {
+  --reveal-x: 18px !important;
+  --reveal-y: 0px !important;
+  --reveal-scale: 1 !important;
+  --reveal-blur: 0px !important;
+  clip-path: inset(0 0 0 12%);
+}
+
+/* Stagger only direct children, keeping layout and DOM order untouched. */
+.reveal--stagger[data-reveal-ready='true'] > * {
+  opacity: 0;
+  transform: translate3d(0, var(--reveal-child-distance), 0);
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease),
+    transform var(--reveal-duration) var(--reveal-ease);
+  transition-delay: calc(var(--reveal-delay) + var(--reveal-stagger) * var(--reveal-child-index, 0));
+  will-change: opacity, transform;
+}
+
+.reveal--stagger[data-reveal-ready='true'].is-visible > * {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+.reveal--stagger[data-reveal-ready='true'] > :nth-child(1) { --reveal-child-index: 0; }
+.reveal--stagger[data-reveal-ready='true'] > :nth-child(2) { --reveal-child-index: 1; }
+.reveal--stagger[data-reveal-ready='true'] > :nth-child(3) { --reveal-child-index: 2; }
+.reveal--stagger[data-reveal-ready='true'] > :nth-child(4) { --reveal-child-index: 3; }
+.reveal--stagger[data-reveal-ready='true'] > :nth-child(5) { --reveal-child-index: 4; }
+.reveal--stagger[data-reveal-ready='true'] > :nth-child(6) { --reveal-child-index: 5; }
+.reveal--stagger[data-reveal-ready='true'] > :nth-child(7) { --reveal-child-index: 6; }
+.reveal--stagger[data-reveal-ready='true'] > :nth-child(8) { --reveal-child-index: 7; }
+.reveal--stagger[data-reveal-ready='true'] > :nth-child(9) { --reveal-child-index: 8; }
+.reveal--stagger[data-reveal-ready='true'] > :nth-child(10) { --reveal-child-index: 9; }
+
+@media (max-width: 640px) {
+  .reveal {
+    --reveal-duration: 0.72s;
+  }
+
+  .reveal--editorial,
+  .reveal--mask-up,
+  .reveal--mask-left {
+    clip-path: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal[data-reveal-ready='true'],
+  .reveal[data-reveal-ready='true']:not(.is-visible),
+  .reveal--stagger[data-reveal-ready='true'] > * {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+    transition: none !important;
+    animation: none !important;
+    will-change: auto !important;
+  }
+}

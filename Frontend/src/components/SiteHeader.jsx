@@ -1,468 +1,336 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   ArrowRight,
   Heart,
+  LogOut,
+  LoaderCircle,
   Menu,
   Search,
   ShoppingBag,
-  Sparkles,
+  Truck,
   UserRound,
   X,
 } from 'lucide-react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Link,
+  NavLink,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
+
 import { useAuth } from '../auth/useAuth';
 import { useCart } from '../cart/useCart';
 import { catalogApi } from '../api/catalogApi';
 import companyLogo from '../assets/Nishree Attire Navbar Logo.png';
 import ResponsiveImage from './ResponsiveImage';
 import { ThemeToggle } from '../theme/ThemeContext';
-import { formatDate, formatPrice } from '../utils/format';
+import { formatPrice } from '../utils/format';
 import { currentCouponOffers } from '../utils/couponOffers';
-const SecondaryCategoryNavigation = lazy(() => import('./SecondaryCategoryNavigation'));
+import { toast } from 'sonner';
 
-function usePrefersReducedMotion() {
-  const [shouldReduceMotion, setShouldReduceMotion] = useState(() => (
-    typeof window !== 'undefined'
-    && typeof window.matchMedia === 'function'
-    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  ));
+import './SiteHeader.css';
 
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return undefined;
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const updatePreference = (event) => setShouldReduceMotion(event.matches);
-    if (preference.addEventListener) {
-      preference.addEventListener('change', updatePreference);
-      return () => preference.removeEventListener('change', updatePreference);
-    }
-    preference.addListener(updatePreference);
-    return () => preference.removeListener(updatePreference);
-  }, []);
-
-  return shouldReduceMotion;
-}
-
-/* ----------------------------------
-   Announcement Bar
----------------------------------- */
+/* -------------------------------------------------------------------------- */
+/* Announcement bar                                                           */
+/* -------------------------------------------------------------------------- */
 
 function AnnouncementBar() {
-  const [offers, setOffers] = useState([]);
-  const [offerTime, setOfferTime] = useState(() => Date.now());
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [couponMessage, setCouponMessage] = useState('Discover current offers');
+  const [isVisible, setIsVisible] = useState(true);
+  const [isDismissing, setIsDismissing] = useState(false);
+  const dismissTimerRef = useRef(null);
 
-  const [isHovered, setIsHovered] = useState(false);
-  const [hasFocus, setHasFocus] = useState(false);
-
-  const shouldReduceMotion = usePrefersReducedMotion();
-
-  /*
-   * Refresh offers periodically.
-   *
-   * A new request aborts an older unfinished request.
-   * Failed refreshes do not discard previously loaded offers.
-   */
   useEffect(() => {
-    let active = true;
-    let controller;
-
-    const refreshOffers = async () => {
-      controller?.abort();
-
-      const requestController = new AbortController();
-      controller = requestController;
-
-      try {
-        const response = await catalogApi.offers(
-          requestController.signal,
-        );
-
-        if (!active || requestController.signal.aborted) {
-          return;
-        }
-
-        setOffers(
-          Array.isArray(response?.offers)
-            ? response.offers
-            : [],
-        );
-
-        setOfferTime(Date.now());
-        setFailed(false);
-      } catch (error) {
-        const cancelled =
-          requestController.signal.aborted ||
-          error?.name === 'CanceledError' ||
-          error?.name === 'AbortError' ||
-          error?.code === 'ERR_CANCELED';
-
-        if (!active || cancelled) {
-          return;
-        }
-
-        setFailed(true);
-      } finally {
-        if (
-          active &&
-          controller === requestController &&
-          !requestController.signal.aborted
-        ) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void refreshOffers();
-
-    const refreshTimer = window.setInterval(() => {
-      void refreshOffers();
-    }, 5 * 60_000);
-
+    const controller = new AbortController();
+    catalogApi.offers(controller.signal)
+      .then((response) => {
+        if (controller.signal.aborted) return;
+        const [offer] = currentCouponOffers(response?.offers);
+        if (!offer) return;
+        const discount = offer.discountType === 'percentage'
+          ? `${offer.discountValue}% off`
+          : `${formatPrice(offer.discountValue)} off`;
+        setCouponMessage(offer.code ? `${offer.code} · ${discount}` : discount);
+      })
+      .catch((error) => {
+        const cancelled = controller.signal.aborted
+          || error?.name === 'CanceledError'
+          || error?.name === 'AbortError'
+          || error?.code === 'ERR_CANCELED';
+        if (!cancelled) setCouponMessage('See the latest offers');
+      });
     return () => {
-      active = false;
-
-      window.clearInterval(refreshTimer);
-      controller?.abort();
+      controller.abort();
     };
   }, []);
 
-  /*
-   * Filter offers using the existing project utility.
-   */
-  const currentOffers = currentCouponOffers(
-    offers,
-    offerTime,
-  );
+  useEffect(() => () => window.clearTimeout(dismissTimerRef.current), []);
 
-  /*
-   * Recalculate when the current offer expires.
-   */
-  useEffect(() => {
-    const nextExpiry = currentOffers.reduce(
-      (soonest, offer) => {
-        if (!offer.expiresAt) {
-          return soonest;
-        }
-
-        const expiry = Date.parse(offer.expiresAt);
-
-        return Number.isFinite(expiry)
-          ? Math.min(soonest, expiry)
-          : soonest;
-      },
-      Infinity,
-    );
-
-    if (!Number.isFinite(nextExpiry)) {
-      return undefined;
-    }
-
-    const timer = window.setTimeout(() => {
-      setOfferTime(Date.now());
-    }, Math.max(0, nextExpiry - offerTime + 10));
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [currentOffers, offerTime]);
-
-  /*
-   * Rotate offers while avoiding automatic movement when:
-   * - Reduced motion is enabled.
-   * - The user hovers over the announcement.
-   * - Keyboard focus is inside the announcement.
-   */
-  useEffect(() => {
-    if (
-      shouldReduceMotion ||
-      isHovered ||
-      hasFocus ||
-      currentOffers.length < 2
-    ) {
-      return undefined;
-    }
-
-    const rotationTimer = window.setInterval(() => {
-      setActiveIndex((index) => (
-        index + 1
-      ) % currentOffers.length);
-    }, 7_000);
-
-    return () => {
-      window.clearInterval(rotationTimer);
-    };
-  }, [
-    currentOffers.length,
-    shouldReduceMotion,
-    isHovered,
-    hasFocus,
-  ]);
-
-  const offer = currentOffers.length
-    ? currentOffers[activeIndex % currentOffers.length]
-    : null;
-
-  const discount = offer
-    ? offer.discountType === 'percentage'
-      ? `${offer.discountValue}% off`
-      : `${formatPrice(offer.discountValue)} off`
-    : '';
-
-  const message = offer
-    ? [
-        offer.description || 'A special offer from Nishree Attire',
-        discount,
-        offer.maxDiscount
-          ? `up to ${formatPrice(offer.maxDiscount)}`
-          : null,
-        offer.code ? `Code ${offer.code}` : null,
-        offer.minimumOrderValue
-          ? `On orders over ${formatPrice(offer.minimumOrderValue)}`
-          : null,
-        offer.isRestricted
-          ? 'Eligible pieces only'
-          : null,
-        offer.expiresAt
-          ? `Until ${formatDate(offer.expiresAt)}`
-          : null,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : failed
-      ? 'Current offers are temporarily unavailable'
-      : loading
-        ? 'Nishree Attire'
-        : 'Nishree Attire · Discover the collection';
-
-  const handleBlur = (event) => {
-    if (
-      !event.currentTarget.contains(event.relatedTarget)
-    ) {
-      setHasFocus(false);
-    }
-  };
-
+  if (!isVisible) return null;
   return (
     <aside
-      className="announcement-bar"
-      aria-label="Current store offers"
-      aria-live={currentOffers.length > 1 ? 'off' : 'polite'}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onFocusCapture={() => setHasFocus(true)}
-      onBlurCapture={handleBlur}
+      className={`announcement-bar${isDismissing ? ' is-dismissing' : ''}`}
+      aria-label="Store announcements"
     >
       <div className="announcement-content">
-        <span className="announcement-label">
-          <Sparkles
-            size={13}
-            aria-hidden="true"
-          />
-          A little something for you
+        <span className="announcement-shipping">
+          <Truck className="announcement-truck" size={14} strokeWidth={1.6} aria-hidden="true" />
+          <span>Free shipping over <strong>₹1,999</strong></span>
         </span>
-
-        <span
-          className="announcement-message"
-          title={message}
-        >
-          {message}
-        </span>
-
-        <Link
-          to="/shop"
-          className="announcement-link"
-        >
-          Explore
-          <ArrowRight
-            size={13}
-            aria-hidden="true"
-          />
+        <Link to="/shop" className="announcement-coupon" title={couponMessage} aria-label="Explore current offers">
+          <span className="announcement-coupon-copy">{couponMessage}</span>
+          <span className="announcement-link-cue"><ArrowRight size={13} aria-hidden="true" /></span>
         </Link>
+        <div className="announcement-actions">
+          <Link to="/contact" className="announcement-help">Need help?</Link>
+          <span className="announcement-currency">INR ₹</span>
+          <button
+            className="announcement-close"
+            type="button"
+            aria-label="Close announcement bar"
+            disabled={isDismissing}
+            onClick={() => {
+              setIsDismissing(true);
+              dismissTimerRef.current = window.setTimeout(() => setIsVisible(false), 200);
+            }}
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </aside>
   );
 }
 
-/* ----------------------------------
-   Main Site Header
----------------------------------- */
+/* -------------------------------------------------------------------------- */
+/* Main site header                                                           */
+/* -------------------------------------------------------------------------- */
 
 export default function SiteHeader() {
   const [scrolled, setScrolled] = useState(
-    () => (
-      typeof window !== 'undefined' &&
-      window.scrollY > 28
-    ),
+    () => typeof window !== 'undefined' && window.scrollY > 20,
   );
-
   const [openPanel, setOpenPanel] = useState(null);
+  const [profileLocationKey, setProfileLocationKey] = useState(null);
+  const [logoutConfirmation, setLogoutConfirmation] = useState(null);
+  const [logoutBusy, setLogoutBusy] = useState(false);
   const [search, setSearch] = useState('');
 
   const menuToggleRef = useRef(null);
+  const accountTriggerRef = useRef(null);
+  const accountPopoverRef = useRef(null);
+  const profileLogoutRef = useRef(null);
+  const mobileLogoutRef = useRef(null);
+  const logoutCancelRef = useRef(null);
   const firstMobileLinkRef = useRef(null);
   const searchToggleRef = useRef(null);
   const searchInputRef = useRef(null);
+  const headerRef = useRef(null);
 
-  const { user } = useAuth();
-  const { itemCount, setDrawerOpen } = useCart();
-
+  const { user, logout } = useAuth();
+  const { itemCount } = useCart();
   const location = useLocation();
   const navigate = useNavigate();
-  const menuOpen =
-    openPanel?.name === 'menu' &&
-    openPanel.locationKey === location.key;
-  const searchOpen =
-    openPanel?.name === 'search' &&
-    openPanel.locationKey === location.key;
 
-  const onHome = location.pathname === '/' || location.pathname === '/home';
-  const isCatalogRoute = location.pathname === '/shop'
-    || location.pathname.startsWith('/collections/');
-  const showSecondaryCategories = location.pathname === '/account'
-    || location.pathname.startsWith('/account/');
+  const menuOpen = (
+    openPanel?.name === 'menu'
+    && openPanel.locationKey === location.key
+  );
+  const searchOpen = (
+    openPanel?.name === 'search'
+    && openPanel.locationKey === location.key
+  );
+  const profileOpen = profileLocationKey === location.key;
+  const logoutConfirmationSource = logoutConfirmation?.locationKey === location.key
+    ? logoutConfirmation.source
+    : null;
 
-  const accountTo = user
-    ? '/account'
-    : '/login';
+  const onHome = (
+    location.pathname === '/'
+    || location.pathname === '/home'
+  );
+  const accountTo = user ? '/account' : '/login';
+  const accountRoute = location.pathname === '/account'
+    || location.pathname.startsWith('/account/')
+    || location.pathname === '/login';
+  const showLogoutAction = Boolean((user || logoutBusy) && accountRoute);
 
-  /*
-   * Toggle transparent/solid header styling on scroll.
-   */
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return undefined;
+
+    const updateHeaderHeight = () => {
+      document.documentElement.style.setProperty(
+        '--site-chrome-height',
+        `${header.getBoundingClientRect().height}px`,
+      );
+    };
+
+    updateHeaderHeight();
+    const observer = new ResizeObserver(updateHeaderHeight);
+    observer.observe(header);
+
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--site-chrome-height');
+    };
+  }, []);
+
+  // Update the header's transparent/solid state without redundant renders.
   useEffect(() => {
     const updateScrollState = () => {
-      const nextScrolled = window.scrollY > 28;
-
+      const nextScrolled = window.scrollY > 20;
       setScrolled((current) => (
-        current === nextScrolled
-          ? current
-          : nextScrolled
+        current === nextScrolled ? current : nextScrolled
       ));
     };
 
     updateScrollState();
-
-    window.addEventListener(
-      'scroll',
-      updateScrollState,
-      { passive: true },
-    );
+    window.addEventListener('scroll', updateScrollState, { passive: true });
 
     return () => {
-      window.removeEventListener(
-        'scroll',
-        updateScrollState,
-      );
+      window.removeEventListener('scroll', updateScrollState);
     };
   }, []);
 
-  /*
-   * Focus the first mobile navigation link when opened.
-   */
+  // Move keyboard focus into an opened mobile menu.
   useEffect(() => {
-    if (!menuOpen) {
-      return undefined;
+    if (menuOpen) {
+      firstMobileLinkRef.current?.focus({ preventScroll: true });
     }
-
-    firstMobileLinkRef.current?.focus({
-      preventScroll: true,
-    });
-
-    return undefined;
   }, [menuOpen]);
 
-  /*
-   * Focus the search input when search opens.
-   */
+  // Move keyboard focus into the search field when search opens.
   useEffect(() => {
-    if (!searchOpen) {
-      return undefined;
+    if (searchOpen) {
+      searchInputRef.current?.focus({ preventScroll: true });
     }
-
-    searchInputRef.current?.focus({
-      preventScroll: true,
-    });
-
-    return undefined;
   }, [searchOpen]);
 
-  /*
-   * Close open panels when the browser history changes.
-   */
+  // Close panels when browser history navigation occurs.
   useEffect(() => {
     const closePanels = () => setOpenPanel(null);
     window.addEventListener('popstate', closePanels);
+
     return () => window.removeEventListener('popstate', closePanels);
   }, []);
 
-  /*
-   * Keyboard accessibility:
-   * Escape closes an open menu or search panel.
-   */
   useEffect(() => {
-    if (!menuOpen && !searchOpen) {
-      return undefined;
+    if (!profileOpen) return undefined;
+    if (logoutConfirmationSource !== 'profile') {
+      profileLogoutRef.current?.focus({ preventScroll: true });
     }
+    const closeOnOutsideClick = (event) => {
+      if (!accountPopoverRef.current?.contains(event.target)) {
+        setProfileLocationKey(null);
+        setLogoutConfirmation(null);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key !== 'Escape' || logoutConfirmationSource === 'profile') return;
+      setProfileLocationKey(null);
+      setLogoutConfirmation(null);
+      accountTriggerRef.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [logoutConfirmationSource, profileOpen]);
+
+  useEffect(() => {
+    if (!logoutConfirmationSource) return undefined;
+    const focusFrame = window.requestAnimationFrame(() => logoutCancelRef.current?.focus({ preventScroll: true }));
+    const closeConfirmationOnEscape = (event) => {
+      if (event.key !== 'Escape' || logoutBusy) return;
+      event.preventDefault();
+      const returnTarget = logoutConfirmationSource === 'profile'
+        ? profileLogoutRef.current
+        : mobileLogoutRef.current;
+      setLogoutConfirmation(null);
+      window.requestAnimationFrame(() => returnTarget?.focus({ preventScroll: true }));
+    };
+    document.addEventListener('keydown', closeConfirmationOnEscape);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      document.removeEventListener('keydown', closeConfirmationOnEscape);
+    };
+  }, [location.key, logoutBusy, logoutConfirmationSource]);
+
+  const requestLogoutConfirmation = (event, source) => {
+    event.preventDefault();
+    setLogoutConfirmation({ source, locationKey: location.key });
+  };
+
+  const cancelLogoutConfirmation = () => {
+    const returnTarget = logoutConfirmationSource === 'profile'
+      ? profileLogoutRef.current
+      : mobileLogoutRef.current;
+    setLogoutConfirmation(null);
+    window.requestAnimationFrame(() => returnTarget?.focus({ preventScroll: true }));
+  };
+
+  const signOut = async () => {
+    if (logoutBusy) return;
+    setLogoutBusy(true);
+    try {
+      await logout();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'You are signed out, but we could not confirm the server session ended.');
+    } finally {
+      setLogoutBusy(false);
+      setLogoutConfirmation(null);
+      setProfileLocationKey(null);
+      setOpenPanel(null);
+      navigate('/login', { replace: true });
+    }
+  };
+
+  // Escape closes whichever header panel is open and restores focus.
+  useEffect(() => {
+    if (!menuOpen && !searchOpen) return undefined;
 
     const handleKeyDown = (event) => {
-      if (event.key !== 'Escape') {
-        return;
-      }
+      if (event.key !== 'Escape') return;
+      if (logoutConfirmationSource === 'mobile') return;
 
-      if (searchOpen) {
-        setOpenPanel(null);
-
-        searchToggleRef.current?.focus({
-          preventScroll: true,
-        });
-      }
-
-      if (menuOpen) {
-        setOpenPanel(null);
-
-        menuToggleRef.current?.focus({
-          preventScroll: true,
-        });
-      }
-    };
-
-    document.addEventListener(
-      'keydown',
-      handleKeyDown,
-    );
-
-    return () => {
-      document.removeEventListener(
-        'keydown',
-        handleKeyDown,
-      );
-    };
-  }, [menuOpen, searchOpen]);
-
-  /*
-   * Search submission.
-   */
-  const submitSearch = useCallback(
-    (event) => {
-      event.preventDefault();
-
-      const term = search.trim();
-
+      setLogoutConfirmation(null);
       setOpenPanel(null);
 
-      navigate(
-        term
-          ? `/shop?search=${encodeURIComponent(term)}`
-          : '/shop',
-      );
-    },
-    [navigate, search],
-  );
+      if (searchOpen) {
+        searchToggleRef.current?.focus({ preventScroll: true });
+      } else if (menuOpen) {
+        menuToggleRef.current?.focus({ preventScroll: true });
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [logoutConfirmationSource, menuOpen, searchOpen]);
+
+  const submitSearch = useCallback((event) => {
+    event.preventDefault();
+    const term = search.trim();
+    setOpenPanel(null);
+
+    navigate(
+      term ? `/shop?search=${encodeURIComponent(term)}` : '/shop',
+    );
+  }, [navigate, search]);
 
   const toggleMenu = () => {
+    if (menuOpen) setLogoutConfirmation(null);
     setOpenPanel((current) => (
-      current?.name === 'menu' && current.locationKey === location.key
+      current?.name === 'menu'
+      && current.locationKey === location.key
         ? null
         : { name: 'menu', locationKey: location.key }
     ));
@@ -470,54 +338,45 @@ export default function SiteHeader() {
 
   const toggleSearch = () => {
     setOpenPanel((current) => (
-      current?.name === 'search' && current.locationKey === location.key
+      current?.name === 'search'
+      && current.locationKey === location.key
         ? null
         : { name: 'search', locationKey: location.key }
     ));
   };
 
   const closeMobileMenu = () => {
+    setLogoutConfirmation(null);
     setOpenPanel(null);
-
-    menuToggleRef.current?.focus({
-      preventScroll: true,
-    });
+    menuToggleRef.current?.focus({ preventScroll: true });
   };
 
   const closeSearch = () => {
     setOpenPanel(null);
-
-    searchToggleRef.current?.focus({
-      preventScroll: true,
-    });
+    searchToggleRef.current?.focus({ preventScroll: true });
   };
 
   return (
     <header
+      ref={headerRef}
       className={[
         'site-chrome',
-        onHome && !scrolled
-          ? 'is-transparent'
-          : 'is-solid',
-        showSecondaryCategories
-          ? 'has-secondary-navigation'
-          : '',
-      ].join(' ')}
+        onHome ? 'is-home-page' : '',
+        onHome && !scrolled ? 'is-at-top' : 'is-solid',
+        menuOpen ? 'has-open-mobile-menu' : '',
+        searchOpen ? 'has-open-search' : '',
+        showLogoutAction ? 'has-account-logout' : '',
+      ].filter(Boolean).join(' ')}
     >
       <AnnouncementBar />
 
-      {/* Main navigation bar */}
       <div className="nav-shell">
         <button
           ref={menuToggleRef}
           className="icon-button mobile-menu-toggle"
           type="button"
           onClick={toggleMenu}
-          aria-label={
-            menuOpen
-              ? 'Close navigation'
-              : 'Open navigation'
-          }
+          aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
           aria-expanded={menuOpen}
           aria-controls="mobile-navigation"
         >
@@ -536,36 +395,29 @@ export default function SiteHeader() {
             responsiveKey="/assets/Nishree Attire Navbar Logo.png"
             pictureClassName="brand-mark-image"
             alt="Nishree Attire"
-            width="84"
-            height="68"
-            sizes="(max-width: 360px) 44px, (max-width: 600px) 51px, (max-width: 800px) 71px, 84px"
+            width="144"
+            height="144"
+            sizes="128px"
+            fetchPriority="high"
             decoding="async"
           />
         </Link>
 
         <nav className="desktop-navigation" aria-label="Main navigation">
-          <NavLink to="/shop">The collection</NavLink>
-          <NavLink to="/product_hub">Product Hub</NavLink>
+          <NavLink to="/shop">Collection</NavLink>
           <NavLink to="/new-arrivals">New arrivals</NavLink>
-          <NavLink to="/find-your-drape">Find Your Drape</NavLink>
-          <NavLink to="/atelier">Our atelier</NavLink>
-          <NavLink to="/about">About us</NavLink>
-          <NavLink to="/contact">Contact us</NavLink>
-          <NavLink to="/blogs">Blogs</NavLink>
+          <NavLink to="/about">Our story</NavLink>
+          <NavLink to="/blogs">Journal</NavLink>
+          <NavLink to="/contact">Contact</NavLink>
         </nav>
 
-        {/* Header actions */}
         <div className="nav-actions">
           <button
             ref={searchToggleRef}
             className="icon-button search-toggle"
             type="button"
             onClick={toggleSearch}
-            aria-label={
-              searchOpen
-                ? 'Close search'
-                : 'Search sarees'
-            }
+            aria-label={searchOpen ? 'Close search' : 'Search the collection'}
             aria-expanded={searchOpen}
             aria-controls="header-search"
           >
@@ -574,64 +426,106 @@ export default function SiteHeader() {
               : <Search size={19} aria-hidden="true" />}
           </button>
 
-          <ThemeToggle />
+          <span className="theme-toggle-wrap">
+            <ThemeToggle />
+          </span>
 
-          <Link
-            to={accountTo}
-            className="icon-button account-link"
-            aria-label={
-              user
-                ? 'Your account'
-                : 'Sign in'
-            }
-          >
-            <UserRound
-              size={19}
-              aria-hidden="true"
-            />
-          </Link>
-
-          {user && (
+          {showLogoutAction ? (
+            <div className="account-profile-control" ref={accountPopoverRef}>
+              <button
+                ref={accountTriggerRef}
+                className="icon-button account-link"
+                type="button"
+                aria-label="Account actions"
+                aria-haspopup={logoutConfirmationSource === 'profile' ? 'dialog' : 'menu'}
+                aria-expanded={profileOpen}
+                aria-controls="account-profile-menu"
+                aria-current={location.pathname === '/account' ? 'page' : undefined}
+                disabled={logoutBusy}
+                onClick={() => {
+                  setLogoutConfirmation(null);
+                  setProfileLocationKey((current) => current === location.key ? null : location.key);
+                }}
+              >
+                <UserRound size={19} aria-hidden="true" />
+              </button>
+              {profileOpen && (
+                <div
+                  className="account-profile-menu"
+                  id="account-profile-menu"
+                  role={logoutConfirmationSource === 'profile' ? 'dialog' : 'menu'}
+                  aria-label={logoutConfirmationSource === 'profile' ? 'Confirm sign out' : 'Account actions'}
+                  aria-labelledby={logoutConfirmationSource === 'profile' ? 'account-profile-logout-title' : undefined}
+                >
+                  <span role="presentation">{logoutBusy ? 'Signing out…' : user?.name || user?.email || 'Signed in'}</span>
+                  {logoutConfirmationSource === 'profile' ? (
+                    <div className="account-profile-logout-confirmation" role="group" aria-labelledby="account-profile-logout-title" aria-busy={logoutBusy}>
+                      <div className="account-profile-logout-copy">
+                        <strong id="account-profile-logout-title">Sign out?</strong>
+                        <span>You'll need to sign in again to continue shopping.</span>
+                      </div>
+                      <div className="account-profile-logout-actions">
+                        <button ref={logoutCancelRef} type="button" className="account-profile-logout-cancel" onClick={cancelLogoutConfirmation} disabled={logoutBusy}>
+                          Stay signed in
+                        </button>
+                        <button type="button" className="account-profile-logout-confirm" onClick={() => void signOut()} disabled={logoutBusy} aria-label={logoutBusy ? 'Signing out' : 'Confirm sign out'}>
+                          {logoutBusy ? <LoaderCircle className="account-logout-spinner" size={15} aria-hidden="true" /> : <LogOut size={15} aria-hidden="true" />}
+                          <span>{logoutBusy ? 'Signing out…' : 'Sign out'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      ref={profileLogoutRef}
+                      type="button"
+                      role="menuitem"
+                      className="account-profile-logout"
+                      onClick={(event) => requestLogoutConfirmation(event, 'profile')}
+                      disabled={logoutBusy}
+                      aria-label="Sign out of your Nishree account"
+                    >
+                      <LogOut size={16} aria-hidden="true" />
+                      <span>Sign out</span>
+                      <ArrowRight className="account-profile-logout-arrow" size={15} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
             <Link
-              to="/wishlist"
-              className="icon-button wishlist-link"
-              aria-label="Your wishlist"
+              to={accountTo}
+              className="icon-button account-link"
+              aria-label={user ? 'Your account' : 'Sign in'}
+              aria-current={location.pathname === accountTo ? 'page' : undefined}
             >
-              <Heart
-                size={19}
-                aria-hidden="true"
-              />
+              <UserRound size={19} aria-hidden="true" />
             </Link>
           )}
 
-          <button
-            className="bag-link"
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label={`Bag ${itemCount}, open shopping bag`}
+          <Link
+            to="/wishlist"
+            className="icon-button wishlist-link"
+            aria-label="Your wishlist"
           >
-            <ShoppingBag
-              size={19}
-              aria-hidden="true"
-            />
+            <Heart size={19} aria-hidden="true" />
+          </Link>
 
-            <span className="bag-label">
-              Bag
-            </span>
-
-            <span
-              className="bag-count"
-              aria-label={`${itemCount} items`}
-            >
+          <Link
+            to="/bag"
+            className="bag-link"
+            aria-label={`Bag ${itemCount}, view your shopping bag`}
+            aria-current={location.pathname === '/bag' ? 'page' : undefined}
+          >
+            <ShoppingBag size={19} aria-hidden="true" />
+            <span className="bag-label">Bag</span>
+            <span className="bag-count" aria-label={`${itemCount} items`}>
               {itemCount}
             </span>
-          </button>
+          </Link>
         </div>
       </div>
 
-      {showSecondaryCategories && <Suspense fallback={null}><SecondaryCategoryNavigation showCatalogLinks={isCatalogRoute} /></Suspense>}
-
-      {/* Expandable search panel */}
       {searchOpen && (
         <form
           id="header-search"
@@ -639,54 +533,32 @@ export default function SiteHeader() {
           onSubmit={submitSearch}
           role="search"
         >
-          <Search
-            size={18}
-            aria-hidden="true"
-          />
-
-          <label
-            className="sr-only"
-            htmlFor="site-search"
-          >
+          <Search size={18} aria-hidden="true" />
+          <label className="sr-only" htmlFor="site-search">
             Search the collection
           </label>
-
           <input
             ref={searchInputRef}
             id="site-search"
             type="search"
             value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-            }}
+            onChange={(event) => setSearch(event.target.value)}
             placeholder="Search the collection"
             autoComplete="off"
           />
-
-          <button
-            type="submit"
-            aria-label="Submit search"
-          >
-            <ArrowRight
-              size={18}
-              aria-hidden="true"
-            />
+          <button type="submit" aria-label="Submit search">
+            <ArrowRight size={18} aria-hidden="true" />
           </button>
-
           <button
             type="button"
             onClick={closeSearch}
             aria-label="Close search"
           >
-            <X
-              size={17}
-              aria-hidden="true"
-            />
+            <X size={17} aria-hidden="true" />
           </button>
         </form>
       )}
 
-      {/* Mobile navigation */}
       <nav
         className={`mobile-navigation${menuOpen ? ' is-open' : ''}`}
         id="mobile-navigation"
@@ -700,19 +572,9 @@ export default function SiteHeader() {
           tabIndex={menuOpen ? 0 : -1}
           onClick={closeMobileMenu}
         >
-          The collection
+          Collection
           <ArrowRight size={16} aria-hidden="true" />
         </NavLink>
-
-        <NavLink
-          to="/product_hub"
-          tabIndex={menuOpen ? 0 : -1}
-          onClick={closeMobileMenu}
-        >
-          Product Hub
-          <ArrowRight size={16} aria-hidden="true" />
-        </NavLink>
-
         <Link
           to="/new-arrivals"
           tabIndex={menuOpen ? 0 : -1}
@@ -721,71 +583,80 @@ export default function SiteHeader() {
           New arrivals
           <ArrowRight size={16} aria-hidden="true" />
         </Link>
-
-        <Link
-          to="/find-your-drape"
-          tabIndex={menuOpen ? 0 : -1}
-          onClick={closeMobileMenu}
-        >
-          Find Your Drape
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-
-        <Link
-          to="/atelier"
-          tabIndex={menuOpen ? 0 : -1}
-          onClick={closeMobileMenu}
-        >
-          Our atelier
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-
         <NavLink
           to="/about"
           tabIndex={menuOpen ? 0 : -1}
           onClick={closeMobileMenu}
         >
-          About us
+          Our story
           <ArrowRight size={16} aria-hidden="true" />
         </NavLink>
-
-        <NavLink
-          to="/contact"
-          tabIndex={menuOpen ? 0 : -1}
-          onClick={closeMobileMenu}
-        >
-          Contact us
-          <ArrowRight size={16} aria-hidden="true" />
-        </NavLink>
-
         <NavLink
           to="/blogs"
           tabIndex={menuOpen ? 0 : -1}
           onClick={closeMobileMenu}
         >
-          Blogs
+          Journal
           <ArrowRight size={16} aria-hidden="true" />
         </NavLink>
-
-        <Link
-          to={accountTo}
+        <NavLink
+          to="/contact"
           tabIndex={menuOpen ? 0 : -1}
           onClick={closeMobileMenu}
         >
-          {user ? 'Your account' : 'Sign in'}
+          Contact
           <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-
-        {user && (
+        </NavLink>
+        {showLogoutAction ? (
+          logoutConfirmationSource === 'mobile' ? (
+            <div className="mobile-navigation-logout-confirmation" id="mobile-logout-confirmation" role="group" aria-labelledby="mobile-logout-confirm-title" aria-busy={logoutBusy}>
+              <div className="mobile-navigation-logout-copy">
+                <strong id="mobile-logout-confirm-title">Sign out?</strong>
+                <span>You'll need to sign in again to continue shopping.</span>
+              </div>
+              <div className="mobile-navigation-logout-actions">
+                <button ref={logoutCancelRef} type="button" className="mobile-navigation-logout-cancel" tabIndex={menuOpen ? 0 : -1} onClick={cancelLogoutConfirmation} disabled={logoutBusy}>
+                  Stay signed in
+                </button>
+                <button type="button" className="mobile-navigation-logout-confirm" tabIndex={menuOpen ? 0 : -1} onClick={() => void signOut()} disabled={logoutBusy} aria-label={logoutBusy ? 'Signing out' : 'Confirm sign out'}>
+                  {logoutBusy ? <LoaderCircle className="account-logout-spinner" size={15} aria-hidden="true" /> : <LogOut size={15} aria-hidden="true" />}
+                  <span>{logoutBusy ? 'Signing out…' : 'Sign out'}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              ref={mobileLogoutRef}
+              type="button"
+              className="mobile-navigation-action account-profile-logout"
+              tabIndex={menuOpen ? 0 : -1}
+              onClick={(event) => requestLogoutConfirmation(event, 'mobile')}
+              disabled={logoutBusy}
+              aria-label="Sign out of your Nishree account"
+            >
+              <span>Sign out</span>
+              <LogOut size={16} aria-hidden="true" />
+            </button>
+          )
+        ) : (
           <Link
-            to="/wishlist"
+            to={accountTo}
             tabIndex={menuOpen ? 0 : -1}
             onClick={closeMobileMenu}
+            aria-current={location.pathname === accountTo ? 'page' : undefined}
           >
-            Saved pieces
-            <Heart size={16} aria-hidden="true" />
+            {user ? 'Your account' : 'Sign in'}
+            <ArrowRight size={16} aria-hidden="true" />
           </Link>
         )}
+        <Link
+          to="/wishlist"
+          tabIndex={menuOpen ? 0 : -1}
+          onClick={closeMobileMenu}
+        >
+          Saved pieces
+          <Heart size={16} aria-hidden="true" />
+        </Link>
       </nav>
     </header>
   );

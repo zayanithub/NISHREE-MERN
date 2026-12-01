@@ -1,97 +1,128 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import {
-  modelSareeImageSources,
   sareeCatalogueProducts,
-  sareeModelProducts,
-  sareeProductImageSources,
+  sareeCategories,
   validateSareeCatalogue,
 } from '../seed/sareeCatalogue.js';
 import { seedSareeCatalogue } from '../seed/seedProducts.js';
+import Inventory from '../models/Inventory.js';
 
-const publicImageDirectory = join(dirname(fileURLToPath(import.meta.url)), '../../Frontend/public/catalogue-preview');
-const publicModelImageDirectory = join(dirname(fileURLToPath(import.meta.url)), '../../Frontend/public/catalogue-models');
+const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const sourceRoot = join(repositoryRoot, 'Frontend/src/assets/Products Images');
+const publicProductImageRoot = join(repositoryRoot, 'Frontend/public/product-images');
 
-test('sample saree catalogue contains 125 unique, richly described product records', () => {
+async function listFiles(directory) {
+  const files = [];
+  async function visit(current) {
+    for (const entry of await readdir(current, { withFileTypes: true })) {
+      const file = join(current, entry.name);
+      if (entry.isDirectory()) await visit(file);
+      else files.push(file);
+    }
+  }
+  await visit(directory);
+  return files;
+}
+
+test('catalogue contains only sourced, unique products and categories', () => {
   assert.equal(validateSareeCatalogue(), true);
-  assert.equal(sareeCatalogueProducts.length, 125);
-  assert.equal(sareeProductImageSources.length, 50);
-  assert.equal(new Set(sareeCatalogueProducts.map((product) => product.sku)).size, 125);
-  assert.equal(new Set(sareeCatalogueProducts.map((product) => product.slug)).size, 125);
-  const imageUrls = new Set(sareeProductImageSources.map((image) => image.storefrontUrl));
-  assert.ok(sareeCatalogueProducts.every((product) => imageUrls.has(product.imageUrl)));
+  assert.equal(sareeCatalogueProducts.length, 475);
+  assert.equal(sareeCategories.length, 12);
+  assert.equal(new Set(sareeCatalogueProducts.map((product) => product.sku)).size, 475);
+  assert.equal(new Set(sareeCatalogueProducts.map((product) => product.slug)).size, 475);
+  assert.equal(sareeCatalogueProducts.filter((product) => product.status === 'draft').length, 11);
+  assert.ok(sareeCatalogueProducts.every((product) => ['active', 'draft'].includes(product.status)));
+  assert.ok(sareeCatalogueProducts.every((product) => !product.tags.includes('catalogue-preview')));
+  assert.ok(sareeCatalogueProducts.every((product) => product.tags.includes('independent-color-product')));
+  assert.ok(sareeCatalogueProducts.filter((product) => product.status === 'draft').every((product) => product.manualReviewReason));
+  assert.equal(sareeCatalogueProducts.reduce((total, product) => total + product.galleryImages.length, 0), 511);
+  assert.equal(new Set(sareeCatalogueProducts.flatMap((product) => product.galleryImages.map((image) => image.sourceFile))).size, 511);
+  assert.equal(sareeCatalogueProducts.filter((product) => product.galleryImages.length > 1).length > 0, true);
+  assert.ok(sareeCatalogueProducts.filter((product) => product.status === 'active').every((product) => product.color));
+  assert.ok(sareeCatalogueProducts.every((product) => product.familySku && product.classificationImageIndexes.length === product.galleryImages.length));
+  const families = new Map();
   for (const product of sareeCatalogueProducts) {
-    assert.ok(product.description.length > 120, `${product.sku} should have a detailed description`);
-    assert.ok(product.shortDescription.length > 40, `${product.sku} should have a short description`);
-    assert.ok(product.imageCredit);
-    assert.ok(product.imageAltText);
-    assert.equal(product.currency, 'INR');
-    assert.equal(product.availableQuantity, 0);
-    assert.equal(product.tags.includes('catalogue-preview'), true);
+    families.set(product.familySku, [...(families.get(product.familySku) || []), product]);
+  }
+  assert.equal(families.size, 23);
+  assert.ok([...families.values()].every((family) => family.filter((product) => product.sku === product.familySku).length === 1));
+});
+
+test('prices and descriptions reflect the paired product detail documents', async () => {
+  const bySlug = new Map(sareeCatalogueProducts.map((product) => [product.slug, product]));
+  assert.equal(bySlug.get('katan-soft-silk-saree').basePrice, 1200);
+  assert.equal(bySlug.get('premium-siroski-fancy-saree').basePrice, 999);
+  assert.equal(bySlug.get('couples-combo-special-love-edition').basePrice, 1399);
+  assert.equal(bySlug.get('original-crepe-saree').basePrice, 600);
+  assert.equal(bySlug.get('plain-soft-silk-saree').basePrice, 470);
+
+  for (const product of sareeCatalogueProducts) {
+    const sourcePath = join(repositoryRoot, product.sourceDocument);
+    const document = (await readFile(sourcePath, 'utf8')).replace(/^\uFEFF/, '');
+    const expectedDescription = document
+      .split(/\r?\n/)
+      .map((line) => line.replace(/\*/g, '').trim())
+      .filter(Boolean)
+      .join('\n');
+    assert.ok(document.includes(product.priceSource), `${product.name} price must come from its source document`);
+    assert.equal(product.description, expectedDescription, `${product.name} should retain every source detail`);
   }
 });
 
-test('every category has at least ten active catalogue previews priced from INR 1,000 to INR 6,000', () => {
-  for (const categorySlug of new Set(sareeCatalogueProducts.map((product) => product.categorySlug))) {
-    const affordableProducts = sareeCatalogueProducts.filter((product) =>
-      product.categorySlug === categorySlug
-      && product.status === 'active'
-      && product.basePrice >= 1000
-      && product.basePrice <= 6000,
-    );
-    assert.ok(affordableProducts.length >= 10, `${categorySlug} should have at least ten affordable products`);
-    assert.ok(affordableProducts.filter((product) => product.slug.startsWith('preview-')).every((product) =>
-      product.tags.includes('price-unverified') && product.availableQuantity === 0,
-    ));
+test('source image scan accounts for every distinct product image', async () => {
+  const sourceFiles = await listFiles(sourceRoot);
+  const sourceImages = sourceFiles.filter((file) => /\.(jpe?g|png|webp|avif)$/i.test(file));
+  const sourceDocuments = sourceFiles.filter((file) => file.toLowerCase().endsWith('product detials.txt'));
+  assert.equal(sourceImages.length, 566);
+  assert.equal(sourceDocuments.length, 24);
+  assert.equal(sareeCatalogueProducts.reduce((total, product) => total + product.sourceImageCount, 0), 511);
+  assert.equal(
+    sareeCatalogueProducts.reduce((total, product) => total + product.galleryImages.length, 0),
+    sareeCatalogueProducts.reduce((total, product) => total + product.uniqueSourceImageCount, 0),
+  );
+
+  for (const product of sareeCatalogueProducts) {
+    assert.ok(product.galleryImages.length > 0 && product.galleryImages.length <= 100, product.name);
+    assert.equal(product.primaryImageUrl, product.galleryImages[0].url);
+    assert.equal(product.uniqueSourceImageCount, product.galleryImages.length);
+    for (const image of product.galleryImages) {
+      const path = join(publicProductImageRoot, image.url.replace('/product-images/', '').replaceAll('/', '\\'));
+      const bytes = await readFile(path);
+      assert.ok(bytes.length > 5000, `${image.url} should be optimized and non-empty`);
+      assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+      assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+      assert.ok((await stat(path)).isFile());
+    }
   }
 });
 
-test('model saree photos are grouped into ten zero-stock draft products', () => {
-  assert.equal(sareeModelProducts.length, 10);
-  assert.equal(modelSareeImageSources.length, 30);
-  assert.equal(new Set(sareeModelProducts.map((product) => product.sku)).size, 10);
-  for (const product of sareeModelProducts) {
-    assert.equal(product.status, 'draft');
-    assert.equal(product.basePrice, 0);
-    assert.equal(product.availableQuantity, 0);
-    assert.equal(product.galleryImages.length, 3);
-    assert.match(product.description, /not been verified/i);
+test('every configured product source maps to an existing image file', async () => {
+  for (const product of sareeCatalogueProducts) {
+    for (const image of product.galleryImages) {
+      const sourcePath = join(sourceRoot, image.sourceFile.replaceAll('/', '\\'));
+      assert.ok((await stat(sourcePath)).isFile(), `${relative(sourceRoot, sourcePath)} should exist`);
+    }
   }
 });
 
-test('all catalogue preview image files exist and have a supported image signature', () => {
-  for (const image of sareeProductImageSources) {
-    const path = join(publicImageDirectory, image.fileName);
-    const bytes = readFileSync(path);
-    assert.ok(statSync(path).size > 5000, `${image.fileName} should not be empty or a broken placeholder`);
-    const isJpeg = bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-    const isWebp = bytes.length > 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
-    assert.ok(isJpeg || isWebp, `${image.fileName} should be a valid JPEG or WebP file`);
-  }
-});
-
-test('all 30 model saree photos are copied to the public product image directory', () => {
-  for (const image of modelSareeImageSources) {
-    const path = join(publicModelImageDirectory, image.fileName);
-    const bytes = readFileSync(path);
-    assert.ok(statSync(path).size > 5000, `${image.fileName} should not be empty`);
-    assert.ok(bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff, `${image.fileName} should be a valid JPEG`);
-  }
-});
-
-test('catalogue seed dry run validates the dataset without connecting to MongoDB', async () => {
+test('catalogue seed dry run validates without connecting to MongoDB', async () => {
   const result = await seedSareeCatalogue({ dryRun: true });
   assert.deepEqual(result, {
     dryRun: true,
-    categories: 9,
-    products: 135,
-    modelProducts: 10,
-    modelImages: 30,
-    initialStock: 0,
-    refreshImages: false,
-    refreshProducts: false,
+    categories: 12,
+    products: 475,
+    manualReviewProducts: 11,
+    productImages: sareeCatalogueProducts.reduce((total, product) => total + product.galleryImages.length, 0),
+    initialStock: 10,
   });
+});
+
+test('new inventory records start at zero units and warn below ten', () => {
+  const inventory = new Inventory();
+  assert.equal(inventory.quantity, 0);
+  assert.equal(inventory.lowStockThreshold, 10);
 });

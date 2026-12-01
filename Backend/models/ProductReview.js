@@ -9,6 +9,12 @@ const productReviewSchema = new mongoose.Schema(
       index: true,
     },
 
+    productName: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -45,6 +51,18 @@ const productReviewSchema = new mongoose.Schema(
       trim: true,
       maxlength: 2000,
       default: "",
+    },
+
+    images: {
+      type: [{
+        url: { type: String, required: true },
+        publicId: { type: String, required: true },
+      }],
+      default: [],
+      validate: {
+        validator: (images) => images.length <= 5,
+        message: "A review can include no more than 5 images.",
+      },
     },
 
     isVerifiedPurchase: {

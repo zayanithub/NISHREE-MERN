@@ -8,6 +8,8 @@ const invoiceItemSchema = new mongoose.Schema(
       default: null,
     },
 
+    hsnCode: { type: String, trim: true, default: "" },
+
     variant: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "ProductVariant",
@@ -22,8 +24,8 @@ const invoiceItemSchema = new mongoose.Schema(
 
     sku: {
       type: String,
-      required: true,
       trim: true,
+      default: "",
     },
 
     quantity: {
@@ -78,6 +80,13 @@ const invoiceAddressSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const sellerSnapshotSchema = new mongoose.Schema({
+  storeName: { type: String, default: "" },
+  address: { type: String, default: "" },
+  state: { type: String, default: "" },
+  gstin: { type: String, default: "" },
+}, { _id: false });
+
 const invoiceSchema = new mongoose.Schema(
   {
     invoiceNumber: {
@@ -90,10 +99,10 @@ const invoiceSchema = new mongoose.Schema(
     order: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Order",
-      required: true,
-      unique: true,
+      default: null,
     },
 
+    customOrder: { type: mongoose.Schema.Types.ObjectId, ref: "CustomOrder", default: null },
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -109,9 +118,9 @@ const invoiceSchema = new mongoose.Schema(
 
     customerEmail: {
       type: String,
-      required: true,
       lowercase: true,
       trim: true,
+      default: "",
     },
 
     customerPhone: {
@@ -119,6 +128,8 @@ const invoiceSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+
+    sellerDetails: { type: sellerSnapshotSchema, default: () => ({}) },
 
     billingAddress: {
       type: invoiceAddressSchema,
@@ -158,11 +169,18 @@ const invoiceSchema = new mongoose.Schema(
       min: 0,
     },
 
+    cgstAmount: { type: Number, default: 0, min: 0 },
+    sgstAmount: { type: Number, default: 0, min: 0 },
+    igstAmount: { type: Number, default: 0, min: 0 },
+
     shippingAmount: {
       type: Number,
       default: 0,
       min: 0,
     },
+
+    codFee: { type: Number, default: 0, min: 0 },
+    platformFee: { type: Number, default: 0, min: 0 },
 
     totalAmount: {
       type: Number,
@@ -178,7 +196,7 @@ const invoiceSchema = new mongoose.Schema(
 
     paymentMethod: {
       type: String,
-      enum: ["razorpay", "cod"],
+      enum: ["razorpay", "phonepe", "cod"],
       required: true,
     },
 
@@ -188,10 +206,23 @@ const invoiceSchema = new mongoose.Schema(
       required: true,
     },
 
+    status: {
+      type: String,
+      enum: ["draft", "issued"],
+      default: "draft",
+      index: true,
+    },
+
     issuedAt: {
       type: Date,
-      required: true,
-      default: Date.now,
+      default: null,
+    },
+
+    pdf: {
+      storageKey: { type: String, default: null },
+      sha256: { type: String, default: null },
+      fileSize: { type: Number, default: null, min: 0 },
+      generatedAt: { type: Date, default: null },
     },
 
     notes: {
@@ -206,6 +237,8 @@ const invoiceSchema = new mongoose.Schema(
   }
 );
 
+invoiceSchema.index({ order: 1 }, { unique: true, partialFilterExpression: { order: { $type: "objectId" } } });
+invoiceSchema.index({ customOrder: 1 }, { unique: true, partialFilterExpression: { customOrder: { $type: "objectId" } } });
 invoiceSchema.index({ user: 1, issuedAt: -1 });
 
 const Invoice = mongoose.model("Invoice", invoiceSchema);

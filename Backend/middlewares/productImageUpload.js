@@ -1,5 +1,6 @@
 import multer from "multer";
 import path from "node:path";
+import { MAX_PRODUCT_IMAGE_UPLOAD_COUNT } from "../config/productImageLimits.js";
 
 /*
 |--------------------------------------------------------------------------
@@ -8,7 +9,7 @@ import path from "node:path";
 */
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB per image
-const MAX_IMAGES = 5;
+const MAX_IMAGES = MAX_PRODUCT_IMAGE_UPLOAD_COUNT;
 
 /*
 |--------------------------------------------------------------------------

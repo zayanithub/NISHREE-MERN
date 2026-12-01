@@ -206,7 +206,7 @@ const lowStockPipeline = (limit) => [
   },
   {
     $match: {
-      $expr: { $lte: ["$availableQuantity", "$lowStockThreshold"] },
+      $expr: { $lt: ["$availableQuantity", 10] },
     },
   },
   {

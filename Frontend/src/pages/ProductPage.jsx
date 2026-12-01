@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { AlertCircle, ArrowRight, Check, Copy, Heart, LoaderCircle, MapPin, Minus, Plus, ShoppingBag, Star, Tag, Zap } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, Copy, Heart, LoaderCircle, MapPin, Minus, Plus, ShoppingBag, Star, Tag, Truck, Zap } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { catalogApi } from '../api/catalogApi';
@@ -17,7 +17,7 @@ import ProductGallery from '../components/ProductGallery';
 import { formatDate, formatPrice, productImage } from '../utils/format';
 import { currentCouponOffers } from '../utils/couponOffers';
 import { useStoreSettings } from '../settings/useStoreSettings';
-import { recordRecentlyViewedProduct } from '../utils/recentlyViewed';
+import { getTamilNaduPincodeDetails } from '../utils/deliveryEstimate';
 import { absoluteSiteUrl, SITE_ORIGIN, useSeoMeta } from '../utils/seo';
 import './ProductPage.css';
 
@@ -98,7 +98,15 @@ export default function ProductPage() {
   const [adding, setAdding] = useState(false);
   const [pincode, setPincode] = useState('');
   const [pincodeResult, setPincodeResult] = useState(null);
+  const [pincodeChecking, setPincodeChecking] = useState(false);
   const actionLock = useRef(false);
+  const pincodeCheckLock = useRef(false);
+  const pincodeCheckTimer = useRef(null);
+
+  useEffect(() => () => {
+    if (pincodeCheckTimer.current !== null) window.clearTimeout(pincodeCheckTimer.current);
+    pincodeCheckLock.current = false;
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -108,6 +116,7 @@ export default function ProductPage() {
       setError('');
       setRelatedProducts(null);
       setRelatedError('');
+      setQuantity(1);
       const gallery = found?.images || [];
       setActiveImage(gallery.find((image) => image.isPrimary)?.url || gallery[0]?.url || productImage(found));
       setVariantId('');
@@ -116,10 +125,6 @@ export default function ProductPage() {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [slug]);
-
-  useEffect(() => {
-    if (product?.slug === slug) recordRecentlyViewedProduct(product.slug);
-  }, [product?.slug, slug]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -167,13 +172,17 @@ export default function ProductPage() {
     return () => controller.abort();
   }, [slug]);
 
-  const selectedVariant = useMemo(() => product?.variants?.find((variant) => String(variant._id) === String(variantId)), [product, variantId]);
+  const productVariants = useMemo(
+    () => product?.tags?.includes('independent-color-product') ? [] : product?.variants || [],
+    [product],
+  );
+  const selectedVariant = useMemo(() => productVariants.find((variant) => String(variant._id) === String(variantId)), [productVariants, variantId]);
   const currentOffers = useMemo(() => currentCouponOffers(offers, offerTime), [offers, offerTime]);
   const images = useMemo(() => {
     const values = [
       ...(product?.primaryImage?.url ? [{ ...product.primaryImage, altText: product.imageAltText, isPrimary: true }] : []),
       ...(product?.images || []),
-      ...(product?.variants || []).map((variant) => variant.image?.url ? variant.image : null).filter(Boolean),
+      ...productVariants.map((variant) => variant.image?.url ? variant.image : null).filter(Boolean),
     ];
     const seen = new Set();
     return values.filter((image) => {
@@ -181,7 +190,7 @@ export default function ProductPage() {
       seen.add(image.url);
       return true;
     });
-  }, [product]);
+  }, [product, productVariants]);
   const showGalleryImage = (imageUrlOrIndex) => {
     const image = typeof imageUrlOrIndex === 'number'
       ? images[imageUrlOrIndex]
@@ -196,12 +205,13 @@ export default function ProductPage() {
   const savingsPercent = savings ? Math.round(savings / listPrice * 100) : 0;
   const rawAvailableQuantity = selectedVariant?.availableQuantity ?? product?.availableQuantity;
   const availableQuantity = Number(rawAvailableQuantity ?? 0);
+  const maximumQuantity = Math.min(20, availableQuantity);
+  const isLowStock = availableQuantity > 0 && availableQuantity < 10;
   const hasKnownAvailability = rawAvailableQuantity !== undefined
     && rawAvailableQuantity !== null
     && String(rawAvailableQuantity).trim() !== ''
     && Number.isFinite(Number(rawAvailableQuantity))
     && Number(rawAvailableQuantity) >= 0;
-  const isCataloguePreview = product?.tags?.includes('catalogue-preview');
   const isSaved = product ? has(product._id) : false;
   const productDescription = product
     ? product.seoDescription || product.shortDescription || product.description
@@ -284,7 +294,7 @@ export default function ProductPage() {
     path: `/products/${encodeURIComponent(product?.slug || slug)}`,
     image: images[0]?.url || '/homepage-images/saree-flatlay.jpg',
     type: 'product',
-    robots: !product || isCataloguePreview ? 'noindex,follow' : 'index,follow',
+    robots: !product ? 'noindex,follow' : 'index,follow',
     structuredData: productStructuredData,
   });
 
@@ -311,7 +321,7 @@ export default function ProductPage() {
     try { await toggle(product._id); } catch { /* Wishlist provider reports the failed request. */ }
   };
   const addToBag = async (goToCheckout = false) => {
-    if (product?.variants?.length && !selectedVariant) { toast.info('Please choose a colour or blouse option first.'); return; }
+    if (productVariants.length && !selectedVariant) { toast.info('Please choose an available option first.'); return; }
     if (actionLock.current) return;
     actionLock.current = true;
     setAdding(true);
@@ -328,19 +338,39 @@ export default function ProductPage() {
 
   const checkPincode = (event) => {
     event.preventDefault();
-    const normalized = pincode.trim();
-    if (!/^[1-9]\d{5}$/.test(normalized)) {
+    if (pincodeCheckLock.current) return;
+    if (!/^[1-9]\d{5}$/.test(pincode)) {
       setPincodeResult({ status: 'invalid' });
       return;
     }
-    setPincodeResult({ status: 'unconfirmed', pincode: normalized });
+
+    pincodeCheckLock.current = true;
+    setPincodeChecking(true);
+    setPincodeResult(null);
+    pincodeCheckTimer.current = window.setTimeout(() => {
+      const details = getTamilNaduPincodeDetails(pincode);
+      if (!details) {
+        setPincodeResult({ status: 'unavailable', pincode });
+      } else {
+        setPincodeResult({
+          status: 'success',
+          pincode,
+          message: details.isChennai
+            ? 'Delivery available in Chennai – Expected delivery in 3–4 days.'
+            : 'Delivery available – Expected delivery in 5–10 days.',
+        });
+      }
+      setPincodeChecking(false);
+      pincodeCheckLock.current = false;
+      pincodeCheckTimer.current = null;
+    }, 120);
   };
 
   if (loading || loadedSlug !== slug) return <div className="page-loading"><LoadingState label="Unfolding the details…" /></div>;
   if (error || !product) return <div className="page-wrap"><ErrorState message={error || 'This piece is no longer available.'} onRetry={() => window.location.reload()} /></div>;
 
   return <div className="page-wrap product-detail-page">
-    <div className="breadcrumbs"><Link to="/">Home</Link><span>/</span><Link to="/shop">The collection</Link><span>/</span><span>{product.name}</span></div>
+      <div className="breadcrumbs"><Link to="/">Home</Link><span>/</span><Link to={product.category?.slug ? `/collections/${product.category.slug}` : '/shop'}>{product.category?.name || 'The collection'}</Link><span>/</span><span>{product.name}</span></div>
     <div className="product-detail-grid">
       <ProductGallery
         images={images}
@@ -358,41 +388,48 @@ export default function ProductPage() {
         {reviewSummary?.reviewCount > 0 && <a className="review-jump" href="#customer-reviews"><Star size={14} fill="currentColor" /> {Number(reviewSummary.averageRating).toFixed(1)} <span>({reviewSummary.reviewCount} {reviewSummary.reviewCount === 1 ? 'review' : 'reviews'})</span></a>}
         <div className="detail-price"><strong>{formatPrice(currentPrice, product.currency)}</strong>{listPrice > currentPrice && <del>{formatPrice(listPrice, product.currency)}</del>}{savings > 0 && <span className="detail-savings">{savingsPercent}% off · Save {formatPrice(savings, product.currency)}</span>}</div>
         <section className="product-offers" aria-labelledby="product-offers-heading">
-          <h2 id="product-offers-heading">Current offers</h2>
+          <div className="product-offers-heading"><div><span className="product-offers-kicker"><Tag size={13} aria-hidden="true" /> FOR THIS PIECE</span><h2 id="product-offers-heading">Current offers</h2></div><span className="product-offer-count">{offersLoading ? '…' : currentOffers.length}</span></div>
           {offersLoading ? <p className="product-offers-status" role="status">Checking current offers…</p> : offersError ? <p className="product-offers-status is-error" role="alert">{offersError}</p> : currentOffers.length ? <div className="product-offer-list">{currentOffers.map((offer) => <article className="product-offer-card" key={offer.code}>
             <span className="product-offer-discount"><Tag size={14} />{offer.discountType === 'percentage' ? `${offer.discountValue}% off` : `${formatPrice(offer.discountValue)} off`}</span>
             <strong className="product-offer-code">{offer.code}</strong>
             <button className="product-offer-copy" type="button" onClick={() => void copyOfferCode(offer.code)} aria-label={`Copy coupon code ${offer.code}`}><Copy size={13} /> Copy code</button>
           </article>)}</div> : <p className="product-offers-status">There are no current offers. Check back soon.</p>}
         </section>
-        {isCataloguePreview && <p className="catalogue-preview-note">Sample catalogue preview. This image, description, material, colour and price are illustrative references; current product details and stock are not confirmed. Please <Link to="/contact">contact Nishree Attire</Link> before ordering.</p>}
-        <p className={`availability-note${availableQuantity < 1 ? ' is-unavailable' : ''}`}>{availableQuantity > 0 ? <Check size={15} /> : null}{availableQuantity > 0 ? `${availableQuantity} available` : 'Currently out of stock — contact us to check availability.'}</p>
-        {product.color && <div className="detail-attribute"><span>Colour</span><strong>{product.color}</strong></div>}
-        {product.material && <div className="detail-attribute"><span>Fabric</span><strong>{product.material}</strong></div>}
-        {product.sareeLength && <div className="detail-attribute"><span>Saree length</span><strong>{product.sareeLength}</strong></div>}
-        {product.blouseIncluded && <div className="detail-attribute"><span>Blouse</span><strong>{product.blouseType === 'stitched' ? 'Stitched blouse' : product.blouseType === 'unstitched' ? 'Unstitched blouse piece' : 'Included'}</strong></div>}
-        {product.variants?.length > 0 && <fieldset className="variant-picker"><legend>Choose an option</legend><div className="variant-options">{product.variants.map((variant) => <button type="button" key={variant._id} className={`variant-option${String(variant._id) === String(variantId) ? ' is-selected' : ''}`} onClick={() => { setVariantId(String(variant._id)); if (variant.image?.url) setActiveImage(variant.image.url); }} aria-pressed={String(variant._id) === String(variantId)}>{variant.colorCode && <span className="variant-swatch" style={{ backgroundColor: variant.colorCode }} />}{variant.name}{variant.blouseOption && <small>{variant.blouseOption.replaceAll('_', ' ')}</small>}</button>)}</div></fieldset>}
+        <p className={`availability-note${availableQuantity < 1 ? ' is-unavailable' : ''}${isLowStock ? ' is-low-stock' : ''}`}>{availableQuantity > 0 ? <Check size={15} /> : null}{availableQuantity > 0 ? isLowStock ? `Only ${availableQuantity} left` : availableQuantity === 10 ? '10 in stock' : `${availableQuantity} available` : 'Currently out of stock — contact us to check availability.'}</p>
+        <section className="product-specifications" aria-labelledby="product-specifications-heading">
+          <h2 id="product-specifications-heading">Details at a glance</h2>
+          <dl className="product-specification-list">
+            {product.color && <div className="detail-attribute"><dt>Colour</dt><dd>{product.color}</dd></div>}
+            {product.colorDetails && <div className="detail-attribute"><dt>Design detail</dt><dd>{product.colorDetails}</dd></div>}
+            {product.material && <div className="detail-attribute"><dt>Fabric</dt><dd>{product.material}</dd></div>}
+            {product.sareeLength && <div className="detail-attribute"><dt>Saree length</dt><dd>{product.sareeLength}</dd></div>}
+            {product.blouseIncluded && <div className="detail-attribute"><dt>Blouse</dt><dd>{product.blouseType === 'stitched' ? 'Stitched blouse' : product.blouseType === 'unstitched' ? 'Unstitched blouse piece' : 'Included'}</dd></div>}
+          </dl>
+        </section>
+        {productVariants.length > 0 && <fieldset className="variant-picker"><legend>Choose an option</legend><div className="variant-options">{productVariants.map((variant) => <button type="button" key={variant._id} className={`variant-option${String(variant._id) === String(variantId) ? ' is-selected' : ''}`} onClick={() => { setVariantId(String(variant._id)); setQuantity(1); if (variant.image?.url) setActiveImage(variant.image.url); }} aria-pressed={String(variant._id) === String(variantId)}>{variant.colorCode && <span className="variant-swatch" style={{ backgroundColor: variant.colorCode }} />}{variant.name}{variant.blouseOption && <small>{variant.blouseOption.replaceAll('_', ' ')}</small>}</button>)}</div></fieldset>}
         <div className="purchase-row">
           <div className="purchase-quantity-row">
             <div className="purchase-quantity-heading">
               <span className="purchase-quantity-label">Product quantity</span>
               <button type="button" className={`icon-button detail-heart${isSaved ? ' is-saved' : ''}`} onClick={save} aria-label={isSaved ? 'Remove from wishlist' : 'Save to wishlist'} aria-pressed={isSaved}><Heart size={19} fill={isSaved ? 'currentColor' : 'none'} /></button>
             </div>
-            <div className="quantity-control" role="group" aria-label="Product quantity"><button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))}><Minus size={15} /></button><span aria-live="polite">{quantity}</span><button type="button" aria-label="Increase quantity" disabled={quantity >= 20 || quantity >= availableQuantity} onClick={() => setQuantity((value) => Math.min(20, availableQuantity, value + 1))}><Plus size={15} /></button></div>
+            <div className="quantity-control" role="group" aria-label={`Product quantity, maximum ${maximumQuantity}`}><button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))}><Minus size={15} /></button><span aria-live="polite">{quantity}</span><button type="button" aria-label="Increase quantity" disabled={quantity >= maximumQuantity} onClick={() => setQuantity((value) => Math.min(maximumQuantity, value + 1))}><Plus size={15} /></button></div>
           </div>
           <div className="purchase-buttons">
-            <button type="button" className="button button-primary" onClick={() => void addToBag()} disabled={adding || availableQuantity < 1 || Boolean(product.variants?.length && !selectedVariant)} aria-busy={adding}>{adding ? <LoaderCircle className="product-action-spinner" size={17} /> : <ShoppingBag size={17} />}{adding ? 'Adding to bag…' : availableQuantity > 0 ? 'Add to bag' : 'Out of stock'}</button>
-            <button type="button" className="button button-buy-now" onClick={() => void addToBag(true)} disabled={adding || availableQuantity < 1 || Boolean(product.variants?.length && !selectedVariant)} aria-busy={adding}>{adding ? <LoaderCircle className="product-action-spinner" size={17} /> : <Zap size={17} />}{adding ? 'Please wait…' : 'Buy now'}</button>
+            <button type="button" className="button button-primary" onClick={() => void addToBag()} disabled={adding || availableQuantity < 1 || Boolean(productVariants.length && !selectedVariant)} aria-busy={adding}>{adding ? <LoaderCircle className="product-action-spinner" size={17} /> : <ShoppingBag size={17} />}{adding ? 'Adding to bag…' : availableQuantity > 0 ? 'Add to bag' : 'Out of stock'}</button>
+            <button type="button" className="button button-buy-now" onClick={() => void addToBag(true)} disabled={adding || availableQuantity < 1 || Boolean(productVariants.length && !selectedVariant)} aria-busy={adding}>{adding ? <LoaderCircle className="product-action-spinner" size={17} /> : <Zap size={17} />}{adding ? 'Please wait…' : 'Buy now'}</button>
           </div>
         </div>
-        <form className="delivery-checker" onSubmit={checkPincode} noValidate>
-          <label htmlFor="delivery-pincode">Check Delivery Availability</label>
+        <form className="delivery-checker" onSubmit={checkPincode} noValidate aria-busy={pincodeChecking}>
+          <label htmlFor="delivery-pincode"><Truck size={17} aria-hidden="true" /> Check Delivery Availability</label>
           <div className="delivery-checker-controls">
-            <div className="delivery-pincode-input"><MapPin size={17} aria-hidden="true" /><input id="delivery-pincode" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={pincode} onChange={(event) => { setPincode(event.target.value.replace(/\D/g, '').slice(0, 6)); setPincodeResult(null); }} placeholder="Enter your 6-digit PIN code" aria-describedby={pincodeResult ? 'delivery-pincode-message' : undefined} /></div>
-            <button type="submit" className="button button-outline"><MapPin size={15} /> Check</button>
+            <div className="delivery-pincode-input"><MapPin size={17} aria-hidden="true" /><input id="delivery-pincode" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={pincode} disabled={pincodeChecking} onChange={(event) => { setPincode(event.target.value); setPincodeResult(null); }} placeholder="Enter your 6-digit PIN code" aria-describedby={pincodeResult || pincodeChecking ? 'delivery-pincode-message' : undefined} /></div>
+            <button type="submit" className="button button-outline" disabled={pincodeChecking}>{pincodeChecking ? <><LoaderCircle className="product-action-spinner" size={15} /> Checking</> : <><MapPin size={15} /> Check</>}</button>
           </div>
           {pincodeResult?.status === 'invalid' && <p id="delivery-pincode-message" className="delivery-checker-result is-error" role="alert"><AlertCircle size={17} /> Please enter a valid 6-digit PIN code.</p>}
-          {pincodeResult?.status === 'unconfirmed' && <p id="delivery-pincode-message" className="delivery-checker-result is-unconfirmed" role="status"><AlertCircle size={17} /><span>We can’t confirm delivery availability for PIN code {pincodeResult.pincode} online yet. <Link to="/contact">Please contact us</Link> to check.</span></p>}
+          {pincodeChecking && <p id="delivery-pincode-message" className="delivery-checker-result is-loading" role="status"><LoaderCircle className="product-action-spinner" size={17} /> Checking the local Tamil Nadu PIN directory…</p>}
+          {pincodeResult?.status === 'success' && <p id="delivery-pincode-message" className="delivery-checker-result is-success" role="status"><Check size={17} /><span>{pincodeResult.message}</span></p>}
+          {pincodeResult?.status === 'unavailable' && <p id="delivery-pincode-message" className="delivery-checker-result is-unavailable" role="status"><AlertCircle size={17} /><span>We couldn’t verify delivery for PIN code {pincodeResult.pincode} in our Tamil Nadu directory. <Link to="/contact">Please contact us</Link> to confirm.</span></p>}
         </form>
         <div className="product-detail-divider" />
         <details className="detail-accordion" open><summary>About this piece</summary><p>{product.description}</p></details>

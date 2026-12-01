@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -14,25 +14,29 @@ import {
   LockKeyhole,
   Mail,
   MapPin,
+  MessageCircle,
   Phone,
   Printer,
   RotateCcw,
-  ShieldCheck,
   Sparkles,
   Truck,
 } from 'lucide-react';
 import { useStoreSettings } from '../settings/useStoreSettings';
 import SocialLinks from '../components/SocialLinks';
-import contactImage from '../assets/saree shop image.jpg';
-import aboutShowroom from '../assets/saree showroom images.webp';
-import aboutPortrait from '../assets/saree girl image.jpg';
+import aboutShowcaseImage from '../assets/Nishree Creations_ A Luxe Saree Showcase.png';
 import { contactApi } from '../api/contactApi';
 import { normalizeApiError } from '../api/client';
+import ResponsiveImage from '../components/ResponsiveImage';
+import { Reveal } from '../components/Reveal';
 import './PolicyPages.css';
+import './AboutStory.css';
+import './ContactPage.css';
+import '../account/account-design.css';
 
 const contactSchema = z.object({
   fullName: z.string().trim().min(2, 'Enter your full name.').max(100),
   email: z.string().trim().email('Enter a valid email address.').max(254),
+  phone: z.string().trim().max(20, 'Enter a phone number with up to 20 characters.').refine((phone) => !phone || /^\+?[\d()\s.-]{7,20}$/.test(phone), 'Enter a valid phone number.').optional(),
   subject: z.string().trim().min(3, 'Enter a subject.').max(150),
   message: z.string().trim().min(10, 'Please add a little more detail.').max(3000),
 });
@@ -49,25 +53,21 @@ const policyPresentation = {
     eyebrow: 'A clear way to shop',
     description: 'The details that help make every Nishree Attire purchase feel considered and straightforward.',
     icon: FileText,
-    navDescription: 'Shopping terms',
   },
   privacy: {
     eyebrow: 'Your privacy, respected',
     description: 'Learn how information is handled when you browse, shop, or get in touch with us.',
     icon: LockKeyhole,
-    navDescription: 'Your information',
   },
   returns: {
     eyebrow: 'Thoughtful aftercare',
     description: 'Everything you need to know about return requests, refunds, and post-purchase support.',
     icon: RotateCcw,
-    navDescription: 'Returns and refunds',
   },
   shipping: {
     eyebrow: 'From our atelier to your door',
     description: 'A helpful guide to order processing, dispatch, and delivery from Nishree Attire.',
     icon: Truck,
-    navDescription: 'Shipping and delivery',
   },
 };
 
@@ -84,30 +84,22 @@ function renderPolicyLine(line) {
   });
 }
 
-function PolicyContent({ content }) {
+function parsePolicyContent(content, policyKey) {
   const blocks = [];
   let paragraph = [];
   let list = [];
+  let headingIndex = 0;
 
   const flushParagraph = () => {
     if (!paragraph.length) return;
     const text = paragraph.join(' ').trim();
-    const isLead = text.endsWith(':');
-    blocks.push(
-      isLead
-        ? <p className="store-policy-lead" key={`lead-${blocks.length}`}><strong><em>{renderPolicyLine(text)}</em></strong></p>
-        : <p key={`paragraph-${blocks.length}`}>{renderPolicyLine(text)}</p>,
-    );
+    blocks.push({ type: 'paragraph', text, isLead: text.endsWith(':') });
     paragraph = [];
   };
 
   const flushList = () => {
     if (!list.length) return;
-    blocks.push(
-      <ul key={`list-${blocks.length}`}>
-        {list.map((item, index) => <li key={`${index}-${item}`}>{renderPolicyLine(item)}</li>)}
-      </ul>,
-    );
+    blocks.push({ type: 'list', items: list });
     list = [];
   };
 
@@ -124,13 +116,14 @@ function PolicyContent({ content }) {
       flushParagraph();
       flushList();
       const depth = heading[1].split('.').length;
-      const Heading = depth > 1 ? 'h4' : 'h3';
-      blocks.push(
-        <Heading className={`store-policy-section-heading${depth > 1 ? ' is-subheading' : ''}`} key={`heading-${blocks.length}`}>
-          <span>{heading[1]}</span>
-          {heading[2]}
-        </Heading>,
-      );
+      headingIndex += 1;
+      blocks.push({
+        type: 'heading',
+        id: `${policyKey}-section-${headingIndex}`,
+        number: heading[1],
+        title: heading[2],
+        depth,
+      });
       return;
     }
 
@@ -148,21 +141,64 @@ function PolicyContent({ content }) {
   flushParagraph();
   flushList();
 
-  return <div className="store-policy-copy">{blocks}</div>;
+  return blocks;
+}
+
+function PolicyContent({ blocks, contentRef }) {
+  return (
+    <div className="store-policy-copy" ref={contentRef}>
+      {blocks.map((block, index) => {
+        if (block.type === 'heading') {
+          const Heading = block.depth > 1 ? 'h4' : 'h3';
+          return (
+            <Heading
+              className={`store-policy-section-heading${block.depth > 1 ? ' is-subheading' : ''}`}
+              data-policy-section={block.depth === 1 ? 'true' : undefined}
+              id={block.id}
+              key={block.id}
+            >
+              <span aria-hidden="true">{block.number}</span>
+              <span>{block.title}</span>
+            </Heading>
+          );
+        }
+
+        if (block.type === 'list') {
+          return (
+            <ul key={`list-${index}`}>
+              {block.items.map((item, itemIndex) => (
+                <li key={`${itemIndex}-${item}`}>{renderPolicyLine(item)}</li>
+              ))}
+            </ul>
+          );
+        }
+
+        return (
+          <p className={block.isLead ? 'store-policy-lead' : undefined} key={`paragraph-${index}`}>
+            {block.isLead
+              ? <strong><em>{renderPolicyLine(block.text)}</em></strong>
+              : renderPolicyLine(block.text)}
+          </p>
+        );
+      })}
+    </div>
+  );
 }
 
 function AmbientPage({ eyebrow, children, className = '' }) {
   return (
-    <div className={`ambient-page relative isolate overflow-hidden bg-[#fffaf7] px-4 pb-14 pt-[150px] text-stone-800 sm:px-6 sm:pb-20 sm:pt-[160px] ${className}`}>
-      <div className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(circle_at_8%_18%,rgba(126,31,32,0.15),transparent_24%),radial-gradient(circle_at_94%_13%,rgba(238,174,157,0.45),transparent_24%),radial-gradient(circle_at_50%_100%,rgba(204,171,128,0.27),transparent_35%)]" />
-      <div className="pointer-events-none absolute -left-24 top-32 -z-10 h-64 w-64 rounded-full bg-[#f2b6a6]/40 blur-3xl motion-safe:animate-pulse" />
-      <div className="pointer-events-none absolute -right-28 bottom-6 -z-10 h-72 w-72 rounded-full bg-[#cfb07c]/30 blur-3xl motion-safe:animate-pulse [animation-delay:700ms]" />
+    <div className={`ambient-page relative isolate overflow-hidden bg-[#F2E8DA] px-4 pb-14 pt-[150px] text-stone-800 sm:px-6 sm:pb-20 sm:pt-[160px] ${className}`}>
+      <div className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(circle_at_8%_18%,rgba(59, 36, 24, 0.150),transparent_24%),radial-gradient(circle_at_94%_13%,rgba(242, 232, 218, 0.450),transparent_24%),radial-gradient(circle_at_50%_100%,rgba(59, 36, 24, 0.270),transparent_35%)]" />
+      <div className="pointer-events-none absolute -left-24 top-32 -z-10 h-64 w-64 rounded-full bg-[#F2E8DA]/40 blur-3xl motion-safe:animate-pulse" />
+      <div className="pointer-events-none absolute -right-28 bottom-6 -z-10 h-72 w-72 rounded-full bg-[#3B2418]/30 blur-3xl motion-safe:animate-pulse [animation-delay:700ms]" />
 
       <div className="relative mx-auto max-w-5xl">
-        <div className="mb-4 flex items-center gap-2 text-[0.65rem] font-bold uppercase tracking-[0.22em] text-[#8b463d]">
-          <Sparkles size={14} aria-hidden="true" />
-          {eyebrow}
-        </div>
+        {eyebrow && (
+          <div className="mb-4 flex items-center gap-2 text-[0.65rem] font-bold uppercase tracking-[0.22em] text-[#3B2418]">
+            <Sparkles size={14} aria-hidden="true" />
+            {eyebrow}
+          </div>
+        )}
         {children}
       </div>
     </div>
@@ -172,7 +208,7 @@ function AmbientPage({ eyebrow, children, className = '' }) {
 function PageHeading({ children, description }) {
   return (
     <>
-      <h1 className="max-w-3xl text-4xl font-bold leading-[1.08] tracking-tight text-[#571c1a] sm:text-5xl">
+      <h1 className="max-w-3xl text-4xl font-bold leading-[1.08] tracking-tight text-[#3B2418] sm:text-5xl">
         {children}
       </h1>
       {description && <p className="mt-5 max-w-2xl text-base leading-7 text-stone-600 sm:text-lg">{description}</p>}
@@ -180,58 +216,145 @@ function PageHeading({ children, description }) {
   );
 }
 
-const primaryButton = 'group inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#6f1d1b] via-[#923d34] to-[#bc725c] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#7a2928]/20 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#7a2928]/30 focus:outline-none focus:ring-4 focus:ring-[#bb6c5c]/30';
+const storyPoints = [
+  {
+    number: '01',
+    title: 'Start with the feeling',
+    description: 'Maybe it is a celebration, a gift, or simply a colour you love. Explore the collection by the details that speak to you, and let the occasion be yours.',
+  },
+  {
+    number: '02',
+    title: 'Know what you are choosing',
+    description: 'We aim to make the available fabric, fit, care and product details easy to find—so the little questions do not get in the way of choosing.',
+  },
+  {
+    number: '03',
+    title: 'Feel supported after checkout',
+    description: 'See order updates in your account, check the delivery estimate shown for your PIN code, or contact the team when you need help.',
+  },
+];
+
+const brandPromises = [
+  {
+    icon: BadgeCheck,
+    title: 'Quality First',
+    description: 'We believe every saree should reflect the beauty of its fabric, weave and finish. Quality remains at the heart of what we offer.',
+  },
+  {
+    icon: Sparkles,
+    title: 'Thoughtful Value',
+    description: 'We believe beautiful sarees should come with thoughtful pricing, making the experience of choosing something special more accessible.',
+  },
+  {
+    icon: HeartHandshake,
+    title: 'Trust & Care',
+    description: 'From discovering your saree to receiving support after your purchase, we want every interaction with Nishree to feel clear, reassuring and dependable.',
+  },
+];
 
 export function AboutPage() {
   return (
-    <AmbientPage eyebrow="A Nishree story" className="about-editorial-page">
-      <section className="about-editorial-hero" aria-label="Nishree Attire">
-        <div className="about-editorial-hero-image">
-          <img
-            src={aboutShowroom}
-            alt="Sarees displayed in a warmly lit Nishree showroom"
-            width="1242"
-            height="1242"
+    <div className="nishree-story-page">
+      <div className="nishree-story-shell">
+        <Reveal as="header" className="story-intro" variant="fade" distance={12}>
+          <span className="story-eyebrow">A Nishree Attire story</span>
+          <h1>Nishree Story</h1>
+          <div className="story-ornament" aria-hidden="true"><span /><i /><span /></div>
+        </Reveal>
+
+        <Reveal as="figure" className="story-showcase" variant="editorial" distance={18}>
+          <ResponsiveImage
+            src={aboutShowcaseImage}
+            responsiveKey="/assets/Nishree Creations_ A Luxe Saree Showcase.png"
+            pictureClassName="story-showcase-picture"
+            alt="An elegant Nishree saree showcase, arranged in a warm and thoughtfully curated boutique"
+            width="1940"
+            height="811"
+            sizes="(max-width: 720px) 100vw, min(1240px, 92vw)"
             fetchPriority="high"
+            loading="eager"
+            decoding="async"
           />
-          <span>THE NISHREE EDIT · 01</span>
-        </div>
-        <div className="about-editorial-banner-action">
-          <div>
-            <span className="about-editorial-kicker">A Nishree story</span>
-            <p>Discover a saree for your next special moment.</p>
+          <figcaption><span>Craft, colour, and a story in every drape</span><span>Nishree Creations</span></figcaption>
+        </Reveal>
+
+        <Reveal as="section" className="story-narrative" variant="editorial" distance={20} aria-labelledby="story-narrative-title">
+          <span className="story-eyebrow">Where our story begins</span>
+          <h2 id="story-narrative-title">A story rooted in quality, value and trust.</h2>
+          <div className="story-body">
+            <p>Nishree began with a simple belief: beautiful sarees should bring together exceptional <strong>quality</strong> and thoughtful pricing, making elegance more accessible to everyone.</p>
+            <p>Built on generations of silk expertise, Nishree is an expression of <strong>heritage</strong>, <strong>trust</strong> and <strong>craftsmanship</strong>.</p>
+            <p>Every part of Nishree reflects our commitment to helping you find sarees that make you feel confident, beautiful and completely satisfied.</p>
+            <p>Our journey is guided by one simple thought: quality should never feel out of reach, and every saree should be worth choosing.</p>
           </div>
-          <Link className={`${primaryButton} about-collection-button`} to="/shop">
-            Explore the collection <ArrowRight size={17} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
+        </Reveal>
 
-      <div className="about-editorial-ribbon" aria-label="Our focus"><span>Curated with intention</span><i /><span>Clear by design</span><i /><span>Here when you need us</span></div>
+        <section className="story-points" aria-labelledby="story-points-title">
+          <Reveal as="header" className="story-section-heading" variant="fade" distance={14}>
+            <span className="story-eyebrow">The way we see it</span>
+            <h2 id="story-points-title">Our point of view</h2>
+            <div className="story-ornament" aria-hidden="true"><span /><i /><span /></div>
+          </Reveal>
+          <div className="story-points-grid">
+            {storyPoints.map((point, index) => (
+              <Reveal
+                as="article"
+                className="story-point-card"
+                key={point.number}
+                variant="editorial"
+                distance={16}
+                delay={index * 0.1}
+              >
+                <span className="story-card-number">{point.number}</span>
+                <h3>{point.title}</h3>
+                <p>{point.description}</p>
+                <span className="story-card-rule" aria-hidden="true" />
+              </Reveal>
+            ))}
+          </div>
+        </section>
 
-      <section className="about-chapters">
-        <header className="about-chapters-heading"><span className="eyebrow">Our point of view</span><h2>Good style should feel<br />personal, not complicated.</h2></header>
-        <div className="about-chapter-list">
-          <article><span className="about-chapter-number">01</span><div><h3>Start with the feeling</h3><p>Maybe it is a celebration, a gift, or simply a colour you love. Explore the collection by the details that speak to you, and let the occasion be yours.</p></div><Sparkles size={20} /></article>
-          <article><span className="about-chapter-number">02</span><div><h3>Know what you are choosing</h3><p>We aim to make the available fabric, fit, care and product details easy to find—so the little questions do not get in the way of choosing.</p></div><ShieldCheck size={20} /></article>
-          <article><span className="about-chapter-number">03</span><div><h3>Feel supported after checkout</h3><p>See order updates in your account, check the delivery estimate shown for your PIN code, or contact the team when you need help.</p></div><HeartHandshake size={20} /></article>
-        </div>
-      </section>
+        <section className="story-promise" aria-labelledby="story-promise-title">
+          <Reveal as="header" className="story-section-heading story-promise-heading" variant="fade" distance={14}>
+            <span className="story-eyebrow">What guides us</span>
+            <h2 id="story-promise-title">The Nishree promise</h2>
+            <p>Thoughtfully chosen. Beautifully crafted. Made to be treasured.</p>
+          </Reveal>
+          <div className="story-promise-grid">
+            {brandPromises.map(({ icon: Icon, title, description }, index) => (
+              <Reveal
+                as="article"
+                className="story-promise-card"
+                key={title}
+                variant="editorial"
+                distance={16}
+                delay={index * 0.1}
+              >
+                <Icon size={22} strokeWidth={1.5} aria-hidden="true" />
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </Reveal>
+            ))}
+          </div>
+        </section>
 
-      <section className="about-editorial-image-break">
-        <img src={aboutPortrait} alt="A model wearing a richly detailed saree in a festive setting" loading="lazy" decoding="async" width="1184" height="888" />
-        <div><span className="eyebrow">A note from Nishree</span><p>“The right drape is the one that lets you feel most like yourself.”</p><Link to="/contact">Tell us what you are looking for <ArrowRight size={15} /></Link></div>
-      </section>
-
-      <section className="about-promise-grid">
-        <div className="about-promise-intro"><span className="eyebrow">What we stand for</span><h2>Thoughtful at every step.</h2><p>These are the things we keep working to make clearer, kinder and more useful for every customer.</p></div>
-        <article><span>OUR AIM</span><Sparkles size={19} /><h3>Curate, don&apos;t overwhelm.</h3><p>Bring together distinctive sarees and the details that help each one find its person.</p></article>
-        <article><span>OUR AIM</span><Truck size={19} /><h3>Make delivery clearer.</h3><p>Show estimates as guidance, then confirm the final PIN-code serviceability before dispatch.</p></article>
-        <article><span>OUR AIM</span><HeartHandshake size={19} /><h3>Keep care close.</h3><p>Make it straightforward to ask a question, find order updates or reach our team.</p></article>
-      </section>
-
-      <section className="about-editorial-cta"><div><span className="eyebrow">Your story starts here</span><h2>Find the piece that feels like you.</h2><p>Browse at your pace. If you need a hand, we are only a message away.</p></div><Link className="about-cta-link" to="/shop">Explore the collection <ArrowRight size={17} /></Link></section>
-    </AmbientPage>
+        <Reveal as="section" className="story-invitation" variant="editorial" distance={18} aria-labelledby="story-invitation-title">
+          <div className="story-invitation-copy">
+            <span className="story-eyebrow">Your story starts here</span>
+            <h2 id="story-invitation-title">Find a saree that feels like you.</h2>
+            <p>Explore the Nishree collection and discover pieces that bring together heritage, colour, craftsmanship and personal style.</p>
+          </div>
+          <div className="story-invitation-actions">
+            <Link className="story-cta-button" to="/shop">
+              Explore the Collection <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+            <Link className="story-cta-button" to="/new-arrivals">
+              Discover New Arrivals <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          </div>
+        </Reveal>
+      </div>
+    </div>
   );
 }
 
@@ -241,7 +364,7 @@ export function ContactPage() {
   const [successMessage, setSuccessMessage] = useState('');
   const { register, handleSubmit, formState: { errors, isSubmitting }, reset } = useForm({
     resolver: zodResolver(contactSchema),
-    defaultValues: { fullName: '', email: '', subject: '', message: '' },
+    defaultValues: { fullName: '', email: '', phone: '', subject: '', message: '' },
   });
 
   const submit = async (values) => {
@@ -257,62 +380,74 @@ export function ContactPage() {
   };
 
   const contactItems = [
-    { label: 'Email', value: settings.supportEmail, href: `mailto:${settings.supportEmail}`, icon: Mail },
-    { label: 'Phone', value: settings.supportPhone, href: `tel:${String(settings.supportPhone || '').replace(/[^\d+]/g, '')}`, icon: Phone },
+    { label: 'Email', value: settings.supportEmail, href: settings.supportEmail ? `mailto:${settings.supportEmail}` : '', icon: Mail },
+    { label: 'Phone', value: settings.supportPhone, href: settings.supportPhone ? `tel:${String(settings.supportPhone).replace(/[^\d+]/g, '')}` : '', icon: Phone },
+    { label: 'WhatsApp', value: 'Message our team', href: whatsappUrl, icon: MessageCircle, external: true },
     { label: 'Business address', value: settings.businessAddress, icon: MapPin },
   ];
 
   return (
-    <AmbientPage eyebrow="We would love to hear from you">
-      <PageHeading description="For saree enquiries, order questions or support, please get in touch with the team.">
-        Contact Nishree Attire<span className="text-[#bf715c]">.</span>
-      </PageHeading>
+    <div className="contact-page">
+      <div className="contact-page-shell">
+        <header className="contact-page-intro">
+          <span className="contact-page-kicker">GET IN TOUCH</span>
+          <h1>We would love to hear from you</h1>
+          <span className="contact-page-divider" aria-hidden="true"><i /></span>
+          <p>Questions about a piece or an order? Our team is here to help you find the right answer.</p>
+        </header>
 
-      <div className="contact-layout">
-        <form className="contact-form" onSubmit={handleSubmit(submit)} noValidate>
-          <div className="contact-form-heading">
-            <span className="eyebrow">Send us a note</span>
-            <h2>How can we help?</h2>
-            <p>Share a little about what you need. Your message will go directly to our store support team.</p>
-          </div>
-          <div className="contact-form-two-columns">
-            <label htmlFor="contact-full-name">Full name<input id="contact-full-name" autoComplete="name" aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? 'contact-name-error' : undefined} {...register('fullName')} />{errors.fullName && <span className="field-error" id="contact-name-error">{errors.fullName.message}</span>}</label>
-            <label htmlFor="contact-email">Email address<input id="contact-email" type="email" autoComplete="email" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'contact-email-error' : undefined} {...register('email')} />{errors.email && <span className="field-error" id="contact-email-error">{errors.email.message}</span>}</label>
-          </div>
-          <label htmlFor="contact-subject">Subject<input id="contact-subject" maxLength={150} aria-invalid={Boolean(errors.subject)} aria-describedby={errors.subject ? 'contact-subject-error' : undefined} {...register('subject')} />{errors.subject && <span className="field-error" id="contact-subject-error">{errors.subject.message}</span>}</label>
-          <label htmlFor="contact-message">Message<textarea id="contact-message" rows={6} maxLength={3000} aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? 'contact-message-error' : undefined} {...register('message')} />{errors.message && <span className="field-error" id="contact-message-error">{errors.message.message}</span>}</label>
-          {successMessage && <p className="contact-success-message" role="status">{successMessage}</p>}
-          <button className={`${primaryButton} contact-submit`} type="submit" disabled={isSubmitting}>
-            <span className="relative">{isSubmitting ? 'Sending your message…' : 'Submit message'}</span>
-            {!isSubmitting && <ArrowRight className="relative" size={17} aria-hidden="true" />}
-          </button>
-        </form>
+        <section className="contact-columns" aria-label="Contact Nishree Attire">
+          <aside className="contact-details" aria-labelledby="contact-details-heading">
+            <span className="contact-section-kicker">NISHREE ATTIRE</span>
+            <h2 id="contact-details-heading">Get In Touch</h2>
+            <p className="contact-details-intro">We'd love to hear from you. Our team is always happy to help.</p>
+            <div className="contact-detail-list">
+              {contactItems.filter(({ value }) => value).map(({ label, value, href, icon: Icon, external }) => {
+                const content = (
+                  <>
+                    <span className="contact-detail-icon"><Icon size={18} aria-hidden="true" /></span>
+                    <span className="contact-detail-copy"><small>{label}</small><strong>{value}</strong></span>
+                    {href && <ArrowUpRight className="contact-detail-arrow" size={15} aria-hidden="true" />}
+                  </>
+                );
+                return href
+                  ? <a key={label} className="contact-detail-item" href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>{content}</a>
+                  : <div key={label} className="contact-detail-item">{content}</div>;
+              })}
+            </div>
+          </aside>
 
-        <aside className="contact-information" aria-label="Nishree support information">
-          <div className="contact-editorial-image">
-            <img src={contactImage} alt="A glimpse into the Nishree Attire saree collection" loading="lazy" decoding="async" />
-            <span>Thoughtfully chosen, beautifully worn.</span>
-          </div>
-          <div className="contact-information-cards">
-            {contactItems.map(({ label, value, href, icon: Icon }) => {
-              const content = <><span className="contact-information-icon"><Icon size={18} aria-hidden="true" /></span><span><small>{label}</small><strong>{value || 'Please contact us through WhatsApp.'}</strong></span></>;
-              return href && value
-                ? <a key={label} className="contact-information-card" href={href}>{content}</a>
-                : <div key={label} className="contact-information-card">{content}</div>;
-            })}
-          </div>
-          <div className="contact-social-links">
-            <a className="contact-whatsapp-button" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M20.52 3.48A11.89 11.89 0 0 0 12.06 0C5.48 0 .13 5.34.13 11.92c0 2.1.55 4.16 1.59 5.97L0 24l6.27-1.64a11.9 11.9 0 0 0 5.78 1.47h.01c6.57 0 11.92-5.35 11.92-11.92a11.85 11.85 0 0 0-3.46-8.43ZM12.06 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.72.97.99-3.63-.23-.37a9.88 9.88 0 1 1 8.37 4.62Zm5.42-7.4c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.76.96-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.79.37-.27.3-1.04 1.02-1.04 2.47s1.07 2.87 1.22 3.07c.15.2 2.1 3.2 5.09 4.49.71.3 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.75-.72 2-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z" />
-              </svg>
-              <span>Enquire on WhatsApp</span>
-            </a>
-            <SocialLinks className="contact-brand-socials" settings={{ ...settings, whatsappUrl }} labelled />
-          </div>
-        </aside>
+          <form className="contact-page-form" onSubmit={handleSubmit(submit)} noValidate aria-busy={isSubmitting}>
+            <div className="contact-form-heading">
+              <span className="contact-section-kicker">SEND US A NOTE</span>
+              <h2>How can we help?</h2>
+              <p>Your message will go directly to our store support team.</p>
+            </div>
+            <div className="contact-form-two-columns">
+              <label htmlFor="contact-full-name">Full name<input id="contact-full-name" autoComplete="name" maxLength={100} placeholder="Your name" required aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? 'contact-name-error' : undefined} {...register('fullName')} />{errors.fullName && <span className="field-error" id="contact-name-error">{errors.fullName.message}</span>}</label>
+              <label htmlFor="contact-email">Email address<input id="contact-email" type="email" autoComplete="email" maxLength={254} placeholder="you@example.com" required aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'contact-email-error' : undefined} {...register('email')} />{errors.email && <span className="field-error" id="contact-email-error">{errors.email.message}</span>}</label>
+            </div>
+            <div className="contact-form-two-columns">
+              <label htmlFor="contact-subject">Subject<input id="contact-subject" maxLength={150} placeholder="What can we help with?" required aria-invalid={Boolean(errors.subject)} aria-describedby={errors.subject ? 'contact-subject-error' : undefined} {...register('subject')} />{errors.subject && <span className="field-error" id="contact-subject-error">{errors.subject.message}</span>}</label>
+              <label htmlFor="contact-phone"><span className="contact-field-label">Phone number <small>Optional</small></span><input id="contact-phone" type="tel" autoComplete="tel" maxLength={20} placeholder="Your phone number" aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'contact-phone-error' : undefined} {...register('phone')} />{errors.phone && <span className="field-error" id="contact-phone-error">{errors.phone.message}</span>}</label>
+            </div>
+            <label htmlFor="contact-message">Message<textarea id="contact-message" rows={6} maxLength={3000} placeholder="Share a few details so our team can help." required aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? 'contact-message-error' : undefined} {...register('message')} />{errors.message && <span className="field-error" id="contact-message-error">{errors.message.message}</span>}</label>
+            {successMessage && <p className="contact-success-message" role="status">{successMessage}</p>}
+            <button className="contact-submit" type="submit" disabled={isSubmitting}>
+              <span>{isSubmitting ? 'Sending your message…' : 'Submit message'}</span>
+              {!isSubmitting && <ArrowRight size={17} aria-hidden="true" />}
+            </button>
+          </form>
+        </section>
+
+        <section className="contact-social-section" aria-labelledby="contact-social-heading">
+          <span className="contact-section-kicker">STAY CONNECTED</span>
+          <h2 id="contact-social-heading">Follow Nishree Creations</h2>
+          <span className="contact-page-divider" aria-hidden="true"><i /></span>
+          <SocialLinks className="contact-page-social-links" settings={{ ...settings, whatsappUrl }} size="lg" />
+        </section>
       </div>
-    </AmbientPage>
+    </div>
   );
 }
 
@@ -329,15 +464,15 @@ const faqs = [
 export function FAQPage() {
   return (
     <AmbientPage eyebrow="A few helpful answers">
-      <PageHeading>Frequently asked questions<span className="text-[#bf715c]">.</span></PageHeading>
+      <PageHeading>Frequently asked questions<span className="text-[#3B2418]">.</span></PageHeading>
       <div className="mt-10 grid gap-3">
         {faqs.map(({ question, answer }) => (
-            <details key={question} className="group rounded-2xl border border-[#ead9c6] bg-white/80 px-5 shadow-[0_10px_30px_rgba(94,34,31,0.06)] transition duration-300 open:border-[#c28c76] open:shadow-[0_16px_36px_rgba(94,34,31,0.12)] sm:px-6">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-base font-semibold text-[#67221f] marker:content-none">
+            <details key={question} className="group rounded-2xl border border-[#F2E8DA] bg-white/80 px-5 shadow-[0_10px_30px_rgba(59, 36, 24, 0.060)] transition duration-300 open:border-[#3B2418] open:shadow-[0_16px_36px_rgba(59, 36, 24, 0.120)] sm:px-6">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-base font-semibold text-[#3B2418] marker:content-none">
                 {question}
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#fae7de] text-[#7a2928] transition duration-300 group-open:rotate-180 group-open:bg-[#7a2928] group-open:text-white"><ChevronDown size={18} aria-hidden="true" /></span>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F2E8DA] text-[#3B2418] transition duration-300 group-open:rotate-180 group-open:bg-[#3B2418] group-open:text-white"><ChevronDown size={18} aria-hidden="true" /></span>
               </summary>
-              <p className="border-t border-[#f0e2d4] pb-5 pt-4 text-sm leading-7 text-stone-600 [&_a]:font-semibold [&_a]:text-[#7a2928] [&_a]:underline [&_a]:decoration-[#d7a28e] [&_a]:underline-offset-4">{answer}</p>
+              <p className="border-t border-[#F2E8DA] pb-5 pt-4 text-sm leading-7 text-stone-600 [&_a]:font-semibold [&_a]:text-[#3B2418] [&_a]:underline [&_a]:decoration-[#3B2418] [&_a]:underline-offset-4">{answer}</p>
             </details>
         ))}
       </div>
@@ -350,95 +485,172 @@ export function PoliciesPage() {
   const settings = useStoreSettings();
   const sectionAliases = { cod: 'terms', refunds: 'returns', damaged: 'returns' };
   const requestedKey = sectionAliases[section] || section;
-  const publishedPolicies = Object.entries(policyTitles).filter(([key]) => (
-    settings.policies?.[key]?.isPublished && settings.policies[key].content.trim()
-  ));
-  const selectedKey = publishedPolicies.some(([key]) => key === requestedKey)
+  const routePolicyKey = Object.prototype.hasOwnProperty.call(policyTitles, requestedKey)
     ? requestedKey
-    : publishedPolicies[0]?.[0] || 'terms';
+    : 'terms';
+  const publishedPolicies = Object.entries(policyTitles).filter(([key]) => {
+    const policy = settings.policies?.[key];
+    return policy?.isPublished && typeof policy.content === 'string' && policy.content.trim();
+  });
+  const selectedKey = publishedPolicies.some(([key]) => key === routePolicyKey)
+    ? routePolicyKey
+    : publishedPolicies[0]?.[0] || routePolicyKey;
   const selected = {
     title: policyTitles[selectedKey],
     content: settings.policies?.[selectedKey]?.content || '',
+    updatedAt: settings.policies?.[selectedKey]?.updatedAt || null,
   };
   const presentation = policyPresentation[selectedKey] || policyPresentation.terms;
   const PolicyIcon = presentation.icon;
   const selectedIndex = Object.keys(policyTitles).indexOf(selectedKey);
+  const policyBlocks = useMemo(
+    () => parsePolicyContent(selected.content, selectedKey),
+    [selected.content, selectedKey],
+  );
+  const policySections = policyBlocks.filter((block) => block.type === 'heading' && block.depth === 1);
+  const [activeSection, setActiveSection] = useState('');
+  const policyContentRef = useRef(null);
+  const phoneHref = settings.supportPhone?.replace(/[^\d+]/g, '');
+  const updatedDate = selected.updatedAt && Number.isFinite(Date.parse(selected.updatedAt))
+    ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+      .format(new Date(selected.updatedAt))
+    : null;
+
+  useEffect(() => {
+    const headings = policyContentRef.current?.querySelectorAll('[data-policy-section="true"]');
+    if (!headings?.length) {
+      setActiveSection('');
+      return undefined;
+    }
+
+    setActiveSection(headings[0].id);
+    if (!('IntersectionObserver' in window)) return undefined;
+
+    const observer = new IntersectionObserver((entries) => {
+      const visibleHeadings = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((left, right) => left.boundingClientRect.top - right.boundingClientRect.top);
+      if (visibleHeadings[0]) setActiveSection(visibleHeadings[0].target.id);
+    }, { rootMargin: '-18% 0px -70% 0px', threshold: 0 });
+
+    headings.forEach((heading) => observer.observe(heading));
+    return () => observer.disconnect();
+  }, [policyBlocks]);
+
+  if (!settings.storeSettingsLoaded) {
+    return (
+      <AmbientPage eyebrow="" className="store-policies-page">
+        <div className="store-policy-shell">
+          <div className="store-policy-loading" role="status" aria-live="polite">
+            <span className="store-policy-loading-mark" aria-hidden="true" />
+            <p>Loading the latest policy information…</p>
+          </div>
+        </div>
+      </AmbientPage>
+    );
+  }
 
   return (
-    <AmbientPage eyebrow="The details, made clear" className="store-policies-page">
-      <header className="store-policy-heading">
-        <div className="store-policy-heading-copy">
-          <span className="store-policy-overline">
-            <span className="store-policy-overline-mark"><Sparkles size={13} aria-hidden="true" /></span>
-            CUSTOMER CARE <i /> POLICY {String(selectedIndex + 1).padStart(2, '0')} / {String(Object.keys(policyTitles).length).padStart(2, '0')}
-          </span>
-          <p className="store-policy-kicker">{presentation.eyebrow}</p>
-          <h1>{selected.title}<span>.</span></h1>
-          <p className="store-policy-description">{presentation.description}</p>
-        </div>
-        <div className="store-policy-seal">
-          <span className="store-policy-seal-icon"><PolicyIcon size={20} aria-hidden="true" /></span>
-          <span>Made clear,<br />with care</span>
-        </div>
-      </header>
+    <AmbientPage eyebrow="" className="store-policies-page">
+      <div className="store-policy-shell">
+        <Reveal as="header" className="store-policy-hero" variant="editorial" distance={12} duration={0.6}>
+          <div className="store-policy-hero-meta">
+            <span className="store-policy-hero-brand"><Sparkles size={14} aria-hidden="true" /> NISHREE ATTIRE <i /> CUSTOMER CARE</span>
+            <span className={`store-policy-published${settings.policies?.[selectedKey]?.isPublished ? ' is-published' : ''}`}>
+              <BadgeCheck size={14} aria-hidden="true" />
+              {settings.policies?.[selectedKey]?.isPublished ? 'Published policy' : 'Policy information'}
+            </span>
+          </div>
+          <p className="store-policy-hero-overline">The details, made clear</p>
+          <p className="store-policy-hero-kicker">{presentation.eyebrow}</p>
+          <h1>{selected.title}<span aria-hidden="true">.</span></h1>
+          <p className="store-policy-hero-description">{presentation.description}</p>
+          <div className="store-policy-hero-footnote">
+            <span><PolicyIcon size={15} aria-hidden="true" /> Policy {String(selectedIndex + 1).padStart(2, '0')} of {String(Object.keys(policyTitles).length).padStart(2, '0')}</span>
+            {updatedDate && <time dateTime={selected.updatedAt}>Last updated {updatedDate}</time>}
+          </div>
+        </Reveal>
 
-      <div className="store-policies-layout">
-        <nav className="store-policy-nav" aria-label="Policy pages">
-          <div className="store-policy-nav-heading">
-            <span className="store-policy-nav-title">Your guide</span>
-            <span className="store-policy-nav-count">{publishedPolicies.length} topics</span>
-          </div>
-          {publishedPolicies.map(([key, title]) => {
-            const active = key === selectedKey;
-            const ItemIcon = policyPresentation[key]?.icon || FileText;
-            return (
-              <Link
-                key={key}
-                aria-current={active ? 'page' : undefined}
-                to={`/policies/${key}`}
-                className={`store-policy-nav-link${active ? ' is-active' : ''}`}
-              >
-                <span className="store-policy-nav-icon"><ItemIcon size={16} aria-hidden="true" /></span>
-                <span className="store-policy-nav-copy">
-                  <strong>{title}</strong>
-                  <small>{policyPresentation[key]?.navDescription}</small>
-                </span>
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-            );
-          })}
-          {!publishedPolicies.length && <p className="store-policy-empty">Policies are being prepared. Please contact us if you need help.</p>}
-          <div className="store-policy-nav-note">
-            <BadgeCheck size={16} aria-hidden="true" />
-            <span>Clear information, whenever you need it.</span>
-          </div>
-        </nav>
-        <article className="store-policy-sheet" aria-labelledby="store-policy-document-title">
-          <header>
-            <span className="store-policy-category"><PolicyIcon size={15} aria-hidden="true" /> NISHREE ATTIRE <i /> POLICY DOCUMENT</span>
-            <button type="button" className="store-policy-print" onClick={() => window.print()}><Printer size={15} /> Print policy</button>
-          </header>
-          <div className="store-policy-sheet-body">
-            <div className="store-policy-document-heading">
-              <span className="store-policy-document-index">{String(selectedIndex + 1).padStart(2, '0')}</span>
-              <div>
-                <span className="store-policy-document-label">{presentation.eyebrow}</span>
-                <h2 id="store-policy-document-title">{selected.title}</h2>
+        <div className="store-policies-layout">
+          <article className="store-policy-sheet" aria-labelledby="store-policy-document-title">
+            <header className="store-policy-sheet-header">
+              <span className="store-policy-category"><PolicyIcon size={16} aria-hidden="true" /> Policy document</span>
+              <button type="button" className="store-policy-print" onClick={() => window.print()}>
+                <Printer size={15} aria-hidden="true" /> Print policy
+              </button>
+            </header>
+            <div className="store-policy-sheet-body">
+              <div className="store-policy-document-heading">
+                <span className="store-policy-document-index">{String(selectedIndex + 1).padStart(2, '0')}</span>
+                <div>
+                  <span className="store-policy-document-label">{presentation.eyebrow}</span>
+                  <h2 id="store-policy-document-title">{selected.title}</h2>
+                </div>
               </div>
+
+              {policySections.length > 1 && (
+                <details className="store-policy-toc">
+                  <summary>
+                    <span>On this page</span>
+                    <span>{policySections.length} sections <ChevronDown size={15} aria-hidden="true" /></span>
+                  </summary>
+                  <nav aria-label={`${selected.title} sections`}>
+                    <ol>
+                      {policySections.map((item) => (
+                        <li key={item.id}>
+                          <a
+                            href={`#${item.id}`}
+                            aria-current={activeSection === item.id ? 'location' : undefined}
+                            className={activeSection === item.id ? 'is-active' : ''}
+                            onClick={() => setActiveSection(item.id)}
+                          >
+                            <span>{item.number}</span>{item.title}
+                          </a>
+                        </li>
+                      ))}
+                    </ol>
+                  </nav>
+                </details>
+              )}
+
+              {policyBlocks.length ? (
+                <PolicyContent blocks={policyBlocks} contentRef={policyContentRef} />
+              ) : (
+                <p className="store-policy-empty-document" role={settings.storeSettingsError ? 'alert' : 'status'}>
+                  {settings.storeSettingsError
+                    ? 'We could not load the current policy text. Please contact us for the latest information.'
+                    : 'There is no published text for this policy yet.'}
+                </p>
+              )}
             </div>
-            <PolicyContent content={selected.content || 'This policy has not been published yet. Please contact the store for assistance.'} />
-            {selectedKey === 'shipping' && <p className="store-policy-help">Questions? <Link to="/contact">Contact the store</Link>.</p>}
+            <footer className="store-policy-sheet-footer">
+              <span><HeartHandshake size={16} aria-hidden="true" /> Need a little help?</span>
+              <Link to="/contact">Talk to our team <ArrowRight size={14} aria-hidden="true" /></Link>
+            </footer>
+          </article>
+        </div>
+
+        <aside className="store-policy-contact" aria-labelledby="store-policy-contact-title">
+          <div className="store-policy-contact-copy">
+            <span className="store-policy-contact-eyebrow">PERSONAL SUPPORT</span>
+            <h2 id="store-policy-contact-title">A question? We’re here.</h2>
+            <p>Our team can help clarify anything in this policy before or after your order.</p>
           </div>
-          <footer>
-            <span className="store-policy-footer-prompt"><HeartHandshake size={16} aria-hidden="true" /> Need a little help?</span>
-            <Link to="/contact">Talk to our team <ArrowRight size={14} /></Link>
-          </footer>
-        </article>
+          <div className="store-policy-contact-links">
+            {settings.supportPhone && phoneHref && (
+              <a href={`tel:${phoneHref}`}><Phone size={16} aria-hidden="true" /> {settings.supportPhone}</a>
+            )}
+            {settings.supportEmail && (
+              <a href={`mailto:${settings.supportEmail}`}><Mail size={16} aria-hidden="true" /> {settings.supportEmail}</a>
+            )}
+            {settings.whatsappUrl && (
+              <a href={settings.whatsappUrl} target="_blank" rel="noopener noreferrer">
+                <MessageCircle size={16} aria-hidden="true" /> WhatsApp
+              </a>
+            )}
+          </div>
+        </aside>
       </div>
-      <p className="store-policy-whatsapp">
-        Need help with a request? <Link to="/contact">Contact Nishree Attire</Link>
-        {settings.whatsappUrl && <> or <a href={settings.whatsappUrl} target="_blank" rel="noopener noreferrer">message us on WhatsApp</a></>}.
-      </p>
     </AmbientPage>
   );
 }

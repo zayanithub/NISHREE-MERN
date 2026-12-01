@@ -1,43 +1,7 @@
 import react from '@vitejs/plugin-react'
-import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
-
-function criticalHeroPreload() {
-  const manifestPath = fileURLToPath(new URL('./src/utils/responsiveImageManifest.json', import.meta.url))
-  const imageManifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
-  const criticalImages = [
-    { paths: ['/', '/home'], key: '/homepage-images/showroom.png', sizes: '100vw' },
-    {
-      paths: ['/product_hub'],
-      key: '/assets/saree girls image.jpg',
-      sizes: '(max-width: 600px) 100vw, (max-width: 900px) 55vw, 45vw',
-    },
-  ].map(({ paths, key, sizes }) => {
-    const variants = imageManifest[key]?.avif || []
-    if (!variants.length) throw new Error(`Responsive image variants are missing for ${key}.`)
-    const fallback = variants.find(({ width }) => width >= 768) || variants.at(-1)
-    return {
-      paths,
-      sizes,
-      src: fallback.src,
-      srcset: variants.map(({ src, width }) => `${src} ${width}w`).join(', '),
-    }
-  })
-  const preloadScript = `<script>(()=>{const image=${JSON.stringify(criticalImages)}.find(({paths})=>paths.includes(location.pathname));if(!image)return;const l=document.createElement('link');l.rel='preload';l.as='image';l.type='image/avif';l.href=image.src;l.setAttribute('imagesrcset',image.srcset);l.setAttribute('imagesizes',image.sizes);l.fetchPriority='high';document.head.append(l)})()</script>`
-
-  return {
-    name: 'critical-hero-preload',
-    transformIndexHtml(html) {
-      const stylesheetLink = /<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*>/i
-      if (stylesheetLink.test(html)) {
-        return html.replace(stylesheetLink, `${preloadScript}$&`)
-      }
-      return html.replace('</head>', `${preloadScript}</head>`)
-    },
-  }
-}
 
 function criticalResourcePreload() {
   return {
@@ -94,9 +58,9 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [criticalHeroPreload(), react(), tailwindcss(), criticalResourcePreload()],
+    plugins: [react(), tailwindcss(), criticalResourcePreload()],
     build: {
-      sourcemap: true,
+      sourcemap: false,
     },
     server: {
       proxy: {

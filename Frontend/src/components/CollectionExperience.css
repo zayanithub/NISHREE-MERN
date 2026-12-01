@@ -3,14 +3,14 @@
 .collection-breadcrumbs a:hover { color: var(--maroon); }
 .collection-breadcrumbs > span[aria-hidden="true"] { color: var(--gold); }
 .collection-breadcrumbs [aria-current="page"] { color: var(--ink); }
-.collection-banner { position: relative; min-height: clamp(300px, 35vw, 470px); display: flex; align-items: center; overflow: hidden; background: #5b332f; color: #fffaf2; isolation: isolate; }
+.collection-banner { position: relative; min-height: clamp(300px, 35vw, 470px); display: flex; align-items: center; overflow: hidden; background: #3B2418; color: #F2E8DA; isolation: isolate; }
 .collection-banner-image, .collection-banner-shade { position: absolute; inset: 0; width: 100%; height: 100%; }
 .collection-banner-image { z-index: -2; object-fit: cover; object-position: center 42%; }
-.collection-banner-shade { z-index: -1; background: linear-gradient(90deg, rgba(28, 17, 18, .72), rgba(38, 21, 21, .46) 45%, rgba(35, 18, 19, .04)); }
+.collection-banner-shade { z-index: -1; background: linear-gradient(90deg, rgba(59, 36, 24, 0.720), rgba(59, 36, 24, 0.460) 45%, rgba(59, 36, 24, 0.040)); }
 .collection-banner-copy { width: min(660px, 70%); padding: clamp(32px, 7vw, 88px); }
-.collection-banner-copy .eyebrow { color: #edd7b8; }
-.collection-banner-copy h1 { margin: 15px 0 12px; color: #fffaf2; font-size: clamp(42px, 6vw, 76px); letter-spacing: -.045em; line-height: .98; }
-.collection-banner-copy p { max-width: 520px; margin: 0; color: rgba(255, 250, 242, .88); font-size: clamp(12px, 1.15vw, 15px); line-height: 1.8; }
+.collection-banner-copy .eyebrow { color: #F2E8DA; }
+.collection-banner-copy h1 { margin: 15px 0 12px; color: #F2E8DA; font-size: clamp(42px, 6vw, 76px); letter-spacing: -.045em; line-height: .98; }
+.collection-banner-copy p { max-width: 520px; margin: 0; color: rgba(242, 232, 218, 0.880); font-size: clamp(12px, 1.15vw, 15px); line-height: 1.8; }
 .collection-subcategories { margin-top: 43px; }
 .collection-section-heading { display: flex; flex-direction: column; align-items: center; gap: 7px; margin-bottom: 23px; text-align: center; }
 .collection-section-heading h2 { margin: 0; color: var(--maroon); font-size: clamp(29px, 3.2vw, 42px); letter-spacing: -.025em; }
@@ -19,7 +19,7 @@
 .collection-category-image { position: relative; width: 100%; aspect-ratio: 4 / 4.7; overflow: hidden; background: var(--ivory-deep); }
 .collection-category-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .55s cubic-bezier(.2,.7,.2,1); }
 .collection-category-card:hover .collection-category-image img { transform: scale(1.045); }
-.collection-category-arrow { position: absolute; right: 12px; bottom: 12px; width: 37px; height: 37px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.55); border-radius: 50%; background: rgba(255,253,251,.9); color: var(--maroon); transition: background .2s ease, color .2s ease, transform .2s ease; }
+.collection-category-arrow { position: absolute; right: 12px; bottom: 12px; width: 37px; height: 37px; display: grid; place-items: center; border: 1px solid rgba(242, 232, 218, 0.550); border-radius: 50%; background: rgba(242, 232, 218, 0.900); color: var(--maroon); transition: background .2s ease, color .2s ease, transform .2s ease; }
 .collection-category-card:hover .collection-category-arrow { transform: translateX(2px); background: var(--maroon); color: white; }
 .collection-category-name { margin-top: 12px; color: var(--ink); font-family: var(--serif); font-size: clamp(16px, 1.5vw, 20px); }
 .collection-category-card:hover .collection-category-name { color: var(--maroon); }
@@ -47,7 +47,7 @@
   .collection-breadcrumbs { min-height: 30px; margin-bottom: 12px; font-size: 9px; }
   .collection-banner { min-height: 365px; align-items: end; }
   .collection-banner-image { object-position: 57% center; }
-  .collection-banner-shade { background: linear-gradient(0deg, rgba(27, 16, 17, .78), rgba(34, 20, 20, .2) 85%); }
+  .collection-banner-shade { background: linear-gradient(0deg, rgba(59, 36, 24, 0.780), rgba(59, 36, 24, 0.200) 85%); }
   .collection-banner-copy { width: 100%; padding: 27px 22px 30px; }
   .collection-banner-copy h1 { margin: 11px 0 8px; font-size: clamp(38px, 11vw, 52px); }
   .collection-banner-copy p { max-width: 390px; font-size: 11px; line-height: 1.65; }
@@ -64,4 +64,98 @@
 
 @media (prefers-reduced-motion: reduce) {
   .collection-category-image img, .collection-category-arrow { transition: none; }
+}
+
+.collection-page-intro { margin-bottom: clamp(52px, 7vw, 88px); }
+.collection-breadcrumbs { color: var(--muted); font-size: 11px; }
+.collection-breadcrumbs a { color: var(--maroon); text-decoration-color: var(--gold); }
+.collection-banner {
+  min-height: clamp(340px, 39vw, 520px);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--maroon-deep);
+  box-shadow: 0 16px 42px rgba(41, 36, 33, .09);
+}
+.collection-banner-image { object-position: center 38%; }
+.collection-banner-shade {
+  background: linear-gradient(90deg, rgba(23, 20, 18, .78), rgba(23, 20, 18, .48) 42%, rgba(23, 20, 18, .08) 78%);
+}
+.collection-banner-copy { width: min(720px, 78%); padding: clamp(32px, 6vw, 76px); }
+.collection-banner-copy .eyebrow { color: var(--champagne); }
+.collection-banner-copy h1 {
+  max-width: 650px;
+  color: #FFF9F1;
+  font-size: clamp(42px, 5.2vw, 70px);
+  letter-spacing: -.045em;
+  line-height: 1;
+  text-wrap: balance;
+}
+.collection-banner-copy p { color: rgba(255, 249, 241, .88); font-size: 14px; line-height: 1.75; }
+.collection-subcategories { margin-top: clamp(42px, 6vw, 68px); }
+.collection-section-heading { margin-bottom: 27px; }
+.collection-section-heading .eyebrow { color: var(--gold); }
+.collection-section-heading h2 { color: var(--ink); font-size: clamp(30px, 3.5vw, 44px); }
+.collection-category-grid { gap: clamp(14px, 2vw, 24px); }
+.collection-category-card { min-width: 0; }
+.collection-category-image {
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--ivory-deep);
+  box-shadow: 0 8px 22px rgba(41, 36, 33, .06);
+}
+.collection-category-image img { transition: transform .6s cubic-bezier(.2, .75, .25, 1); }
+.collection-category-card:hover .collection-category-image img { transform: scale(1.045); }
+.collection-category-arrow {
+  right: 12px;
+  bottom: 12px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255, 249, 241, .75);
+  border-radius: 4px;
+  background: rgba(255, 249, 241, .94);
+  color: var(--maroon);
+}
+.collection-category-card:hover .collection-category-arrow { background: var(--maroon); color: #FFF9F1; }
+.collection-category-name { color: var(--ink); font-size: clamp(17px, 1.5vw, 21px); }
+.collection-category-card:hover .collection-category-name { color: var(--maroon); }
+.collection-category-description { color: var(--muted); font-size: 11px; line-height: 1.65; }
+
+html[data-theme="dark"] .collection-banner {
+  border-color: var(--line);
+  background: var(--maroon-deep);
+}
+html[data-theme="dark"] .collection-section-heading h2,
+html[data-theme="dark"] .collection-category-name { color: var(--ink); }
+html[data-theme="dark"] .collection-category-image {
+  border-color: var(--line);
+  background: var(--ivory-deep);
+}
+html[data-theme="dark"] .collection-category-arrow {
+  border-color: rgba(247, 239, 229, .35);
+  background: rgba(35, 31, 28, .94);
+  color: var(--ink);
+}
+html[data-theme="dark"] .collection-category-card:hover .collection-category-arrow {
+  background: var(--maroon-deep);
+  color: #FFF9F1;
+}
+
+@media (max-width: 760px) {
+  .collection-banner { min-height: 380px; }
+  .collection-banner-copy { width: 100%; padding: 32px 26px; }
+  .collection-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+}
+
+@media (max-width: 420px) {
+  .collection-banner { min-height: 340px; }
+  .collection-banner-copy { padding: 26px 19px; }
+  .collection-banner-copy h1 { font-size: clamp(36px, 10vw, 46px); }
+  .collection-category-grid { gap: 18px 10px; }
+  .collection-category-description { font-size: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection-category-image img,
+  .collection-category-arrow { transition: none; }
 }

@@ -17,6 +17,7 @@ import {
   forgotPasswordSchema,
   otpChallengeSchema,
   otpResendSchema,
+  registrationOtpResendSchema,
   resetPasswordSchema,
 } from "../validations/authValidation.js";
 
@@ -127,12 +128,16 @@ test("customer login uses password only and preserves password recovery", async 
   );
   passwordMatches = true;
   user.isEmailVerified = false;
-  await assert.rejects(
-    loginUser({ email: user.email, password: "correct-password" }),
-    { statusCode: 403 }
-  );
+  const unverifiedLogin = await loginUser({
+    email: user.email,
+    password: "correct-password",
+  });
+  assert.equal(unverifiedLogin.verificationRequired, true);
+  assert.match(unverifiedLogin.challengeId, /^[a-f\d]{24}$/i);
+  assert.ok(Date.parse(unverifiedLogin.expiresAt) > Date.now());
+  assert.ok(Date.parse(unverifiedLogin.resendAvailableAt) > Date.now());
   assert.equal(refreshRecords.length, 1);
-  assert.equal(sentMessage, undefined);
+  assert.match(sentMessage.text, /verification code/);
   user.isEmailVerified = true;
 
   const resetChallenge = await requestPasswordReset(user.email);
@@ -176,6 +181,20 @@ test("rejects malformed, expired, and incorrect OTP challenges", async (t) => {
       challengeId: "507f1f77bcf86cd799439011",
     }).success,
     true
+  );
+  assert.equal(
+    registrationOtpResendSchema.safeParse({
+      challengeId: "507f1f77bcf86cd799439011",
+      email: "customer@example.test",
+      password: "correct-password",
+    }).success,
+    true
+  );
+  assert.equal(
+    registrationOtpResendSchema.safeParse({
+      email: "customer@example.test",
+    }).success,
+    false
   );
   assert.equal(
     forgotPasswordSchema.safeParse({ email: "not-an-email" }).success,

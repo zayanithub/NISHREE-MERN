@@ -16,6 +16,8 @@ export default function HomeProductCarousel({
   link = '/shop',
   linkText = 'View the collection',
   id,
+  revealDistance = 16,
+  revealInitialScale = 0.985,
 }) {
   const trackRef = useRef(null);
   const reduceMotion = useReducedMotionPreference();
@@ -36,8 +38,9 @@ export default function HomeProductCarousel({
       aria-labelledby={`${id || title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-title`}
       once
       amount={0.12}
-      distance={16}
+      distance={revealDistance}
       duration={0.48}
+      initialScale={revealInitialScale}
     >
       <div className="home-carousel-heading">
         <div>
