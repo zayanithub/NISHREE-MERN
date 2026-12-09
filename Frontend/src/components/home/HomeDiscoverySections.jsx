@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Check, HeartHandshake, ShieldCheck, Sparkles, Truck } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ArrowUpRight, Check } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { useGSAP } from '@gsap/react';
+import gsap from 'gsap';
 import { Link } from 'react-router-dom';
 import { catalogApi } from '../../api/catalogApi';
 import { blogApi } from '../../api/blogApi';
@@ -9,9 +12,61 @@ import { formatDate, productImage } from '../../utils/format';
 import { readingTime } from '../../utils/blogExperience';
 import { productMatchesSareeColor } from '../../utils/sareeColor';
 import HomeProductCarousel from './HomeProductCarousel';
+import TrustBadgesBlock from './TrustBadgesBlock';
 import ProductCard from '../ProductCard';
 import ResponsiveImage from '../ResponsiveImage';
 import './HomeDiscoverySections.css';
+
+gsap.registerPlugin(useGSAP);
+
+const HOME_TRUST_BADGES = [
+  {
+    id: 'curation',
+    icon: 'leaf',
+    title: 'Curated with care',
+    text: 'Sarees for celebrations and everyday.',
+    details: [
+      'Explore sarees by fabric, colour and occasion.',
+      'Review the details listed for each piece.',
+      'Find a drape for the moment you have in mind.',
+    ],
+  },
+  {
+    id: 'delivery',
+    icon: 'truck',
+    title: 'Thoughtful delivery',
+    text: 'Updates from checkout to arrival.',
+    details: [
+      'Order status stays available in your account.',
+      'Courier tracking appears when a shipment is created.',
+      'Contact customer care if you need delivery help.',
+    ],
+  },
+  {
+    id: 'checkout',
+    icon: 'lock',
+    title: 'Checkout with confidence',
+    text: 'Secure payment choices, clearly shown.',
+    details: [
+      'Choose PhonePe for online payment.',
+      'Cash on delivery is available for eligible orders.',
+      'Your selected payment method appears with your order.',
+    ],
+  },
+  {
+    id: 'guidance',
+    icon: 'chat',
+    title: 'Personal guidance',
+    text: 'We are happy to help you choose.',
+    details: [
+      'Ask us about fabric, colour or occasion.',
+      'Find our contact options on the Contact page.',
+      'Include your order number when asking about delivery.',
+    ],
+  },
+];
+
+const HOME_PAYMENT_METHODS = ['PhonePe', 'Cash on delivery'];
 
 const colorOptions = [
   { name: 'Red', value: '#8A1C2A', slug: 'red' },
@@ -54,8 +109,24 @@ function HomeColorDiscovery() {
   const [colorAttempt, setColorAttempt] = useState(0);
   const [loadedColor, setLoadedColor] = useState('');
   const [loadedAttempt, setLoadedAttempt] = useState(-1);
+  const colorOptionsRef = useRef(null);
+  const reduceMotion = useReducedMotion();
   const colorSlug = colorOptions.find(({ name }) => name === selectedColor)?.slug;
   const colorLoading = loadedColor !== selectedColor || loadedAttempt !== colorAttempt;
+
+  useGSAP(() => {
+    if (reduceMotion || !colorOptionsRef.current) return undefined;
+    const activeSwatch = colorOptionsRef.current.querySelector('[aria-pressed="true"] .home-color-swatch');
+    if (!activeSwatch) return undefined;
+
+    gsap.fromTo(activeSwatch, { scale: 0.82 }, {
+      scale: 1,
+      duration: 0.34,
+      ease: 'back.out(1.7)',
+      overwrite: 'auto',
+    });
+    return undefined;
+  }, { scope: colorOptionsRef, dependencies: [selectedColor, reduceMotion], revertOnUpdate: true });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -87,20 +158,23 @@ function HomeColorDiscovery() {
     <section className="home-color-section" aria-labelledby="home-color-title">
       <div className="home-color-inner section-shell">
         <div className="home-color-heading">
-          <span className="eyebrow">Find your shade</span>
-          <h2 id="home-color-title">Shop by Color</h2>
-          <p>Explore sarees in the hues you love, from vivid classics to soft pastels.</p>
+          <span className="eyebrow">A palette for every occasion</span>
+          <h2 id="home-color-title">Shop by <em>Color</em></h2>
+          <p>Start with the shade you love. We’ll find the sarees that bring it to life.</p>
         </div>
 
-        <div className="home-color-options" role="group" aria-label="Choose a saree color">
+        <div className="home-color-options" role="group" aria-label="Choose a saree color" ref={colorOptionsRef}>
           {colorOptions.map((color) => (
-            <button
+            <motion.button
               className="home-color-option"
               type="button"
               key={color.name}
               aria-pressed={selectedColor === color.name}
               aria-label={`Show ${color.name} sarees`}
               onClick={() => setSelectedColor(color.name)}
+              whileHover={reduceMotion ? undefined : { y: -3 }}
+              whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
             >
               <span
                 className="home-color-swatch"
@@ -112,7 +186,7 @@ function HomeColorDiscovery() {
                 {selectedColor === color.name && <Check size={18} aria-hidden="true" />}
               </span>
               <span>{color.name}</span>
-            </button>
+            </motion.button>
           ))}
         </div>
 
@@ -136,11 +210,17 @@ function HomeColorDiscovery() {
             <button type="button" onClick={() => setColorAttempt((attempt) => attempt + 1)}>Try again</button>
           </div>
         ) : colorProducts.length ? (
-          <div className="home-color-product-grid">
+          <motion.div
+            key={selectedColor || 'all-colors'}
+            className="home-color-product-grid"
+            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+          >
             {colorProducts.slice(0, 4).map((product, index) => (
               <ProductCard key={product._id || product.slug} product={product} index={index} />
             ))}
-          </div>
+          </motion.div>
         ) : (
           <div className="home-color-state" role="status">
             No {selectedColor ? `${selectedColor.toLowerCase()} ` : ''}sarees are available at the moment. Try another shade or browse all colors.
@@ -189,26 +269,9 @@ function HomeCommunitySection() {
     }
   };
 
-  const highlights = [
-    { Icon: Sparkles, title: 'Curated with care', detail: 'Sarees for celebrations and everyday.' },
-    { Icon: Truck, title: 'Thoughtful delivery', detail: 'Updates from checkout to arrival.' },
-    { Icon: ShieldCheck, title: 'Checkout with confidence', detail: 'Secure payment choices, clearly shown.' },
-    { Icon: HeartHandshake, title: 'Personal guidance', detail: 'We are happy to help you choose.' },
-  ];
-
   return (
     <section className="home-community-section" aria-labelledby="home-community-title">
-      <ul className="home-community-highlights" aria-label="Shopping with Nishree">
-        {highlights.map(({ Icon, title, detail }) => (
-          <li className="home-community-highlight" key={title}>
-            <Icon size={21} strokeWidth={1.5} aria-hidden="true" />
-            <span>
-              <strong>{title}</strong>
-              <small>{detail}</small>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <TrustBadgesBlock badges={HOME_TRUST_BADGES} payments={HOME_PAYMENT_METHODS} />
 
       <div className="home-community-banner">
         <ResponsiveImage
@@ -281,6 +344,7 @@ function HomeCommunitySection() {
 }
 
 export default function HomeDiscoverySections() {
+  const reduceMotion = useReducedMotion();
   const [bestSellers, setBestSellers] = useState([]);
   const [newArrivals, setNewArrivals] = useState([]);
   const [newArrivalsStatus, setNewArrivalsStatus] = useState('loading');
@@ -441,8 +505,16 @@ export default function HomeDiscoverySections() {
           </div>
         ) : journalPosts.length ? (
           <div className="home-journal-grid">
-            {journalPosts.map((post) => (
-              <article className="home-journal-card" key={post._id || post.slug}>
+            {journalPosts.map((post, index) => (
+              <motion.article
+                className="home-journal-card"
+                key={post._id || post.slug}
+                initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+                whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+                whileHover={reduceMotion ? undefined : { y: -4 }}
+                viewport={{ once: true, amount: 0.16 }}
+                transition={{ duration: 0.32, delay: index * 0.07, ease: 'easeOut' }}
+              >
                 <Link
                   to={`/blogs/${post.slug}`}
                   className="home-journal-image"
@@ -454,15 +526,22 @@ export default function HomeDiscoverySections() {
                     loading="lazy"
                     decoding="async"
                   />
+                  <span className="home-journal-image-shade" aria-hidden="true" />
+                  <span className="home-journal-image-category">{post.category}</span>
+                  <span className="home-journal-image-arrow" aria-hidden="true"><ArrowUpRight size={17} /></span>
                 </Link>
-                <div className="home-journal-meta">
-                  <span>{post.category}</span>
-                  <span>{post.readingMinutes || readingTime(post.contentBlocks)} min read</span>
+                <div className="home-journal-copy">
+                  <div className="home-journal-meta">
+                    <time dateTime={post.publishAt}>{formatDate(post.publishAt)}</time>
+                    <span>{post.readingMinutes || readingTime(post.contentBlocks)} min read</span>
+                  </div>
+                  <h3><Link to={`/blogs/${post.slug}`}>{post.title}</Link></h3>
+                  <p>{post.excerpt}</p>
+                  <Link to={`/blogs/${post.slug}`} className="home-journal-read-link">
+                    Read the story <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
                 </div>
-                <time dateTime={post.publishAt}>{formatDate(post.publishAt)}</time>
-                <h3><Link to={`/blogs/${post.slug}`}>{post.title}</Link></h3>
-                <p>{post.excerpt}</p>
-              </article>
+              </motion.article>
             ))}
           </div>
         ) : (

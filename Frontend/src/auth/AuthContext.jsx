@@ -11,6 +11,7 @@ export function AuthProvider({ children }) {
   const acceptSession = useCallback((data) => {
     setAccessToken(data?.accessToken);
     setUser(data?.user || null);
+    window.dispatchEvent(new Event('nishree:customer-session-changed'));
     return data?.user || null;
   }, []);
 
@@ -36,6 +37,7 @@ export function AuthProvider({ children }) {
       if (active) {
         window.localStorage.removeItem('nishree-customer-last-activity');
         setUser(null);
+        window.dispatchEvent(new Event('nishree:customer-session-changed'));
       }
     };
     const onRefreshed = (event) => {
@@ -84,6 +86,7 @@ export function AuthProvider({ children }) {
     window.localStorage.removeItem('nishree-customer-last-activity');
     setAccessToken(null);
     setUser(null);
+    window.dispatchEvent(new Event('nishree:customer-session-changed'));
     await request;
   }, []);
   useIdleLogout(Boolean(user), logout, 'nishree-customer-last-activity');

@@ -1,19 +1,13 @@
 import { Link, useParams } from 'react-router-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { z } from 'zod';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 import {
   ArrowRight,
-  ArrowUpRight,
   BadgeCheck,
   ChevronDown,
   FileText,
   HeartHandshake,
   LockKeyhole,
   Mail,
-  MapPin,
   MessageCircle,
   Phone,
   Printer,
@@ -22,24 +16,23 @@ import {
   Truck,
 } from 'lucide-react';
 import { useStoreSettings } from '../settings/useStoreSettings';
+import { PrintableBrandFooter, PrintableBrandHeader } from '../components/PrintableBranding';
+import { catalogApi } from '../api/catalogApi';
+import '../components/PrintableDocuments.css';
 import SocialLinks from '../components/SocialLinks';
-import aboutShowcaseImage from '../assets/Nishree Creations_ A Luxe Saree Showcase.png';
 import { contactApi } from '../api/contactApi';
 import { normalizeApiError } from '../api/client';
-import ResponsiveImage from '../components/ResponsiveImage';
+import ContactSection from '../components/ContactSection';
+import { PhotoAlbum } from '../components/PhotoAlbum';
+import AnimatedStats from '../components/AnimatedStats';
 import { Reveal } from '../components/Reveal';
+import { useTheme } from '../theme/ThemeContext';
 import './PolicyPages.css';
 import './AboutStory.css';
 import './ContactPage.css';
 import '../account/account-design.css';
 
-const contactSchema = z.object({
-  fullName: z.string().trim().min(2, 'Enter your full name.').max(100),
-  email: z.string().trim().email('Enter a valid email address.').max(254),
-  phone: z.string().trim().max(20, 'Enter a phone number with up to 20 characters.').refine((phone) => !phone || /^\+?[\d()\s.-]{7,20}$/.test(phone), 'Enter a valid phone number.').optional(),
-  subject: z.string().trim().min(3, 'Enter a subject.').max(150),
-  message: z.string().trim().min(10, 'Please add a little more detail.').max(3000),
-});
+const contactTopics = ['Order status', 'Product enquiry', 'Returns & exchanges', 'Payment', 'Other'];
 
 const policyTitles = {
   terms: 'Terms and conditions',
@@ -252,7 +245,87 @@ const brandPromises = [
   },
 ];
 
+const storyPhotos = [
+  {
+    src: '/homepage-images/hero-boutique-display.webp',
+    alt: 'Rose-pink silk saree arranged in a sunlit boutique setting',
+    caption: 'Rose silk in a sunlit room',
+    date: 'JAN',
+  },
+  {
+    src: '/homepage-images/hero-peach-selfie.webp',
+    alt: 'A woman wearing a dark saree in a warm mirror portrait',
+    caption: 'An everyday reflection',
+    date: 'APR',
+  },
+  {
+    src: '/homepage-images/hero-traditional-portrait.webp',
+    alt: 'A woman in a vivid orange and purple silk saree',
+    caption: 'Colour in conversation',
+    date: 'AUG',
+  },
+  {
+    src: '/homepage-images/hero-maroon-temple.webp',
+    alt: 'A woman in a maroon saree among carved temple stonework',
+    caption: 'Maroon and temple light',
+    date: 'DEC',
+  },
+];
+
+function AboutStats() {
+  const [state, setState] = useState({ status: 'loading' });
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    catalogApi.collectionStats(controller.signal).then((collectionStats) => {
+      const stats = [
+        { number: String(collectionStats.productCount), label: 'Saree styles' },
+        { number: String(collectionStats.categoryCount), label: 'Active categories' },
+      ];
+      if (collectionStats.reviewCount > 0) {
+        stats.push({ number: String(collectionStats.reviewCount), label: 'Published reviews' });
+      }
+      stats.push({ number: String(brandPromises.length), label: 'Brand promises' });
+      setState({
+        status: 'ready',
+        stats,
+      });
+    }).catch((error) => {
+      if (!controller.signal.aborted) setState({ status: 'error', message: normalizeApiError(error).message });
+    });
+    return () => controller.abort();
+  }, [retry]);
+
+  if (state.status === 'ready') {
+    return (
+      <AnimatedStats
+        stats={state.stats}
+        layout="1x4"
+        animation="blur"
+        countDuration={1.35}
+        staggerDelay={0.1}
+        animationDuration={0.55}
+        ariaLabel="Nishree in numbers"
+      />
+    );
+  }
+
+  if (state.status === 'error') {
+    return (
+      <div className="story-stats-message" role="alert">
+        <p>Our collection numbers couldn’t be loaded just now.</p>
+        <button type="button" onClick={() => { setState({ status: 'loading' }); setRetry((current) => current + 1); }}>Try again</button>
+      </div>
+    );
+  }
+
+  return <div className="story-stats-message" role="status">Gathering the latest collection numbers…</div>;
+}
+
 export function AboutPage() {
+  const { theme } = useTheme();
+
   return (
     <div className="nishree-story-page">
       <div className="nishree-story-shell">
@@ -262,21 +335,21 @@ export function AboutPage() {
           <div className="story-ornament" aria-hidden="true"><span /><i /><span /></div>
         </Reveal>
 
-        <Reveal as="figure" className="story-showcase" variant="editorial" distance={18}>
-          <ResponsiveImage
-            src={aboutShowcaseImage}
-            responsiveKey="/assets/Nishree Creations_ A Luxe Saree Showcase.png"
-            pictureClassName="story-showcase-picture"
-            alt="An elegant Nishree saree showcase, arranged in a warm and thoughtfully curated boutique"
-            width="1940"
-            height="811"
-            sizes="(max-width: 720px) 100vw, min(1240px, 92vw)"
-            fetchPriority="high"
-            loading="eager"
-            decoding="async"
+        <section className="story-album-feature" aria-label="Nishree Attire photo album">
+          <PhotoAlbum
+            theme={theme}
+            title="Nishree Attire"
+            subtitle="Craft · Colour · Care"
+            coverImage="/homepage-images/hero-maroon-temple.webp"
+            photos={storyPhotos}
+            pageWidth={340}
+            pageHeight={453}
           />
-          <figcaption><span>Craft, colour, and a story in every drape</span><span>Nishree Creations</span></figcaption>
-        </Reveal>
+        </section>
+
+        <section className="story-stats-feature" aria-label="Nishree at a glance">
+          <AboutStats />
+        </section>
 
         <Reveal as="section" className="story-narrative" variant="editorial" distance={20} aria-labelledby="story-narrative-title">
           <span className="story-eyebrow">Where our story begins</span>
@@ -361,84 +434,41 @@ export function AboutPage() {
 export function ContactPage() {
   const settings = useStoreSettings();
   const whatsappUrl = settings.whatsappUrl || 'https://wa.me/919344901028/?text=Hi,%20Can%20you%20send%20details%20about%20your%20products';
-  const [successMessage, setSuccessMessage] = useState('');
-  const { register, handleSubmit, formState: { errors, isSubmitting }, reset } = useForm({
-    resolver: zodResolver(contactSchema),
-    defaultValues: { fullName: '', email: '', phone: '', subject: '', message: '' },
-  });
-
-  const submit = async (values) => {
-    setSuccessMessage('');
+  const submit = async ({ name, email, topic, message }) => {
     try {
-      const result = await contactApi.sendMessage(values);
-      setSuccessMessage(result.message);
-      reset();
-      toast.success('Your message has been sent.');
+      await contactApi.sendMessage({
+        fullName: name,
+        email,
+        phone: '',
+        subject: topic || 'General enquiry',
+        message,
+      });
     } catch (error) {
-      toast.error(normalizeApiError(error).message);
+      throw new Error(normalizeApiError(error).message, { cause: error });
     }
   };
 
-  const contactItems = [
-    { label: 'Email', value: settings.supportEmail, href: settings.supportEmail ? `mailto:${settings.supportEmail}` : '', icon: Mail },
-    { label: 'Phone', value: settings.supportPhone, href: settings.supportPhone ? `tel:${String(settings.supportPhone).replace(/[^\d+]/g, '')}` : '', icon: Phone },
-    { label: 'WhatsApp', value: 'Message our team', href: whatsappUrl, icon: MessageCircle, external: true },
-    { label: 'Business address', value: settings.businessAddress, icon: MapPin },
-  ];
+  const channels = [
+    { kind: 'email', label: 'Email', value: settings.supportEmail, href: settings.supportEmail ? `mailto:${settings.supportEmail}` : undefined },
+    { kind: 'phone', label: 'Phone', value: settings.supportPhone, href: settings.supportPhone ? `tel:${String(settings.supportPhone).replace(/[^\d+]/g, '')}` : undefined },
+    { kind: 'chat', label: 'WhatsApp', value: 'Message our team', href: whatsappUrl },
+    { kind: 'address', label: 'Business address', value: settings.businessAddress },
+  ].filter(({ value }) => value);
 
   return (
     <div className="contact-page">
       <div className="contact-page-shell">
-        <header className="contact-page-intro">
-          <span className="contact-page-kicker">GET IN TOUCH</span>
-          <h1>We would love to hear from you</h1>
-          <span className="contact-page-divider" aria-hidden="true"><i /></span>
-          <p>Questions about a piece or an order? Our team is here to help you find the right answer.</p>
-        </header>
-
-        <section className="contact-columns" aria-label="Contact Nishree Attire">
-          <aside className="contact-details" aria-labelledby="contact-details-heading">
-            <span className="contact-section-kicker">NISHREE ATTIRE</span>
-            <h2 id="contact-details-heading">Get In Touch</h2>
-            <p className="contact-details-intro">We'd love to hear from you. Our team is always happy to help.</p>
-            <div className="contact-detail-list">
-              {contactItems.filter(({ value }) => value).map(({ label, value, href, icon: Icon, external }) => {
-                const content = (
-                  <>
-                    <span className="contact-detail-icon"><Icon size={18} aria-hidden="true" /></span>
-                    <span className="contact-detail-copy"><small>{label}</small><strong>{value}</strong></span>
-                    {href && <ArrowUpRight className="contact-detail-arrow" size={15} aria-hidden="true" />}
-                  </>
-                );
-                return href
-                  ? <a key={label} className="contact-detail-item" href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>{content}</a>
-                  : <div key={label} className="contact-detail-item">{content}</div>;
-              })}
-            </div>
-          </aside>
-
-          <form className="contact-page-form" onSubmit={handleSubmit(submit)} noValidate aria-busy={isSubmitting}>
-            <div className="contact-form-heading">
-              <span className="contact-section-kicker">SEND US A NOTE</span>
-              <h2>How can we help?</h2>
-              <p>Your message will go directly to our store support team.</p>
-            </div>
-            <div className="contact-form-two-columns">
-              <label htmlFor="contact-full-name">Full name<input id="contact-full-name" autoComplete="name" maxLength={100} placeholder="Your name" required aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? 'contact-name-error' : undefined} {...register('fullName')} />{errors.fullName && <span className="field-error" id="contact-name-error">{errors.fullName.message}</span>}</label>
-              <label htmlFor="contact-email">Email address<input id="contact-email" type="email" autoComplete="email" maxLength={254} placeholder="you@example.com" required aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'contact-email-error' : undefined} {...register('email')} />{errors.email && <span className="field-error" id="contact-email-error">{errors.email.message}</span>}</label>
-            </div>
-            <div className="contact-form-two-columns">
-              <label htmlFor="contact-subject">Subject<input id="contact-subject" maxLength={150} placeholder="What can we help with?" required aria-invalid={Boolean(errors.subject)} aria-describedby={errors.subject ? 'contact-subject-error' : undefined} {...register('subject')} />{errors.subject && <span className="field-error" id="contact-subject-error">{errors.subject.message}</span>}</label>
-              <label htmlFor="contact-phone"><span className="contact-field-label">Phone number <small>Optional</small></span><input id="contact-phone" type="tel" autoComplete="tel" maxLength={20} placeholder="Your phone number" aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'contact-phone-error' : undefined} {...register('phone')} />{errors.phone && <span className="field-error" id="contact-phone-error">{errors.phone.message}</span>}</label>
-            </div>
-            <label htmlFor="contact-message">Message<textarea id="contact-message" rows={6} maxLength={3000} placeholder="Share a few details so our team can help." required aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? 'contact-message-error' : undefined} {...register('message')} />{errors.message && <span className="field-error" id="contact-message-error">{errors.message.message}</span>}</label>
-            {successMessage && <p className="contact-success-message" role="status">{successMessage}</p>}
-            <button className="contact-submit" type="submit" disabled={isSubmitting}>
-              <span>{isSubmitting ? 'Sending your message…' : 'Submit message'}</span>
-              {!isSubmitting && <ArrowRight size={17} aria-hidden="true" />}
-            </button>
-          </form>
-        </section>
+        <ContactSection
+          eyebrow="Customer care"
+          title="We'd love to hear from you"
+          description="Questions about a saree or an order? Choose a topic and tell us how we can help."
+          channels={channels}
+          topics={contactTopics}
+          onSubmit={submit}
+          submitLabel="Send message"
+          successTitle="Message sent"
+          successText="Thanks for reaching out. Our team has received your message."
+        />
 
         <section className="contact-social-section" aria-labelledby="contact-social-heading">
           <span className="contact-section-kicker">STAY CONNECTED</span>
@@ -515,6 +545,15 @@ export function PoliciesPage() {
     ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
       .format(new Date(selected.updatedAt))
     : null;
+  const printPolicy = () => {
+    document.body.dataset.printMode = 'policy';
+    const reset = () => {
+      delete document.body.dataset.printMode;
+      window.removeEventListener('afterprint', reset);
+    };
+    window.addEventListener('afterprint', reset, { once: true });
+    window.setTimeout(() => window.print(), 50);
+  };
 
   useEffect(() => {
     const headings = policyContentRef.current?.querySelectorAll('[data-policy-section="true"]');
@@ -573,9 +612,16 @@ export function PoliciesPage() {
 
         <div className="store-policies-layout">
           <article className="store-policy-sheet" aria-labelledby="store-policy-document-title">
+            <PrintableBrandHeader
+              storeName={settings.storeName}
+              address={settings.businessAddress}
+              supportEmail={settings.supportEmail}
+              supportPhone={settings.supportPhone}
+              className="print-only-branding"
+            />
             <header className="store-policy-sheet-header">
               <span className="store-policy-category"><PolicyIcon size={16} aria-hidden="true" /> Policy document</span>
-              <button type="button" className="store-policy-print" onClick={() => window.print()}>
+              <button type="button" className="store-policy-print" onClick={printPolicy}>
                 <Printer size={15} aria-hidden="true" /> Print policy
               </button>
             </header>
@@ -587,6 +633,7 @@ export function PoliciesPage() {
                   <h2 id="store-policy-document-title">{selected.title}</h2>
                 </div>
               </div>
+              {updatedDate && <p className="store-policy-print-meta">Last updated {updatedDate}</p>}
 
               {policySections.length > 1 && (
                 <details className="store-policy-toc">
@@ -623,6 +670,13 @@ export function PoliciesPage() {
                 </p>
               )}
             </div>
+            <PrintableBrandFooter
+              storeName={settings.storeName}
+              supportEmail={settings.supportEmail}
+              supportPhone={settings.supportPhone}
+              className="print-only-branding"
+              note="Nishree Attire · Customer policy"
+            />
             <footer className="store-policy-sheet-footer">
               <span><HeartHandshake size={16} aria-hidden="true" /> Need a little help?</span>
               <Link to="/contact">Talk to our team <ArrowRight size={14} aria-hidden="true" /></Link>

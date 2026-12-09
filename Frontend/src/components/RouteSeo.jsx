@@ -55,6 +55,14 @@ const indexableQueryKeys = new Set([
 ]);
 
 function getRouteMetadata(pathname) {
+  if (pathname === '/account/notifications') {
+    return {
+      title: 'Notifications | Nishree Attire',
+      description: 'View updates about your Nishree Attire orders and account.',
+      robots: 'noindex,nofollow',
+    };
+  }
+
   if (privatePath.test(pathname)) {
     return {
       title: 'Your Nishree Account',

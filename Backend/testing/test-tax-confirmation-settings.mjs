@@ -53,6 +53,14 @@ test("changing tax-relevant business settings clears old confirmations", async (
   assert.equal(result.nextError, undefined);
   assert.equal(result.update.$set.taxConfigurationConfirmed, false);
   assert.equal(result.update.$set.invoiceIssuanceConfirmed, false);
+  assert.equal(Object.hasOwn(result.update.$set, "codFee"), false);
+  assert.equal(Object.hasOwn(result.update.$set, "platformFeeRate"), false);
+});
+
+test("legacy COD and platform fee settings can no longer be updated", async (t) => {
+  const result = await callController({ codFee: 65, platformFeeRate: 3 }, t);
+  assert.equal(result.nextError.statusCode, 400);
+  assert.equal(result.nextError.message, "Unsupported tax setting(s): codFee, platformFeeRate.");
 });
 
 test("reconfirmation is explicit", async (t) => {

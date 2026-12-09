@@ -4,6 +4,8 @@ import { ArrowDownToLine, ArrowRight, Calculator, CalendarDays, ChevronLeft, Che
 import { toast } from 'sonner';
 import { adminApi } from '../adminApi';
 import { calculateCheckoutBreakdown } from '../../utils/indiaTax';
+import { PrintableBrandFooter, PrintableBrandHeader } from '../../components/PrintableBranding';
+import '../../components/PrintableDocuments.css';
 import './AdminBillingPage.css';
 
 const paths = [
@@ -17,7 +19,7 @@ const paths = [
 ];
 const initialSettings = {
   storeName: 'Nishree Attire', address: 'Chennai, Tamil Nadu, India', state: 'Tamil Nadu', gstin: '',
-  localMin: 70, localMax: 80, interstateMin: 80, interstateMax: 100, codFee: 65, platformFeeRate: 3,
+  localMin: 70, localMax: 80, interstateMin: 80, interstateMax: 100,
   invoicePrefix: 'INV', hsnCotton: '5208 / 5209', hsnSilk: '5007', hsnSynthetic: '5407 / 5408',
 };
 const settingsForForm = (settings) => ({
@@ -30,8 +32,6 @@ const settingsForForm = (settings) => ({
   localMax: settings.delivery?.localMax,
   interstateMin: settings.delivery?.interstateMin,
   interstateMax: settings.delivery?.interstateMax,
-  codFee: settings.codFee,
-  platformFeeRate: settings.platformFeeRate,
   hsnCotton: settings.hsnCodes?.cotton,
   hsnSilk: settings.hsnCodes?.silk,
   hsnSynthetic: settings.hsnCodes?.synthetic,
@@ -51,11 +51,12 @@ const invoiceFromApi = (invoice) => ({
     hsn: item.hsnCode,
     quantity: item.quantity,
     rate: item.unitPrice,
+    lineTotal: item.lineTotal,
   })),
-  taxableValue: Number(invoice.subtotal || 0) - Number(invoice.discountAmount || 0),
+  productSubtotal: Number(invoice.subtotal || 0),
+  discount: Number(invoice.discountAmount || 0),
+  taxableValue: Math.max(0, Number(invoice.subtotal || 0) - Number(invoice.discountAmount || 0) - Number(invoice.taxAmount || 0)),
   shipping: Number(invoice.shippingAmount || 0),
-  codFee: Number(invoice.codFee || 0),
-  platformFee: Number(invoice.platformFee || 0),
   cgst: Number(invoice.cgstAmount || 0),
   sgst: Number(invoice.sgstAmount || 0),
   igst: Number(invoice.igstAmount || 0),
@@ -178,17 +179,20 @@ function invoiceForOrder(order, index) {
     customerName: order.customerName || order.shippingAddress?.fullName || 'Customer',
     phone: order.customerPhone || order.shippingAddress?.phone || '',
     address: order.shippingAddress || {},
+    trackingNumber: order.shipment?.trackingNumber || '',
+    carrier: order.shipment?.carrier || '',
     state: order.shippingAddress?.state || '',
     items: (order.items || []).map((item) => ({
       name: item.productName || item.product?.name || 'Saree',
       hsn: item.hsnCode || '',
       quantity: item.quantity || 1,
       rate: Number(item.unitPrice || 0),
+      lineTotal: Number(item.lineTotal || 0),
     })),
-    taxableValue: Number(order.subtotal || 0) - Number(order.discountAmount || 0),
+    productSubtotal: Number(order.subtotal || 0),
+    discount: Number(order.discountAmount || 0),
+    taxableValue: Math.max(0, Number(order.subtotal || 0) - Number(order.discountAmount || 0) - Number(order.taxAmount || 0)),
     shipping: Number(order.shippingAmount || 0),
-    codFee: Number(order.codFee || 0),
-    platformFee: Number(order.platformFee || 0),
     cgst: Number(order.cgstAmount || 0),
     sgst: Number(order.sgstAmount || 0),
     igst: Number(order.igstAmount || 0),
@@ -207,6 +211,7 @@ export default function AdminBillingPage() {
   const [credits, setCredits] = useState([]);
   const [loadedCreditLocation, setLoadedCreditLocation] = useState('');
   const [orders, setOrders] = useState([]);
+  const [shipmentData, setShipmentData] = useState({ locationKey: '', records: [] });
   const [loadedRecordLocation, setLoadedRecordLocation] = useState('');
   const [recordError, setRecordError] = useState({ locationKey: '', message: '' });
   const [billingError, setBillingError] = useState('');
@@ -268,6 +273,11 @@ export default function AdminBillingPage() {
         reportError(error);
       })
       .finally(markRecordRequestComplete);
+    if (section === 'labels') {
+      adminApi.shipments({ page: 1, limit: 100 })
+        .then((result) => { if (active) setShipmentData({ locationKey: location.key, records: result.shipments || [] }); })
+        .catch(reportError);
+    }
     adminApi.taxSettings()
       .then((result) => { if (active) setSettings(settingsForForm(result)); })
       .catch(reportError);
@@ -312,20 +322,22 @@ export default function AdminBillingPage() {
 
   const amount = Number(form.rate || 0) * Number(form.quantity || 0);
   const quote = calculateCheckoutBreakdown({
-    taxableValue: amount,
+    productAmount: amount,
     state: form.state,
-    paymentMethod: form.paymentMethod,
     localDeliveryMin: settings.localMin,
     localDeliveryMax: settings.localMax,
     interstateDeliveryMin: settings.interstateMin,
     interstateDeliveryMax: settings.interstateMax,
-    codHandlingFee: settings.codFee,
-    platformFeeRate: settings.platformFeeRate,
   });
+  const shipmentByOrder = useMemo(() => new Map(
+    (section === 'labels' && shipmentData.locationKey === location.key ? shipmentData.records : [])
+      .map((shipment) => [String(shipment.order?._id || shipment.order), shipment]),
+  ), [location.key, section, shipmentData]);
   const allInvoices = useMemo(() => [
-    ...orders.filter((order) => !bills.some((invoice) => invoice.orderId === String(order._id))).map(invoiceForOrder),
+    ...orders.filter((order) => !bills.some((invoice) => invoice.orderId === String(order._id)))
+      .map((order, index) => invoiceForOrder({ ...order, shipment: shipmentByOrder.get(String(order._id)) }, index)),
     ...bills.map((bill) => ({ ...bill, source: `Custom · ${bill.source}` })),
-  ], [orders, bills]);
+  ], [orders, bills, shipmentByOrder]);
   const labelSummary = useMemo(() => {
     const codInvoices = allInvoices.filter((invoice) => String(invoice.paymentMethod || '').toLowerCase() === 'cod');
     return {
@@ -396,10 +408,7 @@ export default function AdminBillingPage() {
     .sort((first, second) => new Date(second.date || 0).getTime() - new Date(first.date || 0).getTime());
   const transactionSummary = visibleTransactions.reduce((summary, invoice) => {
     const gross = Number(invoice.total || 0);
-    const fee = Number(invoice.platformFee || 0);
     summary.gross += gross;
-    summary.fees += fee;
-    summary.net += gross - fee;
     if (invoiceStatusKey(invoice.paymentStatus) === 'pending') {
       summary.pending += gross;
       summary.pendingCount += 1;
@@ -407,7 +416,7 @@ export default function AdminBillingPage() {
     if (String(invoice.paymentMethod || '').toLowerCase() === 'cod') summary.codCount += 1;
     else summary.onlineCount += 1;
     return summary;
-  }, { gross: 0, fees: 0, net: 0, pending: 0, pendingCount: 0, codCount: 0, onlineCount: 0 });
+  }, { gross: 0, pending: 0, pendingCount: 0, codCount: 0, onlineCount: 0 });
   const transactionPageSize = 10;
   const transactionPageCount = Math.max(1, Math.ceil(visibleTransactions.length / transactionPageSize));
   const currentTransactionPage = Math.min(transactionPage, transactionPageCount);
@@ -517,8 +526,6 @@ export default function AdminBillingPage() {
         state: settings.state,
         gstin: settings.gstin,
         invoicePrefix: settings.invoicePrefix,
-        codFee: Number(settings.codFee),
-        platformFeeRate: Number(settings.platformFeeRate),
         hsnCodes: { cotton: settings.hsnCotton, silk: settings.hsnSilk, synthetic: settings.hsnSynthetic },
         delivery: {
           localMin: Number(settings.localMin),
@@ -590,7 +597,7 @@ export default function AdminBillingPage() {
   };
   const exportTransactions = () => {
     downloadCsv('nishree-billing-transactions.csv', [
-      ['Invoice / order', 'Date', 'Customer', 'Source', 'Payment mode', 'Payment status', 'Gross amount', 'Platform fee', 'Net after fee'],
+      ['Invoice / order', 'Date', 'Customer', 'Source', 'Payment mode', 'Payment status', 'Amount received'],
       ...visibleTransactions.map((invoice) => [
         invoice.invoiceNumber || invoice.orderId || invoice.id,
         invoiceDateLabel(invoice.date),
@@ -599,8 +606,6 @@ export default function AdminBillingPage() {
         String(invoice.paymentMethod || '').toLowerCase() === 'cod' ? 'COD' : 'Online',
         invoiceStatusLabel(invoice.paymentStatus),
         invoice.total,
-        invoice.platformFee,
-        Number(invoice.total || 0) - Number(invoice.platformFee || 0),
       ]),
     ]);
     toast.success(`Exported ${visibleTransactions.length} transaction records.`);
@@ -659,40 +664,67 @@ export default function AdminBillingPage() {
         {hasInvoiceFilters && <button className="admin-button-secondary" type="button" onClick={() => { setQuery(''); setFromDate(''); setToDate(''); setStatusFilter(''); }}>Clear filters</button>}
       </div>}
   </div>;
+  const printRecordProducts = Number(printRecord?.productSubtotal || 0);
+  const printRecordDiscount = Number(printRecord?.discount || 0);
+  const printRecordShipping = Number(printRecord?.shipping || 0);
+  const printRecordIncludedTax = Number(printRecord?.cgst || 0) + Number(printRecord?.sgst || 0) + Number(printRecord?.igst || 0);
+  const printRecordCurrentPricing = Boolean(printRecord) && Math.abs(Number(printRecord.total || 0) - (Math.max(0, printRecordProducts - printRecordDiscount) + printRecordShipping)) < 0.02;
+  const printTaxComponents = [
+    { label: 'CGST', amount: Math.max(0, Number(printRecord?.cgst || 0)) },
+    { label: 'SGST', amount: Math.max(0, Number(printRecord?.sgst || 0)) },
+    { label: 'IGST', amount: Math.max(0, Number(printRecord?.igst || 0)) },
+  ];
+  const maxPrintTax = Math.max(...printTaxComponents.map((item) => item.amount));
+  const labelPaymentStatus = String(printRecord?.paymentStatus || '').toLowerCase();
+  const labelPaid = ['paid', 'captured', 'success', 'successful'].includes(labelPaymentStatus);
+  const labelIsCod = String(printRecord?.paymentMethod || '').toLowerCase() === 'cod';
   const printable = printRecord && <div className={`billing-print-sheet${printRecord.printType === 'label' ? ` is-label ${labelLayout}` : ''}${['transactions', 'report'].includes(printRecord.printType) ? ' is-transaction-report' : ''}${printRecord.printType === 'report' ? ' is-gst-report' : ''}`}>
     {printRecord.printType === 'report' ? <>
-      <header className="billing-print-heading"><h1>{settings.storeName}</h1><p>{settings.address} · GSTIN: {settings.gstin || 'GSTIN not configured'}</p><h2>GSTR-1 TAX SUMMARY</h2><span>{printRecord.range}</span></header>
+      <PrintableBrandHeader storeName={settings.storeName} address={settings.businessAddress || settings.address} gstin={settings.gstin} supportEmail={settings.supportEmail} supportPhone={settings.supportPhone} />
+      <div className="billing-print-title"><h2>GST SUMMARY</h2><span>{printRecord.range}</span></div>
       <div className="billing-print-metrics"><span>Invoices in range<strong>{printRecord.count}</strong></span><span>Taxable value<strong>{rupees(printRecord.taxable)}</strong></span><span>CGST · 2.5%<strong>{rupees(printRecord.cgst)}</strong></span><span>SGST · 2.5%<strong>{rupees(printRecord.sgst)}</strong></span><span>IGST · 5%<strong>{rupees(printRecord.igst)}</strong></span><span>Total tax collected<strong>{rupees(printRecord.cgst + printRecord.sgst + printRecord.igst)}</strong></span></div>
+      {maxPrintTax > 0 && <div className="billing-print-chart" role="img" aria-label="Comparison of recorded CGST, SGST, and IGST totals">
+        {printTaxComponents.map((item) => <div className="billing-print-chart-row" key={item.label}>
+          <span><strong>{item.label}</strong><strong>{rupees(item.amount)}</strong></span>
+          <div className="billing-print-chart-track"><i className="billing-print-chart-bar" style={{ width: `${(item.amount / maxPrintTax) * 100}%` }} /></div>
+        </div>)}
+      </div>}
       <table className="billing-report-print-table"><thead><tr><th>Invoice / order</th><th>Date</th><th>Customer</th><th>Supply</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Total tax</th></tr></thead><tbody>{(printRecord.invoices || []).map((invoice) => <tr key={invoice.id}><td>{invoice.invoiceNumber || invoice.orderId || invoice.id}</td><td>{invoiceDateLabel(invoice.date)}</td><td>{invoice.customerName || 'Customer'}</td><td>{invoice.igst > 0 ? 'Interstate' : invoice.cgst + invoice.sgst > 0 ? 'Tamil Nadu' : invoice.state || 'Not recorded'}</td><td>{rupees(invoice.taxableValue)}</td><td>{rupees(invoice.cgst)}</td><td>{rupees(invoice.sgst)}</td><td>{rupees(invoice.igst)}</td><td>{rupees(Number(invoice.cgst || 0) + Number(invoice.sgst || 0) + Number(invoice.igst || 0))}</td></tr>)}</tbody><tfoot><tr><th colSpan="4">Period totals</th><th>{rupees(printRecord.taxable)}</th><th>{rupees(printRecord.cgst)}</th><th>{rupees(printRecord.sgst)}</th><th>{rupees(printRecord.igst)}</th><th>{rupees(printRecord.cgst + printRecord.sgst + printRecord.igst)}</th></tr></tfoot></table>
     </> : printRecord.printType === 'transactions' ? <>
-      <header className="billing-print-heading"><h1>{settings.storeName}</h1><p>Billing & transaction report · {printRecord.range}</p></header>
-      <table className="billing-transactions-table"><thead><tr><th>Invoice / order</th><th>Customer</th><th>Payment</th><th>Gross</th><th>Platform fee</th><th>Net receivable</th><th>Status</th></tr></thead><tbody>{printRecord.records.map((item) => <tr key={item.id}><td>{item.invoiceNumber}</td><td>{item.customerName}</td><td>{item.paymentMethod === 'cod' ? 'COD' : 'Online'}</td><td>{rupees(item.total)}</td><td>{rupees(item.platformFee)}</td><td>{rupees(item.total - item.platformFee)}</td><td>{item.paymentStatus || 'pending'}</td></tr>)}</tbody></table>
+      <PrintableBrandHeader storeName={settings.storeName} address={settings.businessAddress || settings.address} supportEmail={settings.supportEmail} supportPhone={settings.supportPhone} />
+      <div className="billing-print-title"><h2>PAYMENT ACTIVITY</h2><span>{printRecord.range}</span></div>
+      <table className="billing-transactions-table"><thead><tr><th>Invoice / order</th><th>Customer</th><th>Payment</th><th>Amount received</th><th>Status</th></tr></thead><tbody>{printRecord.records.map((item) => <tr key={item.id}><td>{item.invoiceNumber}</td><td>{item.customerName}</td><td>{item.paymentMethod === 'cod' ? 'COD' : 'Online'}</td><td>{rupees(item.total)}</td><td>{item.paymentStatus || 'pending'}</td></tr>)}</tbody></table>
     </> : printRecord.printType === 'credit-note' ? <>
-      <header className="billing-print-heading"><h1>{settings.storeName}</h1><p>{settings.address} · GSTIN: {settings.gstin || 'GSTIN not configured'}</p><h2>DRAFT GST CREDIT NOTE</h2></header>
+      <PrintableBrandHeader storeName={settings.storeName} address={settings.businessAddress || settings.address} gstin={settings.gstin} supportEmail={settings.supportEmail} supportPhone={settings.supportPhone} />
+      <div className="billing-print-title"><h2>DRAFT CREDIT NOTE</h2></div>
       <p><strong>Credit note no.</strong> {printRecord.id} <span className="print-inline-divider">·</span> <strong>Date</strong> {printRecord.date || nowDate()}</p>
       <div className="invoice-to"><strong>Original invoice: {printRecord.invoiceNumber}</strong><span>Customer: {printRecord.customerName || 'Customer'}</span><span>Reason: {printRecord.reason || 'Return / cancellation adjustment'}</span></div>
       <div className="invoice-totals"><span>CGST adjustment</span><strong>{rupees(printRecord.cgst)}</strong><span>SGST adjustment</span><strong>{rupees(printRecord.sgst)}</strong><span>IGST adjustment</span><strong>{rupees(printRecord.igst)}</strong><span>Total tax adjustment</span><strong>{rupees(printRecord.tax)}</strong><b>Credit total</b><b>{rupees(printRecord.amount)}</b></div>
       <p className="invoice-signatory">Draft for review · Authorized signatory for {settings.storeName}</p>
     </> : printRecord.printType === 'label' ? <>
-      <div className="label-from"><small>FROM</small><strong>{settings.storeName}</strong><span>{settings.address}</span></div>
+      <PrintableBrandHeader storeName={settings.storeName} address={settings.businessAddress || settings.address} supportEmail={settings.supportEmail} supportPhone={settings.supportPhone} compact />
+      <div className="label-from"><small>FROM</small><strong>{settings.storeName}</strong><span>{settings.businessAddress || settings.address}</span></div>
       <div className="label-to"><small>SHIP TO</small><strong>{printRecord.customerName}</strong><span>{printRecord.phone || 'Phone number not provided'}</span><span>{labelAddressLine(printRecord.address) || 'Delivery address not provided'}</span></div>
-      <div className="label-meta"><small>ORDER / INVOICE</small><strong>{printRecord.invoiceNumber}</strong><span>{printRecord.items?.map((item) => `${item.name} × ${item.quantity}`).join(', ')}</span><b>{printRecord.paymentMethod === 'cod' ? `COD · COLLECT ${rupees(printRecord.total)}` : 'PREPAID'}</b><span>Courier tracking: __________________________</span></div>
+      <div className="label-meta"><small>ORDER / INVOICE</small><strong>{printRecord.invoiceNumber}</strong><b>{labelIsCod ? (labelPaid ? 'COD · COLLECTED' : `COD · COLLECT ${rupees(printRecord.total)}`) : labelPaid ? 'PREPAID' : `PAYMENT ${labelPaymentStatus ? labelPaymentStatus.toUpperCase() : 'UNCONFIRMED'}`}</b><span>{printRecord.carrier ? `Courier: ${printRecord.carrier}` : 'Courier not assigned'}</span><span>{printRecord.trackingNumber ? `Tracking: ${printRecord.trackingNumber}` : 'Tracking not assigned'}</span></div>
     </> : <>
-      <header className="billing-print-heading"><h1>{settings.storeName}</h1><p>{settings.address} · GSTIN: {settings.gstin || 'GSTIN not configured'}</p><h2>TAX INVOICE</h2></header>
+      <PrintableBrandHeader storeName={settings.storeName} address={settings.businessAddress || settings.address} gstin={settings.gstin} supportEmail={settings.supportEmail} supportPhone={settings.supportPhone} />
+      <div className="billing-print-title"><h2>ORDER BILLING SUMMARY</h2><span>Product prices include GST</span></div>
       <p><strong>{printRecord.invoiceNumber}</strong><span className="print-inline-divider">·</span>{printRecord.date ? new Date(printRecord.date).toLocaleDateString('en-IN') : nowDate()}</p>
       <div className="invoice-to"><strong>Bill to: {printRecord.customerName}</strong><span>{printRecord.phone}</span><span>{printRecord.address?.addressLine1}, {printRecord.address?.city} {printRecord.address?.postalCode}</span><span>{printRecord.state} · Place of supply</span></div>
-      <table className="billing-invoice-items"><thead><tr><th>Product / HSN</th><th>Qty</th><th>Rate</th><th>Taxable amount</th></tr></thead><tbody>{printRecord.items?.map((item, index) => <tr key={`${item.name}-${index}`}><td>{item.name}<small>HSN {item.hsn || '—'}</small></td><td>{item.quantity}</td><td>{rupees(item.rate)}</td><td>{rupees(item.rate * item.quantity)}</td></tr>)}</tbody></table>
-      <div className="invoice-totals"><span>Taxable value</span><strong>{rupees(printRecord.taxableValue)}</strong><span>Delivery fee</span><strong>{rupees(printRecord.shipping)}</strong>{printRecord.codFee > 0 && <><span>COD fee</span><strong>{rupees(printRecord.codFee)}</strong></>}{printRecord.platformFee > 0 && <><span>Platform fee ({settings.platformFeeRate}%)</span><strong>{rupees(printRecord.platformFee)}</strong></>}{printRecord.igst > 0 ? <><span>IGST (5%)</span><strong>{rupees(printRecord.igst)}</strong></> : <><span>CGST (2.5%)</span><strong>{rupees(printRecord.cgst)}</strong><span>SGST (2.5%)</span><strong>{rupees(printRecord.sgst)}</strong></>}<b>Grand total</b><b>{rupees(printRecord.total)}</b></div>
-      <p className="invoice-signatory">Payment: {String(printRecord.paymentMethod || '').toUpperCase()} · Authorized signatory for {settings.storeName}</p>
+      <table className="billing-invoice-items"><thead><tr><th>Product / HSN</th><th>Qty</th><th>Unit price · GST incl.</th><th>Amount</th></tr></thead><tbody>{printRecord.items?.map((item, index) => <tr key={`${item.name}-${index}`}><td>{item.name}<small>HSN {item.hsn || '—'}</small></td><td>{item.quantity}</td><td>{rupees(item.rate)}</td><td>{rupees(item.lineTotal ?? item.rate * item.quantity)}</td></tr>)}</tbody></table>
+      <div className="invoice-totals"><span>{printRecordCurrentPricing ? 'Products · GST included' : 'Products'}</span><strong>{rupees(printRecordProducts)}</strong>{printRecordDiscount > 0 && <><span>Discount</span><strong>−{rupees(printRecordDiscount)}</strong></>}<span>Delivery charge</span><strong>{rupees(printRecordShipping)}</strong>{printRecordCurrentPricing && printRecordIncludedTax > 0 && <p className="print-document-tax-note">GST included in product prices: {rupees(printRecordIncludedTax)}. It is not added again.</p>}<b>{printRecordCurrentPricing ? 'Final payable amount' : 'Amount paid / recorded'}</b><b>{rupees(printRecord.total)}</b></div>
+      {!printRecordCurrentPricing && <p className="print-document-legacy-note">This document reflects the recorded amount for this order.</p>}
+      <p className="print-document-legal-note">This billing summary is not a statutory GST tax invoice.</p>
+      <p className="invoice-signatory">Payment: {String(printRecord.paymentMethod || '').toUpperCase()} · For {settings.storeName}</p>
     </>}
-    <span className="billing-print-footer">Nishree Attire · Printed {new Date().toLocaleDateString('en-IN')}</span>
+    <PrintableBrandFooter storeName={settings.storeName} note={`Printed ${new Date().toLocaleDateString('en-IN')}`} supportEmail={settings.supportEmail} supportPhone={settings.supportPhone} />
   </div>;
 
   return <div className={`admin-page billing-workspace${section === 'credit-notes' ? ' is-credit-notes' : section === 'transactions' ? ' is-transactions' : ''}`}>
     {header}
     {billingError && <p className="admin-inline-error" role="alert">{billingError}</p>}
     <nav className={`billing-tabs${section === 'credit-notes' ? ' credit-notes-tabs' : section === 'transactions' ? ' transactions-tabs' : ''}`} aria-label="Billing pages">{paths.map(([key, label]) => <Link key={key} className={section === key ? 'is-active' : ''} to={`/admin/billing/${key}`}>{label}</Link>)}</nav>
-    {printRecord && ['invoice', 'label'].includes(printRecord.printType) && <div className="billing-print-actions"><label>Label size<select value={labelLayout} onChange={(event) => setLabelLayout(event.target.value)}><option value="thermal-4x6">4 × 6 inch thermal</option><option value="a4">A4</option></select></label><button className="admin-button-secondary" type="button" onClick={() => printWithTemplate(printRecord, 'invoice')}><Printer size={14} /> Print invoice</button><button className="admin-button-primary" type="button" onClick={() => printWithTemplate(printRecord, 'label')}><Truck size={14} /> Print label</button></div>}
+    {printRecord && ['invoice', 'label'].includes(printRecord.printType) && <div className="billing-print-actions"><label>Label size<select value={labelLayout} onChange={(event) => setLabelLayout(event.target.value)}><option value="thermal-4x6">4 × 6 inch thermal</option><option value="thermal-100x150">100 × 150 mm thermal</option><option value="a4">A4</option></select></label><button className="admin-button-secondary" type="button" onClick={() => printWithTemplate(printRecord, 'invoice')}><Printer size={14} /> Print invoice</button><button className="admin-button-primary" type="button" onClick={() => printWithTemplate(printRecord, 'label')}><Truck size={14} /> Print label</button></div>}
     {section === 'quick-bill' && <form className="admin-panel billing-form billing-quickbill-form" onSubmit={handleCreateBill}>
       <div className="quickbill-form-heading">
         <div>
@@ -730,8 +762,8 @@ export default function AdminBillingPage() {
               <label className="quickbill-field quickbill-field-wide">Product name<input required maxLength={150} value={form.productName} onChange={(event) => updateForm('productName', event.target.value)} placeholder="Saree or product name" /></label>
               <label className="quickbill-field">Saree category / HSN<select value={form.productType} onChange={(event) => updateForm('productType', event.target.value)}><option value="cotton">Cotton · {settings.hsnCotton}</option><option value="silk">Silk / Pattu · {settings.hsnSilk}</option><option value="synthetic">Synthetic / Georgette · {settings.hsnSynthetic}</option></select><small>HSN code is applied from tax settings.</small></label>
               <label className="quickbill-field">Quantity<input required type="number" min="1" max="20" step="1" value={form.quantity} onChange={(event) => updateForm('quantity', event.target.value)} /></label>
-              <label className="quickbill-field">Base rate per saree<span className="quickbill-input-unit"><input required type="number" min="1" max="10000000" step="0.01" value={form.rate} onChange={(event) => updateForm('rate', event.target.value)} placeholder="0.00" /><span>INR</span></span><small>Before GST, delivery, and payment fees.</small></label>
-              <label className="quickbill-field">Payment method<select value={form.paymentMethod} onChange={(event) => updateForm('paymentMethod', event.target.value)}><option value="cod">Cash on delivery</option><option value="phonepe">Prepaid online</option></select><small>{form.paymentMethod === 'cod' ? 'COD handling fee is included in the estimate.' : `Prepaid platform fee: ${settings.platformFeeRate}%.`}</small></label>
+              <label className="quickbill-field">Selling price per saree · GST included<span className="quickbill-input-unit"><input required type="number" min="1" max="10000000" step="0.01" value={form.rate} onChange={(event) => updateForm('rate', event.target.value)} placeholder="0.00" /><span>INR</span></span><small>This is the final product price; GST is not added again.</small></label>
+              <label className="quickbill-field">Payment method<select value={form.paymentMethod} onChange={(event) => updateForm('paymentMethod', event.target.value)}><option value="cod">Cash on delivery</option><option value="phonepe">Prepaid online</option></select><small>No payment method surcharge is added.</small></label>
             </div>
           </section>
         </div>
@@ -746,14 +778,11 @@ export default function AdminBillingPage() {
             <div><strong>{form.productName.trim() || 'Your saree item'}</strong><small>{form.quantity || 0} × {rupees(Number(form.rate) || 0)} · {form.productType === 'cotton' ? settings.hsnCotton : form.productType === 'synthetic' ? settings.hsnSynthetic : settings.hsnSilk}</small></div>
           </div>
           <div className="quickbill-summary-details">
-            <div><span>Taxable value</span><strong>{rupees(quote.taxableValue)}</strong></div>
+            <div><span>Product total · GST included</span><strong>{rupees(amount)}</strong></div>
             {quote.local ? <>
-              <div><span>CGST · 2.5%</span><strong>{rupees(quote.cgst)}</strong></div>
-              <div><span>SGST · 2.5%</span><strong>{rupees(quote.sgst)}</strong></div>
-            </> : <div><span>IGST · 5%</span><strong>{rupees(quote.igst)}</strong></div>}
-            <div><span>Delivery · estimated midpoint</span><strong>{rupees(quote.shipping)}</strong></div>
-            {quote.codFee > 0 && <div><span>COD handling</span><strong>{rupees(quote.codFee)}</strong></div>}
-            {quote.platformFee > 0 && <div><span>Platform fee · {settings.platformFeeRate}%</span><strong>{rupees(quote.platformFee)}</strong></div>}
+              <div><span>GST included · CGST + SGST</span><strong>{rupees(quote.includedGst)}</strong></div>
+            </> : <div><span>GST included · IGST</span><strong>{rupees(quote.includedGst)}</strong></div>}
+            <div><span>Delivery charge · estimated midpoint</span><strong>{rupees(quote.shipping)}</strong></div>
           </div>
           <div className="quickbill-total">
             <span>{amount > 0 ? 'Estimated amount due' : 'Amount due'}</span>
@@ -837,6 +866,7 @@ export default function AdminBillingPage() {
             <span>Label format</span>
             <select value={labelLayout} onChange={(event) => setLabelLayout(event.target.value)} aria-label="Choose shipping label format">
               <option value="thermal-4x6">4 × 6 in · Thermal</option>
+              <option value="thermal-100x150">100 × 150 mm · Thermal</option>
               <option value="a4">A4 · Full page</option>
             </select>
           </label>
@@ -1069,7 +1099,7 @@ export default function AdminBillingPage() {
               </section>}
             </>}
     </div>}
-    {section === 'settings' && <form className="admin-panel admin-settings-form" onSubmit={handleSaveSettings}><div className="admin-panel-heading"><div><h2>GST & tax configuration</h2><small>Set seller identity, HSN, fees and invoice format.</small></div><div className="admin-table-actions"><button className="admin-button-secondary" type="button" onClick={() => window.print()}><Printer size={14} /> Print settings</button><Settings2 size={18} /></div></div><div className="admin-form-grid">{[['storeName', 'Store name'], ['address', 'Store address'], ['state', 'Seller state'], ['gstin', 'GSTIN'], ['invoicePrefix', 'Invoice prefix'], ['hsnCotton', 'Cotton HSN'], ['hsnSilk', 'Silk / Pattu HSN'], ['hsnSynthetic', 'Synthetic / Georgette HSN'], ['localMin', 'Tamil Nadu delivery minimum'], ['localMax', 'Tamil Nadu delivery maximum'], ['interstateMin', 'Other states delivery minimum'], ['interstateMax', 'Other states delivery maximum'], ['codFee', 'COD fee'], ['platformFeeRate', 'Prepaid platform fee (%)']].map(([key, label]) => <label key={key}>{label}<input value={settings[key]} onChange={(event) => setSettings((current) => ({ ...current, [key]: event.target.value }))} /></label>)}<label>GST rate<input value="5%" readOnly /></label></div><div className="admin-form-actions"><button className="admin-button-primary" type="submit"><Save size={15} /> Save tax settings</button></div></form>}
+    {section === 'settings' && <form className="admin-panel admin-settings-form" onSubmit={handleSaveSettings}><div className="admin-panel-heading"><div><h2>GST & tax configuration</h2><small>Set seller identity, HSN codes and delivery charges.</small></div><div className="admin-table-actions"><button className="admin-button-secondary" type="button" onClick={() => window.print()}><Printer size={14} /> Print settings</button><Settings2 size={18} /></div></div><div className="admin-form-grid">{[['storeName', 'Store name'], ['address', 'Store address'], ['state', 'Seller state'], ['gstin', 'GSTIN'], ['invoicePrefix', 'Invoice prefix'], ['hsnCotton', 'Cotton HSN'], ['hsnSilk', 'Silk / Pattu HSN'], ['hsnSynthetic', 'Synthetic / Georgette HSN'], ['localMin', 'Tamil Nadu delivery minimum'], ['localMax', 'Tamil Nadu delivery maximum'], ['interstateMin', 'Other states delivery minimum'], ['interstateMax', 'Other states delivery maximum']].map(([key, label]) => <label key={key}>{label}<input value={settings[key]} onChange={(event) => setSettings((current) => ({ ...current, [key]: event.target.value }))} /></label>)}<label>GST rate<input value="5%" readOnly /></label></div><div className="admin-form-actions"><button className="admin-button-primary" type="submit"><Save size={15} /> Save tax settings</button></div></form>}
     {section === 'credit-notes' && <div className="credit-notes-page">
       <header className="credit-notes-hero">
         <div className="credit-notes-hero-copy">
@@ -1152,9 +1182,7 @@ export default function AdminBillingPage() {
       </header>
 
       <section className="transactions-summary" aria-label="Transaction summary">
-        <article className="transactions-stat-card"><span className="transactions-stat-icon is-violet"><WalletCards size={17} aria-hidden="true" /></span><div><small>Billed volume</small><strong>{rupees(transactionSummary.gross)}</strong><span>{visibleTransactions.length} filtered records</span></div></article>
-        <article className="transactions-stat-card"><span className="transactions-stat-icon is-amber"><Calculator size={17} aria-hidden="true" /></span><div><small>Platform fees</small><strong>{rupees(transactionSummary.fees)}</strong><span>Fees recorded on invoices</span></div></article>
-        <article className="transactions-stat-card transactions-stat-net"><span className="transactions-stat-icon is-green"><CircleCheck size={17} aria-hidden="true" /></span><div><small>Expected net after fees</small><strong>{rupees(transactionSummary.net)}</strong><span>Gross less platform fee</span></div></article>
+        <article className="transactions-stat-card"><span className="transactions-stat-icon is-violet"><WalletCards size={17} aria-hidden="true" /></span><div><small>Amount received</small><strong>{rupees(transactionSummary.gross)}</strong><span>{visibleTransactions.length} filtered records</span></div></article>
         <article className="transactions-stat-card"><span className="transactions-stat-icon is-rose"><Clock3 size={17} aria-hidden="true" /></span><div><small>Pending payments</small><strong>{rupees(transactionSummary.pending)}</strong><span>{transactionSummary.pendingCount} invoices awaiting payment</span></div></article>
       </section>
 
@@ -1175,7 +1203,7 @@ export default function AdminBillingPage() {
         {billingRecordsError ? <p className="admin-inline-error" role="alert">{billingRecordsError}</p>
           : !billingRecordsLoaded ? <div className="transactions-empty-state" role="status"><span className="transactions-empty-icon"><WalletCards size={21} aria-hidden="true" /></span><strong>Loading transactions</strong><p>Gathering recent invoice and payment records.</p></div>
             : transactionRangeInvalid ? <div className="transactions-empty-state"><span className="transactions-empty-icon"><CircleAlert size={21} aria-hidden="true" /></span><strong>Check the date range</strong><p>The start date should be before the end date.</p></div>
-              : paginatedTransactions.length ? <div className="transactions-table-wrap"><table className="transactions-table"><thead><tr><th>Invoice / order</th><th>Date</th><th>Customer</th><th>Payment</th><th>Gross</th><th>Platform fee</th><th>Net after fee</th><th>Payment status</th></tr></thead><tbody>{paginatedTransactions.map((item) => {
+              : paginatedTransactions.length ? <div className="transactions-table-wrap"><table className="transactions-table"><thead><tr><th>Invoice / order</th><th>Date</th><th>Customer</th><th>Payment</th><th>Amount</th><th>Payment status</th></tr></thead><tbody>{paginatedTransactions.map((item) => {
                 const paymentMethod = String(item.paymentMethod || '').toLowerCase() === 'cod' ? 'COD' : 'Online';
                 const source = String(item.source || '').toLowerCase().includes('custom') ? 'Custom bill' : 'Website order';
                 return <tr key={item.id}>
@@ -1183,9 +1211,7 @@ export default function AdminBillingPage() {
                   <td data-label="Date">{invoiceDateLabel(item.date)}</td>
                   <td data-label="Customer"><strong>{item.customerName || 'Customer'}</strong><span className="transactions-customer-phone">{item.phone || 'Phone not recorded'}</span></td>
                   <td data-label="Payment"><span className={`transactions-payment-method is-${paymentMethod.toLowerCase()}`}>{paymentMethod}</span><span className="transactions-payment-subtitle">{paymentMethod === 'COD' ? 'Cash on delivery' : 'Prepaid invoice'}</span></td>
-                  <td data-label="Gross"><strong>{rupees(item.total)}</strong></td>
-                  <td data-label="Platform fee">{rupees(item.platformFee)}</td>
-                  <td data-label="Net after fee" className="transactions-net-cell">{rupees(Number(item.total || 0) - Number(item.platformFee || 0))}</td>
+                  <td data-label="Amount"><strong>{rupees(item.total)}</strong></td>
                   <td data-label="Payment status"><span className={`transactions-status is-${invoiceStatusKey(item.paymentStatus)}`}><i aria-hidden="true" />{invoiceStatusLabel(item.paymentStatus)}</span></td>
                 </tr>;
               })}</tbody></table></div>

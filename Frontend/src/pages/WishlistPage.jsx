@@ -8,6 +8,7 @@ import {
   Heart,
   Leaf,
   Search,
+  Share2,
   ShoppingBag,
   Trash2,
   X,
@@ -22,7 +23,7 @@ import { useWishlist } from '../wishlist/useWishlist';
 import { formatPrice, productImage } from '../utils/format';
 import './WishlistPage.css';
 
-const PAGE_SIZE = 4;
+const PAGE_SIZE = 6;
 
 const cartMatchFor = (cart, productId, variantId) => cart?.items?.find((item) => (
   String(item.product?._id) === String(productId)
@@ -72,7 +73,7 @@ function ProductCard({
               sizes="(max-width: 700px) 100vw, (max-width: 1200px) 32vw, 260px"
             />
           ) : (
-            <span className="wishlist-v2-image-fallback" aria-hidden="true"><Leaf size={32} /></span>
+            <span className="wishlist-v2-image-fallback" aria-hidden="true"><Leaf size={38} strokeWidth={1.2} /></span>
           )}
         </Link>
         <label className="wishlist-v2-select">
@@ -84,9 +85,16 @@ function ProductCard({
           />
           <span className="wishlist-v2-checkbox" aria-hidden="true"><Check size={13} /></span>
         </label>
-        <span className={`wishlist-v2-stock${stock > 0 ? ' is-in-stock' : ' is-out-of-stock'}`}>
+        {discount > 0 && <span className="wishlist-v2-discount">{discount}% off</span>}
+        <span className={`wishlist-v2-stock${stock > 0 ? ' is-in-stock' : ' is-out-of-stock'}${stock > 0 && stock < 6 ? ' is-low-stock' : ''}`}>
           <span aria-hidden="true" />
-          {stock > 0 ? `In stock · ${stock} pcs` : 'Currently unavailable'}
+          {stock < 1
+            ? 'Currently unavailable'
+            : variants.length > 0 && !selectedVariant
+              ? 'Options available'
+              : stock < 6
+                ? `Only ${stock} left`
+                : 'Ready to order'}
         </span>
         <button
           className="wishlist-v2-heart"
@@ -102,10 +110,14 @@ function ProductCard({
 
       <div className="wishlist-v2-product-copy">
         <div className="wishlist-v2-card-heading">
-          <span className="wishlist-v2-category">{product.category?.name || product.material || 'Nishree Attire'}</span>
-          {discount > 0 && <span className="wishlist-v2-discount">{discount}% off</span>}
+          <span className="wishlist-v2-category">{product.category?.name || product.material || 'Saved saree'}</span>
         </div>
         <Link to={`/products/${product.slug}`} className="wishlist-v2-product-name">{product.name}</Link>
+        {(product.color || product.material) && (
+          <p className="wishlist-v2-product-detail">
+            {[product.color, product.material].filter(Boolean).join(' · ')}
+          </p>
+        )}
         <div className="wishlist-v2-price">
           <strong>{formatPrice(price, product.currency)}</strong>
           {listedPrice > price && <del>{formatPrice(listedPrice, product.currency)}</del>}
@@ -141,9 +153,6 @@ function ProductCard({
       </div>
 
       <div className="wishlist-v2-card-actions">
-        <Link to={`/products/${product.slug}`} className="wishlist-v2-view-link">
-          View product <ArrowRight size={15} aria-hidden="true" />
-        </Link>
         <button
           className="wishlist-v2-button is-primary"
           type="button"
@@ -387,6 +396,33 @@ export default function WishlistPage() {
   const from = visibleProducts.length ? (displayedPage - 1) * PAGE_SIZE + 1 : 0;
   const to = Math.min(displayedPage * PAGE_SIZE, visibleProducts.length);
 
+  const shareWishlist = async () => {
+    const items = products.map((product) => {
+      const price = Number(product.salePrice ?? product.basePrice ?? 0);
+      const productUrl = product.slug
+        ? new URL(`/products/${encodeURIComponent(product.slug)}`, window.location.origin).href
+        : new URL('/shop', window.location.origin).href;
+      return `${product.name} · ${formatPrice(price, product.currency)}\n${productUrl}`;
+    });
+    const text = `My saved sarees from Nishree Attire\n\n${items.join('\n\n')}`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'My Nishree wishlist', text });
+        return;
+      }
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Sharing is unavailable in this browser.');
+      }
+      await navigator.clipboard.writeText(text);
+      toast.success('Your wishlist and product links are copied.');
+    } catch (shareError) {
+      if (shareError?.name !== 'AbortError') {
+        toast.error(shareError?.message || 'Your wishlist could not be shared. Please try again.');
+      }
+    }
+  };
+
   return (
     <div className="page-wrap account-wishlist-page wishlist-page wishlist-v2">
       <nav className="wishlist-v2-breadcrumbs" aria-label="Breadcrumb">
@@ -395,13 +431,22 @@ export default function WishlistPage() {
 
       <header className="wishlist-v2-page-header account-story-page-header">
         <div>
-          <span className="eyebrow">YOUR NISHREE STORY</span>
-          <h1 id="wishlist-page-title">My Wishlist</h1>
-          <p>Your favourite sarees, saved for another beautiful moment.</p>
+          <h1 id="wishlist-page-title">
+            Your saved pieces
+            {!loading && !error && <span className="wishlist-v2-count">{products.length}</span>}
+          </h1>
+          <p>Sarees you love, kept together for the moment you’re ready.</p>
         </div>
-        <Link to="/shop" className="wishlist-v2-header-link">
-          Discover the collection <ArrowRight size={16} aria-hidden="true" />
-        </Link>
+        <div className="wishlist-v2-header-actions">
+          {!loading && !error && products.length > 0 && (
+            <button type="button" className="wishlist-v2-button is-secondary" onClick={() => void shareWishlist()}>
+              <Share2 size={16} aria-hidden="true" /> Share wishlist
+            </button>
+          )}
+          <Link to="/shop" className="wishlist-v2-button is-primary">
+            Explore sarees <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
       </header>
 
       {loading ? (
@@ -411,8 +456,7 @@ export default function WishlistPage() {
       ) : products.length === 0 ? (
         <section className="wishlist-v2-empty">
           <span className="wishlist-v2-empty-icon"><Heart size={31} strokeWidth={1.4} aria-hidden="true" /></span>
-          <span className="wishlist-v2-eyebrow">Saved for a beautiful moment</span>
-          <h2>Your Wishlist is Waiting</h2>
+          <h2>Your collection starts here</h2>
           <p>Save your favourite sarees and find them here whenever you return.</p>
           <Link to="/shop" className="wishlist-v2-button is-primary">Explore collection <ArrowRight size={16} aria-hidden="true" /></Link>
         </section>
@@ -422,8 +466,8 @@ export default function WishlistPage() {
             <div className="wishlist-v2-toolbar-summary">
               <span className="wishlist-v2-toolbar-heart"><Heart size={17} fill="currentColor" aria-hidden="true" /></span>
               <div>
-                <strong>{selectedProducts.length ? `${selectedProducts.length} selected` : `${products.length} saved ${products.length === 1 ? 'piece' : 'pieces'}`}</strong>
-                <span>{selectedProducts.length ? 'Choose an action for your selection' : 'Your personal edit of Nishree favourites'}</span>
+                <strong>{selectedProducts.length ? `${selectedProducts.length} selected` : `${products.length} ${products.length === 1 ? 'piece' : 'pieces'} in your collection`}</strong>
+                <span>{selectedProducts.length ? 'Add your selection to the bag or remove it' : 'Select pieces to manage them together'}</span>
               </div>
             </div>
             <div className="wishlist-v2-toolbar-actions">
@@ -457,8 +501,7 @@ export default function WishlistPage() {
 
           <div className="wishlist-v2-list-heading">
             <div>
-              <span className="wishlist-v2-eyebrow">Your considered collection</span>
-              <h2>Saved with love</h2>
+              <h2>Saved for later</h2>
             </div>
             <label className="wishlist-v2-select-page">
               <input
@@ -580,7 +623,6 @@ export default function WishlistPage() {
         <span className="wishlist-v2-discover-flower flower-one" aria-hidden="true"><Leaf size={34} strokeWidth={1} /></span>
         <span className="wishlist-v2-discover-flower flower-two" aria-hidden="true"><Leaf size={25} strokeWidth={1} /></span>
         <div>
-          <span className="wishlist-v2-eyebrow">A world of beautiful drapes</span>
           <h2>Discover more beautiful sarees</h2>
           <p>Explore our latest collection and find your perfect match.</p>
         </div>
@@ -598,7 +640,6 @@ export default function WishlistPage() {
           <X size={18} aria-hidden="true" />
         </button>
         <span className="wishlist-v2-confirm-icon"><Trash2 size={21} aria-hidden="true" /></span>
-        <span className="wishlist-v2-eyebrow">A considered edit</span>
         <h2 id="wishlist-confirm-title">{confirmAction === 'all' ? 'Clear your wishlist?' : 'Remove selected pieces?'}</h2>
         <p>
           {confirmAction === 'all'

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
-import { ArrowRight, Bell, BriefcaseBusiness, Building2, CalendarDays, Camera, Check, Clock3, CreditCard, Home, MapPin, MoreVertical, Package, PackageCheck, Pencil, Plus, Search, ShieldCheck, SlidersHorizontal, Tag, Trash2, Truck, Upload, X } from 'lucide-react';
+import { ArrowRight, Bell, BriefcaseBusiness, Building2, CalendarDays, Camera, Check, Clock3, CreditCard, Home, MapPin, Package, PackageCheck, Pencil, Plus, Search, ShieldCheck, SlidersHorizontal, Tag, Trash2, Truck, Upload, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { customerApi } from '../api/customerApi';
@@ -204,13 +204,9 @@ export function AddressesPage() {
   const [editor, setEditor] = useState(undefined);
   const [activeTab, setActiveTab] = useState('shipping');
   const [removalTarget, setRemovalTarget] = useState(null);
-  const [openAddressMenuId, setOpenAddressMenuId] = useState(null);
   const [editorSaving, setEditorSaving] = useState(false);
   const dialogRef = useRef(null);
   const removeDialogRef = useRef(null);
-  const addressMenuRef = useRef(null);
-  const addressMenuTriggerRef = useRef(null);
-  const focusAddressMenuItemRef = useRef(null);
   const editorSavingRef = useRef(false);
   const closeEditor = useCallback(() => {
     if (!editorSavingRef.current) setEditor(undefined);
@@ -222,35 +218,6 @@ export function AddressesPage() {
   const closeRemoveDialog = useCallback(() => setRemovalTarget(null), []);
   useDialogFocus(editor !== undefined, dialogRef, closeEditor, '.address-editor-v2 input:not([type="radio"]):not(:disabled)');
   useDialogFocus(removalTarget !== null, removeDialogRef, closeRemoveDialog);
-  useEffect(() => {
-    if (!openAddressMenuId) return undefined;
-
-    if (focusAddressMenuItemRef.current) {
-      const menuItems = addressMenuRef.current?.querySelectorAll('[role="menuitem"]');
-      if (menuItems?.length) {
-        const index = focusAddressMenuItemRef.current === 'last' ? menuItems.length - 1 : 0;
-        menuItems[index].focus();
-      }
-      focusAddressMenuItemRef.current = null;
-    }
-
-    const handlePointerDown = (event) => {
-      if (!addressMenuRef.current?.contains(event.target)) setOpenAddressMenuId(null);
-    };
-    const handleKeyDown = (event) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      addressMenuTriggerRef.current?.focus();
-      setOpenAddressMenuId(null);
-    };
-
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [openAddressMenuId]);
   const [busy, setBusy] = useState('');
   const load = useCallback(async () => { try { setAddresses(await customerApi.addresses() || []); setError(''); } catch (requestError) { setError(normalizeApiError(requestError).message); } finally { setLoading(false); } }, []);
   useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
@@ -306,6 +273,12 @@ export function AddressesPage() {
   const visibleAddresses = activeTab === 'shipping'
     ? addresses.filter((address) => address.addressFor !== 'billing')
     : addresses;
+  const defaultDeliveryAddress = addresses.find((address) => address.isDefault && address.addressFor !== 'billing');
+  const billingAddressCount = addresses.filter((address) => address.addressFor === 'billing' || address.addressFor === 'both').length;
+  const defaultDeliveryLabel = addressTypeOptions.find((option) => option.value === defaultDeliveryAddress?.addressType)?.title || 'Not set';
+  const defaultDeliveryLocation = defaultDeliveryAddress
+    ? [defaultDeliveryAddress.city, defaultDeliveryAddress.state].filter(Boolean).join(', ')
+    : 'Choose a saved address to set a default.';
   const handleTabKeyDown = (event) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
@@ -314,25 +287,6 @@ export function AddressesPage() {
         : activeTab === 'shipping' ? 'saved' : 'shipping';
     setActiveTab(nextTab);
     document.getElementById(`${nextTab}-addresses-tab`)?.focus();
-  };
-  const handleAddressMenuKeyDown = (event) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      addressMenuTriggerRef.current?.focus();
-      setOpenAddressMenuId(null);
-      return;
-    }
-    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-    const menuItems = Array.from(addressMenuRef.current?.querySelectorAll('[role="menuitem"]:not(:disabled)') || []);
-    if (!menuItems.length) return;
-    event.preventDefault();
-    const currentIndex = menuItems.indexOf(document.activeElement);
-    const nextIndex = event.key === 'Home' ? 0
-      : event.key === 'End' ? menuItems.length - 1
-        : currentIndex === -1 ? (event.key === 'ArrowDown' ? 0 : menuItems.length - 1)
-          : (currentIndex + (event.key === 'ArrowDown' ? 1 : -1) + menuItems.length) % menuItems.length;
-    menuItems[nextIndex].focus();
   };
   const editorDialog = editor !== undefined ? createPortal(
     <div className="modal-backdrop address-editor-backdrop">
@@ -368,21 +322,32 @@ export function AddressesPage() {
   return <div className="page-wrap addresses-page luxury-addresses-page">
     <div className="breadcrumbs"><Link to="/account">My account</Link><span>/</span><span>Addresses</span></div>
     <header className="addresses-page-header account-story-page-header">
-      <div>
-        <span className="eyebrow">YOUR NISHREE STORY</span>
+      <div className="addresses-page-header-copy">
         <h1>My Addresses</h1>
-        <p>Manage your delivery addresses with ease.</p>
+        <p>Keep delivery and billing addresses ready for your next order.</p>
       </div>
       <button type="button" className="button button-primary addresses-add-button" onClick={() => setEditor(null)}><Plus size={17} /> Add new address</button>
     </header>
 
-    <section className="addresses-delivery-guide" aria-label="Delivery information">
-      <span className="addresses-delivery-icon"><Truck size={24} aria-hidden="true" /></span>
-      <div className="addresses-delivery-copy">
-        <h2>Made for your next delivery</h2>
-        <p>Choose your district, state and country from the suggestions or enter another location. Tamil Nadu estimates use PIN-to-district records; courier availability is confirmed at dispatch.</p>
-      </div>
-      <span className="addresses-count">{loading ? '…' : `${addresses.length} ${addresses.length === 1 ? 'address' : 'addresses'}`}</span>
+    <section className="addresses-summary-grid" aria-label="Address summary">
+      <article className="addresses-summary-card">
+        <span className="addresses-summary-icon is-saved" aria-hidden="true"><MapPin size={18} strokeWidth={1.8} /></span>
+        <span className="addresses-summary-label">Saved places</span>
+        <strong>{loading || error ? '—' : addresses.length}</strong>
+        <span>{loading ? 'Loading addresses' : error ? 'Address details unavailable' : 'Delivery and billing destinations'}</span>
+      </article>
+      <article className="addresses-summary-card">
+        <span className="addresses-summary-icon is-delivery" aria-hidden="true"><Truck size={18} strokeWidth={1.8} /></span>
+        <span className="addresses-summary-label">Default delivery</span>
+        <strong className="addresses-summary-text-value">{loading || error ? '—' : defaultDeliveryLabel}</strong>
+        <span>{loading || error ? 'Address details unavailable' : defaultDeliveryLocation}</span>
+      </article>
+      <article className="addresses-summary-card">
+        <span className="addresses-summary-icon is-billing" aria-hidden="true"><Building2 size={18} strokeWidth={1.8} /></span>
+        <span className="addresses-summary-label">Billing destinations</span>
+        <strong>{loading || error ? '—' : billingAddressCount}</strong>
+        <span>{loading ? 'Loading addresses' : error ? 'Address details unavailable' : 'Addresses marked for billing'}</span>
+      </article>
     </section>
 
     <div className="addresses-tabs" role="tablist" aria-label="Address views">
@@ -396,79 +361,63 @@ export function AddressesPage() {
 
     <section className="addresses-list-panel" id="addresses-panel" role="tabpanel" aria-labelledby={activeTab === 'shipping' ? 'shipping-addresses-tab' : 'saved-addresses-tab'}>
       {loading ? <LoadingState label="Gathering your saved addresses…" /> : error ? <ErrorState message={error} onRetry={() => { setLoading(true); setError(''); void load(); }} /> : visibleAddresses.length ? <div className="addresses-card-list">{visibleAddresses.map((address) => {
-        const estimate = getTamilNaduDeliveryEstimate(address.postalCode, address.state);
-        const usageLabel = address.addressFor === 'shipping' ? 'Shipping' : address.addressFor === 'billing' ? 'Billing' : 'Shipping & billing';
-        const AddressTypeIcon = address.addressType === 'home' ? Home : address.addressType === 'work' ? BriefcaseBusiness : Building2;
+        const addressTitle = addressTypeOptions.find((option) => option.value === address.addressType)?.title || 'Other';
         const addressId = String(address._id);
-        const menuId = `address-menu-${addressId}`;
-        const menuTriggerId = `address-menu-trigger-${addressId}`;
-        const menuOpen = openAddressMenuId === addressId;
         const addressBusy = String(busy) === addressId;
-        return <article className={`saved-address-card${address.isDefault ? ' is-default' : ''}${menuOpen ? ' has-open-menu' : ''}`} key={address._id} aria-labelledby={`address-name-${addressId}`}>
-          <span className="addresses-card-pin"><AddressTypeIcon size={24} aria-hidden="true" /></span>
-          <div className="addresses-card-info">
+        return <article className={`saved-address-card${address.isDefault ? ' is-default' : ''}`} key={address._id} aria-labelledby={`address-title-${addressId}`}>
+          <div className="addresses-card-topline">
+            <span className="addresses-card-pin"><MapPin size={19} aria-hidden="true" /></span>
             <div className="addresses-card-heading">
-              <h2 id={`address-name-${addressId}`}>{address.fullName}</h2>
-              <div className="addresses-card-labels">
-                <span className="address-type-pill">{address.addressType}</span>
-                <span className="address-use-pill">{usageLabel}</span>
-                {address.isDefault && <span className="default-mark"><Check size={12} aria-hidden="true" /> Default</span>}
-              </div>
+              <h2 className="addresses-card-title" id={`address-title-${addressId}`}>{addressTitle}</h2>
+              <p className="addresses-card-recipient">{address.fullName}</p>
             </div>
-            <a className="addresses-card-phone" href={`tel:${address.phone}`}>{address.phone}</a>
-            <address>
-              <span>{address.addressLine1}{address.addressLine2 ? `, ${address.addressLine2}` : ''}</span>
+            <div className="addresses-card-labels" role="group" aria-label="Address status">
+              {address.addressFor !== 'billing' && (address.isDefault
+                ? <span className="default-mark"><Check size={12} aria-hidden="true" /> Delivery default</span>
+                : <button
+                  type="button"
+                  className="default-mark addresses-default-action"
+                  aria-label={`Set ${addressTitle} address for ${address.fullName} as the default delivery address`}
+                  disabled={addressBusy}
+                  onClick={() => void setDefault(addressId)}
+                ><Check size={12} aria-hidden="true" /> Set default</button>)}
+              {(address.addressFor === 'billing' || address.addressFor === 'both') && <span className="address-use-pill">Billing</span>}
+            </div>
+          </div>
+          <div className="addresses-card-details">
+            <address className="addresses-card-address">
+              <span>{address.addressLine1}</span>
+              {address.addressLine2 && <span>{address.addressLine2}</span>}
               {address.landmark && <span>Near {address.landmark}</span>}
               <span>{address.city}, {address.state} {address.postalCode}</span>
               <span>{address.country}</span>
             </address>
-            {(estimate || address.isDefault) && <div className="addresses-card-delivery">
-              {estimate && <span className="addresses-card-estimate"><Truck size={14} aria-hidden="true" /> Estimated delivery: <strong>{estimate.days}</strong></span>}
-              {address.isDefault && <span className="addresses-card-selected"><Check size={13} aria-hidden="true" /> Delivering to this address</span>}
-            </div>}
+            <a className="addresses-card-phone" href={`tel:${address.phone}`}>{address.phone}</a>
           </div>
-          <div
-            className="addresses-card-menu"
-            ref={menuOpen ? addressMenuRef : null}
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) setOpenAddressMenuId(null);
-            }}
-          >
-            <button
-              ref={menuOpen ? addressMenuTriggerRef : null}
-              id={menuTriggerId}
-              type="button"
-              className="addresses-card-menu-trigger"
-              aria-label={`More options for ${address.fullName}`}
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              aria-controls={menuOpen ? menuId : undefined}
-              onClick={() => setOpenAddressMenuId((current) => current === addressId ? null : addressId)}
-              onKeyDown={(event) => {
-                if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
-                event.preventDefault();
-                event.stopPropagation();
-                if (menuOpen) {
-                  const menuItems = addressMenuRef.current?.querySelectorAll('[role="menuitem"]:not(:disabled)');
-                  const index = event.key === 'ArrowUp' ? menuItems?.length - 1 : 0;
-                  menuItems?.[index]?.focus();
-                  return;
-                }
-                focusAddressMenuItemRef.current = event.key === 'ArrowUp' ? 'last' : 'first';
-                setOpenAddressMenuId(addressId);
-              }}
-            >
-              <MoreVertical size={19} aria-hidden="true" />
-            </button>
-            {menuOpen && <div id={menuId} className="addresses-card-menu-options" role="menu" aria-labelledby={menuTriggerId} onKeyDown={handleAddressMenuKeyDown}>
-              <button type="button" role="menuitem" disabled={addressBusy} onClick={() => { setOpenAddressMenuId(null); setEditor(address); }}><Pencil size={15} aria-hidden="true" /> Edit Address</button>
-              {address.addressFor !== 'billing' && !address.isDefault && <button type="button" role="menuitem" className="addresses-menu-default" disabled={addressBusy} onClick={() => { setOpenAddressMenuId(null); void setDefault(addressId); }}><Check size={15} aria-hidden="true" /> Set as default</button>}
-              <span className="addresses-menu-divider" role="separator" />
-              <button type="button" role="menuitem" className="addresses-menu-remove" disabled={addressBusy} onClick={() => { setOpenAddressMenuId(null); setRemovalTarget(address); }}><Trash2 size={15} aria-hidden="true" /> Remove Address</button>
-            </div>}
+          <div className="addresses-card-divider" aria-hidden="true" />
+          <div className="addresses-card-actions">
+            <button type="button" className="addresses-card-action" disabled={addressBusy} onClick={() => setEditor(address)}><Pencil size={15} aria-hidden="true" /> Edit</button>
+            <button type="button" className="addresses-card-action" disabled={addressBusy} onClick={() => setRemovalTarget(address)}><Trash2 size={15} aria-hidden="true" /> Remove</button>
           </div>
         </article>;
-      })}</div> : <EmptyState title={activeTab === 'shipping' ? 'No shipping addresses yet.' : 'No saved addresses yet.'}><span>Add a delivery address to make your next checkout simpler.</span><button className="button button-primary" type="button" onClick={() => setEditor(null)}><Plus size={15} /> Add your first address</button></EmptyState>}
+      })}
+        <button type="button" className="addresses-add-card" onClick={() => setEditor(null)}>
+          <span className="addresses-add-card-icon"><Plus size={20} aria-hidden="true" /></span>
+          <span className="addresses-add-card-copy">
+            <strong>Add another address</strong>
+            <span>Save a home, work or billing destination.</span>
+          </span>
+          <ArrowRight className="addresses-add-card-arrow" size={18} aria-hidden="true" />
+        </button>
+      </div> : <EmptyState title={activeTab === 'shipping' ? 'No shipping addresses yet.' : 'No saved addresses yet.'}><span>Add a delivery address to make your next checkout simpler.</span><button className="button button-primary" type="button" onClick={() => setEditor(null)}><Plus size={15} /> Add your first address</button></EmptyState>}
+    </section>
+
+    <section className="addresses-delivery-guide" aria-label="Delivery information">
+      <span className="addresses-delivery-icon"><Truck size={24} aria-hidden="true" /></span>
+      <div className="addresses-delivery-copy">
+        <h2>About delivery estimates</h2>
+        <p>Use district, state and country suggestions, or enter another location. Tamil Nadu estimates use PIN-to-district records; courier availability is confirmed at dispatch.</p>
+      </div>
     </section>
 
     <section className="addresses-discover" aria-label="Discover more sarees">

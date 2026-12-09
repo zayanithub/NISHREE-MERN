@@ -1,0 +1,182 @@
+.countdown-sale-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 260ms ease, opacity 220ms ease;
+}
+
+.countdown-sale-collapse.is-closed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.countdown-sale-banner {
+  min-width: 0;
+  overflow: hidden;
+  border-bottom: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
+  background: var(--brand-surface-deep);
+  color: var(--chrome-ink);
+}
+
+.countdown-sale-content {
+  display: flex;
+  min-height: 46px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 18px;
+  width: min(100%, 1440px);
+  margin-inline: auto;
+  padding: 6px 24px;
+}
+
+.countdown-sale-copy {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.countdown-sale-copy strong {
+  color: var(--gold-pale);
+  font-weight: 700;
+}
+
+.countdown-sale-copy > span {
+  color: color-mix(in srgb, var(--chrome-ink) 82%, var(--brand-surface-deep));
+}
+
+.countdown-sale-timer {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+.countdown-sale-unit {
+  display: inline-flex;
+  min-width: 40px;
+  min-height: 29px;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 6px 5px;
+  background: color-mix(in srgb, var(--chrome-ink) 9%, var(--brand-surface-deep));
+  color: var(--chrome-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown-sale-unit strong {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.countdown-sale-unit > span {
+  color: color-mix(in srgb, var(--chrome-ink) 72%, var(--brand-surface-deep));
+  font-size: 9px;
+}
+
+.countdown-sale-code,
+.countdown-sale-action,
+.countdown-sale-dismiss {
+  display: inline-flex;
+  min-height: 30px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  background: transparent;
+  color: var(--chrome-ink);
+  font: inherit;
+  text-decoration: none;
+}
+
+.countdown-sale-code {
+  padding: 0 9px;
+  border-style: dashed;
+  color: var(--gold-pale);
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.countdown-sale-code:hover {
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+}
+
+.countdown-sale-action {
+  gap: 5px;
+  padding: 0 11px;
+  background: var(--gold-pale);
+  color: var(--maroon-deep);
+  font-size: 10px;
+  font-weight: 700;
+  transition: opacity 180ms ease;
+}
+
+.countdown-sale-action:hover {
+  opacity: 0.88;
+}
+
+.countdown-sale-dismiss {
+  width: 30px;
+  padding: 0;
+  border-color: transparent;
+  color: var(--chrome-ink);
+  cursor: pointer;
+}
+
+.countdown-sale-dismiss:hover {
+  background: color-mix(in srgb, var(--chrome-ink) 10%, transparent);
+}
+
+.countdown-sale-content :is(a, button):focus-visible {
+  outline: 2px solid var(--gold-pale);
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .countdown-sale-content {
+    gap: 6px 10px;
+    padding: 7px 10px;
+  }
+
+  .countdown-sale-copy {
+    flex-basis: 100%;
+    font-size: 11px;
+  }
+
+  .countdown-sale-unit {
+    min-width: 37px;
+  }
+}
+
+@media (max-width: 380px) {
+  .countdown-sale-content {
+    gap: 6px;
+  }
+
+  .countdown-sale-unit {
+    min-width: 34px;
+    padding-inline: 4px;
+  }
+
+  .countdown-sale-dismiss {
+    width: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .countdown-sale-collapse {
+    transition: none;
+  }
+}

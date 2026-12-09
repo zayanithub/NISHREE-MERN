@@ -37,6 +37,9 @@ const invoice = () => ({
     hsnCode: "must-not-be-asserted",
   }],
   subtotal: 1250,
+  taxAmount: 59.52,
+  cgstAmount: 29.76,
+  sgstAmount: 29.76,
   shippingAmount: 75,
   codFee: 0,
   platformFee: 0,
@@ -48,9 +51,11 @@ test("server PDF is a valid PDF draft and does not print unverified HSN or GST f
   const buffer = renderInvoicePdf(invoice(), { orderNumber: "NIA-2026-0001" });
   const text = buffer.toString("ascii");
   assert.ok(text.startsWith("%PDF-1.4"));
-  assert.ok(text.includes("DRAFT BILLING COPY - NOT A TAX INVOICE"));
+  assert.ok(text.includes("ORDER RECEIPT - DRAFT"));
   assert.ok(text.includes("Tax particulars, HSN, rates, seller GSTIN, and invoice issue timing are not confirmed."));
   assert.equal(text.includes("must-not-be-asserted"), false);
+  assert.equal(text.includes("59.52"), false);
+  assert.equal(text.includes("GST included"), false);
   assert.ok(text.includes("xref"));
   assert.ok(text.includes("%%EOF"));
 });
@@ -141,7 +146,7 @@ test("authorized customer receives a private PDF and metadata is saved", async (
   assert.equal(result.filename, "INV-2026-0001.pdf");
   assert.equal(saved, true);
   assert.equal(savedInvoice.pdf.sha256.length, 64);
-  const stored = await readFile(path.join(storageDir, `${INVOICE_ID}.pdf`));
+  const stored = await readFile(path.join(storageDir, `${INVOICE_ID}-maroon-peach-v2.pdf`));
   assert.deepEqual(stored, result.buffer);
 
   t.mock.method(Invoice, "findById", async () => savedInvoice);

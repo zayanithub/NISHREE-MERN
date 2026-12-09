@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { productImage } from '../utils/format';
+import CategoryCard from './CategoryCard';
 import ShopProductRail from './ShopProductRail';
 import categoryImageOne from '../assets/Elegant Saree Portrait in a Warm Traditional Setting.png';
 import categoryImageTwo from '../assets/Elegant Peach Saree Selfie Shoot.png';
@@ -31,11 +32,14 @@ function ShopByCategory({ categories, loading, error, onRetry }) {
           {categories.map((category, index) => {
             const fallback = categoryFallbackImages[index % categoryFallbackImages.length];
             return (
-              <Link className="shop-category-card" to={`/collections/${category.slug}`} key={category._id || category.slug}>
-                <span className="shop-category-card-image"><img src={category.image?.url || fallback} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = fallback; }} /></span>
-                <span className="shop-category-card-copy"><strong>{category.name}</strong><small>{category.description || 'Explore this Nishree collection'}</small></span>
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </Link>
+              <CategoryCard
+                key={category._id || category.slug}
+                variant="shop"
+                category={category}
+                to={`/collections/${category.slug}`}
+                image={category.image?.url || fallback}
+                fallbackImage={fallback}
+              />
             );
           })}
         </div>

@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import { normalizeApiError } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { useCart } from '../cart/useCart';
 import { ErrorState, LoadingState } from '../components/States';
+import LowStockUrgencyBadge from '../components/LowStockUrgencyBadge';
 import { formatPrice, productImage } from '../utils/format';
 import './CartPage.css';
 
@@ -13,6 +15,7 @@ export default function CartPage() {
   const { user } = useAuth();
   const { cart, loading, error, updateQuantity, removeItem, refresh } = useCart();
   const [busyItem, setBusyItem] = useState('');
+  const reduceMotion = useReducedMotion();
 
   const adjust = async (item, quantity) => {
     setBusyItem(item._id);
@@ -23,15 +26,24 @@ export default function CartPage() {
     finally { setBusyItem(''); }
   };
 
-  const hasItems = Boolean(cart?.items?.length);
+  const hasItems = !loading && Boolean(cart?.items?.length);
 
   return (
     <section className="shopping-bag-page" aria-labelledby="shopping-bag-title">
       <header className="bag-page-intro">
-        <span className="bag-intro-eyebrow">Your selection</span>
-        <h1 id="shopping-bag-title">Your Shopping Bag</h1>
-        <p>Every beautiful choice begins with something special.</p>
-        <span className="bag-intro-divider" aria-hidden="true"><i /></span>
+        <div className="bag-intro-row">
+          <Link className="bag-back-link" to="/shop"><ArrowLeft size={15} aria-hidden="true" /> Continue browsing</Link>
+          {hasItems && (
+            <span className="bag-count-pill">
+              <ShoppingBag size={15} aria-hidden="true" />
+              {cart.itemCount} {cart.itemCount === 1 ? 'piece' : 'pieces'}
+            </span>
+          )}
+        </div>
+        <div className="bag-title-copy">
+          <h1 id="shopping-bag-title">Your bag</h1>
+          <p>Take one last look at the sarees you’ve chosen.</p>
+        </div>
       </header>
 
       {loading ? (
@@ -46,8 +58,7 @@ export default function CartPage() {
         <div className="bag-empty-state">
           <div className="bag-empty-content">
             <span className="bag-empty-mark" aria-hidden="true"><ShoppingBag size={25} strokeWidth={1.4} /></span>
-            <span className="bag-empty-eyebrow">Something beautiful, perhaps?</span>
-            <h2>Your bag is waiting.</h2>
+            <h2>Your next favourite is waiting.</h2>
             <p>Explore the collection and find a piece that feels like yours.</p>
             <Link to="/shop" className="bag-primary-action">
               Explore sarees <ArrowUpRight size={16} aria-hidden="true" />
@@ -56,18 +67,24 @@ export default function CartPage() {
         </div>
       ) : (
         <div className="bag-filled-layout">
-          <section className="bag-item-list" aria-label="Items in your shopping bag">
-            {cart.items.map((item) => {
-              const image = item.variant?.image?.url || productImage(item.product);
-              const productPath = item.product?.slug ? `/products/${item.product.slug}` : '/shop';
-              const isBusy = busyItem === item._id;
+          <section className="bag-item-list" aria-label="Selected pieces">
+            <AnimatePresence initial={false}>
+              {cart.items.map((item) => {
+                const image = item.variant?.image?.url || productImage(item.product);
+                const productPath = item.product?.slug ? `/products/${item.product.slug}` : '/shop';
+                const isBusy = busyItem === item._id;
 
-              return (
-                <article
-                  className={`bag-item${item.isAvailable ? '' : ' is-unavailable'}`}
-                  key={item._id}
-                  aria-busy={isBusy}
-                >
+                return (
+                  <motion.article
+                    className={`bag-item${item.isAvailable ? '' : ' is-unavailable'}`}
+                    key={item._id}
+                    aria-busy={isBusy}
+                    layout={!reduceMotion}
+                    initial={reduceMotion ? false : { opacity: 0, y: 14, filter: 'blur(6px)' }}
+                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    exit={reduceMotion ? undefined : { opacity: 0, x: 16, filter: 'blur(6px)' }}
+                    transition={{ duration: 0.28, ease: 'easeOut', layout: { type: 'spring', stiffness: 280, damping: 28 } }}
+                  >
                   <Link to={productPath} className="bag-item-image" aria-label={item.product?.name || 'View saree'}>
                     {image
                       ? <img src={image} alt={item.product?.name || 'Saree'} loading="lazy" decoding="async" width="180" height="220" />
@@ -75,18 +92,19 @@ export default function CartPage() {
                   </Link>
 
                   <div className="bag-item-copy">
-                    <span className="bag-item-category">{item.product?.category?.name || 'Nishree Attire'}</span>
+                    {item.product?.category?.name && <span className="bag-item-category">{item.product.category.name}</span>}
                     <Link to={productPath} className="bag-item-name">{item.product?.name || 'Unavailable piece'}</Link>
                     {item.variant?.name && <span className="bag-item-variant">Variant · {item.variant.name}</span>}
                     {item.variant?.color && <span className="bag-item-variant">Colour · {item.variant.color}</span>}
                     <span className="bag-item-unit-price">Unit price · {formatPrice(item.unitPrice, item.product?.currency)}</span>
+                    <LowStockUrgencyBadge availableQuantity={item.availableQuantity} />
                     {!item.isAvailable && (
                       <p className="bag-availability-error">
                         This quantity is no longer available. Update it or remove the piece to continue.
                       </p>
                     )}
                     <div className="bag-item-actions">
-                      <div className="bag-quantity-control" aria-label={`Quantity for ${item.product?.name || 'item'}`} aria-busy={isBusy}>
+                      <div className="bag-quantity-control" role="group" aria-label={`Quantity for ${item.product?.name || 'item'}`} aria-busy={isBusy}>
                         <button
                           type="button"
                           disabled={item.quantity <= 1 || isBusy}
@@ -122,24 +140,24 @@ export default function CartPage() {
                     <span>Item subtotal</span>
                     <strong>{formatPrice(item.lineTotal, item.product?.currency)}</strong>
                   </div>
-                </article>
-              );
-            })}
+                  </motion.article>
+                );
+              })}
+            </AnimatePresence>
           </section>
 
           <aside className="bag-order-summary" aria-labelledby="bag-summary-title">
-            <span className="bag-summary-eyebrow">Your order</span>
             <h2 id="bag-summary-title">Order summary</h2>
             <div className="bag-summary-line">
-              <span>Subtotal · {cart.itemCount} {cart.itemCount === 1 ? 'piece' : 'pieces'}</span>
+              <span>Products <small>{cart.itemCount} {cart.itemCount === 1 ? 'piece' : 'pieces'}</small></span>
               <strong>{formatPrice(cart.subtotal)}</strong>
             </div>
             <p className="bag-summary-note">
-              Final pricing and any applicable offer are confirmed by the store at checkout.
+              Delivery charges and eligible offers are calculated at checkout after you choose an address. You’ll see the full total before placing your order.
             </p>
             {!user && (
               <p className="bag-guest-note">
-                Sign in to continue. Your guest bag will be added to your account bag when you sign in.
+                <Link to="/login" state={{ from: '/checkout' }}>Sign in</Link> to continue. Your guest bag will be added to your account bag when you sign in.
               </p>
             )}
             {!cart.canCheckout && (
@@ -161,7 +179,7 @@ export default function CartPage() {
             <button className="bag-refresh-button" type="button" onClick={refresh}>
               Refresh availability
             </button>
-            <p className="bag-secure-note">Your bag is saved securely for this browser session.</p>
+            <p className="bag-secure-note">Availability is checked again when you continue.</p>
           </aside>
         </div>
       )}

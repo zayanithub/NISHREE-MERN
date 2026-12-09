@@ -5,6 +5,7 @@ import { MAX_PRODUCT_IMAGE_COUNT, MIN_PRODUCT_IMAGE_COUNT } from "../config/prod
 import ProductVariant from "../models/ProductVariant.js";
 import Inventory from "../models/Inventory.js";
 import Order from "../models/Order.js";
+import ProductReview from "../models/ProductReview.js";
 import { getProductReviewSummaries } from "./reviewService.js";
 import { eligibleSalesMatch } from "./salesPolicy.js";
 
@@ -346,7 +347,9 @@ export const listProducts = async ({
   color,
   minPrice,
   maxPrice,
+  minRating,
   available,
+  onSale,
   isFeatured,
   tags,
   sort = "newest",
@@ -374,6 +377,17 @@ export const listProducts = async ({
     available,
     "available"
   );
+  const saleFilter = parseOptionalBoolean(onSale, "onSale");
+  const minimumRating = minRating === undefined || minRating === ""
+    ? undefined
+    : Number(minRating);
+
+  if (
+    minimumRating !== undefined &&
+    (!Number.isFinite(minimumRating) || minimumRating < 0 || minimumRating > 5)
+  ) {
+    throw createError("minRating must be a number between 0 and 5.", 400);
+  }
 
   if (
     minimumPrice !== undefined &&
@@ -572,12 +586,50 @@ export const listProducts = async ({
     };
   }
 
+  if (saleFilter === true) {
+    filter.$expr = {
+      $and: [
+        ...(filter.$expr?.$and || []),
+        { $lt: ["$salePrice", "$basePrice"] },
+        { $ne: ["$salePrice", null] },
+      ],
+    };
+  }
+
   if (availabilityFilter !== undefined) {
     const candidateProductIds = await Product.distinct("_id", filter);
     const availableProductIds = await getAvailableProductIds(candidateProductIds);
     filter._id = availabilityFilter
       ? { $in: availableProductIds }
       : { $nin: availableProductIds };
+  }
+
+  let ratingSortedProductIds = null;
+  if (minimumRating !== undefined || sort === "rating") {
+    const candidateProductIds = await Product.distinct("_id", filter);
+    const ratingSummaries = await ProductReview.aggregate([
+      {
+        $match: {
+          product: { $in: candidateProductIds },
+          status: "approved",
+        },
+      },
+      {
+        $group: {
+          _id: "$product",
+          averageRating: { $avg: "$rating" },
+        },
+      },
+      ...(minimumRating !== undefined
+        ? [{ $match: { averageRating: { $gte: minimumRating } } }]
+        : []),
+      { $sort: { averageRating: -1, _id: 1 } },
+      { $project: { _id: 1 } },
+    ]);
+    ratingSortedProductIds = ratingSummaries.map((summary) => summary._id);
+    if (minimumRating !== undefined) {
+      filter._id = { $in: ratingSortedProductIds };
+    }
   }
 
   const skip =
@@ -587,7 +639,28 @@ export const listProducts = async ({
     productSortOptions[sort] ||
     productSortOptions.newest;
 
-  const productsRequest = sort === "price-asc" || sort === "price-desc"
+  const productsRequest = sort === "rating"
+    ? Product.aggregate([
+      { $match: filter },
+      {
+        $addFields: {
+          ratingOrder: { $indexOfArray: [ratingSortedProductIds || [], "$_id"] },
+        },
+      },
+      {
+        $addFields: {
+          unratedOrder: { $cond: [{ $eq: ["$ratingOrder", -1] }, 1, 0] },
+        },
+      },
+      { $sort: { unratedOrder: 1, ratingOrder: 1, _id: 1 } },
+      { $skip: skip },
+      { $limit: pagination.limit },
+      { $project: { ratingOrder: 0, unratedOrder: 0 } },
+    ]).then((products) => Product.populate(products, {
+      path: "category",
+      select: "name slug isActive",
+    }))
+    : sort === "price-asc" || sort === "price-desc"
     ? Product.aggregate([
       { $match: filter },
       {
@@ -661,12 +734,13 @@ export const listProducts = async ({
 
 export const getPublicProductFacets = async () => {
   const activeCategoryIds = await Category.distinct("_id", { isActive: true });
+  const activeProductFilter = {
+    status: "active",
+    category: { $in: activeCategoryIds },
+  };
   const [facets = {}] = await Product.aggregate([
     {
-      $match: {
-        status: "active",
-        category: { $in: activeCategoryIds },
-      },
+      $match: activeProductFilter,
     },
     {
       $facet: {
@@ -676,6 +750,7 @@ export const getPublicProductFacets = async () => {
               _id: null,
               materials: { $addToSet: "$material" },
               occasions: { $addToSet: "$occasion" },
+              colors: { $addToSet: "$color" },
             },
           },
         ],
@@ -701,6 +776,45 @@ export const getPublicProductFacets = async () => {
 
   const attributes = facets.attributes?.[0] ?? {};
   const prices = facets.prices?.[0] ?? {};
+  const activeProductIds = await Product.distinct("_id", activeProductFilter);
+  const variantColors = await ProductVariant.distinct("color", {
+    isActive: true,
+    product: { $in: activeProductIds },
+    color: { $ne: "" },
+  });
+  const minimum = prices.minimum;
+  const maximum = prices.maximum;
+  const histogramEnd = Number.isFinite(maximum)
+    ? maximum + Math.max(0.01, Math.abs(maximum) * 0.000001)
+    : 1;
+  const histogramStart = Number.isFinite(minimum) ? minimum : 0;
+  const bucketWidth = Math.max(0.1, (histogramEnd - histogramStart) / 10);
+  const boundaries = Array.from(
+    { length: 11 },
+    (_, index) => histogramStart + (bucketWidth * index),
+  );
+  const priceBuckets = await Product.aggregate([
+    { $match: activeProductFilter },
+    {
+      $addFields: {
+        facetPrice: { $ifNull: ["$salePrice", "$basePrice"] },
+      },
+    },
+    {
+      $bucket: {
+        groupBy: "$facetPrice",
+        boundaries,
+        output: { count: { $sum: 1 } },
+      },
+    },
+  ]);
+  const priceHistogram = Array(10).fill(0);
+  priceBuckets.forEach((bucket) => {
+    const index = Math.floor((bucket._id - histogramStart) / bucketWidth);
+    if (index >= 0 && index < priceHistogram.length) {
+      priceHistogram[index] = bucket.count;
+    }
+  });
   const normalize = (values) => [...new Set(
     (Array.isArray(values) ? values.flat(Infinity) : [])
       .filter((value) => typeof value === "string")
@@ -711,10 +825,33 @@ export const getPublicProductFacets = async () => {
   return {
     materials: normalize(attributes.materials),
     occasions: normalize(attributes.occasions),
+    colors: normalize([...(attributes.colors || []), ...variantColors]),
+    priceHistogram,
     priceRange: {
       minimum: Number.isFinite(prices.minimum) ? prices.minimum : null,
       maximum: Number.isFinite(prices.maximum) ? prices.maximum : null,
     },
+  };
+};
+
+export const getPublicCollectionStats = async () => {
+  const activeCategoryIds = await Category.distinct(
+    "_id",
+    { isActive: true }
+  );
+  const activeProductIds = await Product.distinct("_id", {
+    status: "active",
+    category: { $in: activeCategoryIds },
+  });
+  const reviewSummaries = await getProductReviewSummaries(activeProductIds);
+
+  return {
+    productCount: activeProductIds.length,
+    categoryCount: activeCategoryIds.length,
+    reviewCount: Object.values(reviewSummaries).reduce(
+      (total, summary) => total + summary.reviewCount,
+      0
+    ),
   };
 };
 

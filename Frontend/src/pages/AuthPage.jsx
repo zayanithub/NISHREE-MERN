@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
@@ -21,6 +22,7 @@ import { authApi } from "../api/authApi";
 import { normalizeApiError } from "../api/client";
 import { useAuth } from "../auth/useAuth";
 import { LoadingState } from "../components/States";
+import { useStoreSettings } from "../settings/useStoreSettings";
 import "./AuthPage.css";
 
 const OTP_LENGTH = 6;
@@ -102,6 +104,12 @@ function formatCountdown(seconds) {
   return `${String(minutes).padStart(2, "0")}:${String(remaining).padStart(2, "0")}`;
 }
 
+function maskEmail(value = "") {
+  const [local, domain] = String(value).split("@");
+  if (!local || !domain) return value;
+  return `${local[0]}${"•".repeat(Math.min(4, Math.max(2, local.length - 1)))}@${domain}`;
+}
+
 function getResendAvailableAt() {
   return new Date(Date.now() + OTP_RESEND_COOLDOWN_MS).toISOString();
 }
@@ -131,6 +139,8 @@ export default function AuthPage({ mode }) {
   } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const storeSettings = useStoreSettings();
+  const reduceMotion = useReducedMotion();
   const [step, setStep] = useState(() =>
     initialGoogleChallenge ? "verify-google" : isForgot ? "forgot-email" : "credentials",
   );
@@ -143,6 +153,7 @@ export default function AuthPage({ mode }) {
   const [challengeEmail, setChallengeEmail] = useState("");
   const [challengePassword, setChallengePassword] = useState("");
   const [maskedEmail, setMaskedEmail] = useState("");
+  const [sentCount, setSentCount] = useState(0);
   const [otpDigits, setOtpDigits] = useState(() => Array(OTP_LENGTH).fill(""));
   const otpInputRefs = useRef([]);
   const [expiresAt, setExpiresAt] = useState("");
@@ -342,6 +353,7 @@ export default function AuthPage({ mode }) {
         setChallengeId(result.challengeId);
         setChallengeEmail(values.email);
         setChallengePassword(values.password);
+        setSentCount(1);
         clearOtp();
         setExpiresAt(result.expiresAt || "");
         setResendAvailableAt(result.resendAvailableAt || getResendAvailableAt());
@@ -362,6 +374,7 @@ export default function AuthPage({ mode }) {
         setChallengeId(responseData.challengeId);
         setChallengeEmail(values.email);
         setChallengePassword(values.password);
+        setSentCount(1);
         setExpiresAt(responseData.expiresAt || "");
         setResendAvailableAt(responseData.resendAvailableAt || getResendAvailableAt());
         clearOtp();
@@ -373,6 +386,7 @@ export default function AuthPage({ mode }) {
         setChallengeId("");
         setChallengeEmail(values.email);
         setChallengePassword(values.password);
+        setSentCount(0);
         setExpiresAt("");
         setResendAvailableAt(getResendAvailableAt());
         clearOtp();
@@ -384,6 +398,7 @@ export default function AuthPage({ mode }) {
         setChallengeId("");
         setChallengeEmail(values.email);
         setChallengePassword(values.password);
+        setSentCount(0);
         setExpiresAt("");
         setResendAvailableAt(getResendAvailableAt());
         clearOtp();
@@ -401,7 +416,25 @@ export default function AuthPage({ mode }) {
       }
       if (isRegister && normalizeApiError(error).isNetworkError) {
         toast.error(
-          "We couldn't confirm whether signup finished. Check your connection and retry with the same email and password; if your account was created, we'll continue verification without creating a duplicate.",
+          "We couldn't confirm whether this request finished. Check your connection and retry with the same email and password; if verification started, we'll continue without creating a duplicate.",
+          {
+            action: {
+              label: "Try again",
+              onClick: () => void submit(values),
+            },
+          },
+        );
+        return;
+      }
+      if (!isRegister && normalizeApiError(error).isNetworkError) {
+        toast.error(
+          "We couldn't confirm sign-in. Check your connection and try again; if a verification code was sent, we'll return you to that step.",
+          {
+            action: {
+              label: "Try again",
+              onClick: () => void submit(values),
+            },
+          },
         );
         return;
       }
@@ -443,17 +476,42 @@ export default function AuthPage({ mode }) {
   const resendRegistrationCode = async () => {
     setSubmitting(true);
     try {
-      const result = await resendRegistrationOtp({
-        challengeId,
+      const request = {
         email: challengeEmail,
         password: challengePassword,
-      });
+      };
+      if (challengeId) request.challengeId = challengeId;
+      const result = await resendRegistrationOtp(request);
       setChallengeId(result.challengeId || challengeId);
       clearOtp();
+      setSentCount((count) => count + 1);
       setExpiresAt(result.expiresAt || "");
       setResendAvailableAt(result.resendAvailableAt || getResendAvailableAt());
-      toast.success("A new verification code has been sent to your email.");
+      toast.success("Check your inbox for the latest verification code.");
     } catch (error) {
+      const responseData = error?.response?.data;
+      if (
+        ["OTP_EMAIL_DELIVERY_FAILED", "OTP_RESEND_COOLDOWN"].includes(
+          responseData?.code,
+        )
+      ) {
+        setChallengeId("");
+        setExpiresAt("");
+        setResendAvailableAt(getResendAvailableAt());
+        clearOtp();
+        toast.error(responseData.message);
+        return;
+      }
+      if (normalizeApiError(error).isNetworkError) {
+        setChallengeId("");
+        setExpiresAt("");
+        setResendAvailableAt(getResendAvailableAt());
+        clearOtp();
+        toast.error(
+          "We couldn't confirm delivery. Wait for the resend timer, then check your inbox or request the latest code again.",
+        );
+        return;
+      }
       toast.error(normalizeApiError(error).message);
     } finally {
       setSubmitting(false);
@@ -465,6 +523,7 @@ export default function AuthPage({ mode }) {
     try {
       const result = await resendGoogleOtp({ challengeId });
       clearOtp();
+      setSentCount((count) => count + 1);
       setExpiresAt(result.expiresAt);
       setResendAvailableAt(result.resendAvailableAt);
       toast.success("A new sign-in code has been sent to your email.");
@@ -485,6 +544,7 @@ export default function AuthPage({ mode }) {
       setChallengeId(result.challengeId);
       setChallengeEmail(recoveryEmail.trim());
       clearOtp();
+      setSentCount(1);
       setResendAvailableAt(getResendAvailableAt());
       setStep("verify-reset");
       toast.success(result.message);
@@ -503,6 +563,7 @@ export default function AuthPage({ mode }) {
       });
       setChallengeId(result.challengeId);
       clearOtp();
+      setSentCount((count) => count + 1);
       setResendAvailableAt(getResendAvailableAt());
       toast.success(result.message);
     } catch (error) {
@@ -795,14 +856,52 @@ export default function AuthPage({ mode }) {
             className="auth-form auth-otp-form"
             onSubmit={isGoogleStep ? submitGoogleOtp : step === "verify-reset" ? verifyResetCode : submitRegistrationOtp}
           >
+            <div className="auth-verify-visual" aria-hidden="true">
+              <motion.div
+                className="auth-envelope-art"
+                initial={reduceMotion ? false : { opacity: 0, y: 8, scale: .96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 220, damping: 22 }}
+              >
+                <svg viewBox="0 0 120 92" role="presentation">
+                  <rect x="14" y="25" width="92" height="55" rx="10" className="auth-envelope-body" />
+                  <motion.path
+                    d="M37 48V25c0-3 2-5 5-5h36c3 0 5 2 5 5v25"
+                    className="auth-envelope-letter"
+                    animate={reduceMotion ? { y: 0 } : { y: [8, -8, 8] }}
+                    transition={reduceMotion ? { duration: 0 } : { duration: 3.2, ease: "easeInOut", repeat: Infinity }}
+                  />
+                  <path d="M15 35 60 65l45-30v37c0 5-4 9-9 9H24c-5 0-9-4-9-9V35Z" className="auth-envelope-flap" />
+                  <path d="m15 35 45 30 45-30" className="auth-envelope-seam" />
+                  <rect x="53" y="31" width="14" height="11" rx="3" className="auth-envelope-stamp" />
+                </svg>
+              </motion.div>
+              <motion.span
+                key={sentCount}
+                className="auth-email-count"
+                initial={reduceMotion ? false : { scale: .7, opacity: .7 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 16 }}
+              >
+                {sentCount}
+              </motion.span>
+            </div>
             <div className="auth-verified-email">
               <span className="auth-email-icon"><Mail size={17} /></span>
               <span>
-                <small>Verification code sent to</small>
-                <strong>{isGoogleStep ? maskedEmail || "your Google email" : challengeEmail}</strong>
+                <small>Six-digit verification code sent to</small>
+                <strong>{maskEmail(isGoogleStep ? maskedEmail || "your Google email" : challengeEmail)}</strong>
               </span>
               <ShieldCheck size={18} aria-hidden="true" />
             </div>
+            {step === "verify-registration" && (
+              <p className="auth-wrong-address">Wrong address? <button type="button" onClick={() => {
+                setStep("credentials");
+                setChallengeId("");
+                setChallengePassword("");
+                clearOtp();
+              }}>Edit your email</button></p>
+            )}
             <fieldset className="auth-field auth-otp-fieldset">
               <legend>Six-digit verification code</legend>
               <div
@@ -866,6 +965,15 @@ export default function AuthPage({ mode }) {
                   : "Resend OTP"}
               </button>
             </div>
+            <details className="auth-mail-tips">
+              <summary>Trouble finding your code?</summary>
+              <ul>
+                <li>Check Spam, Junk and Promotions folders.</li>
+                <li>Search your inbox for “{storeSettings.storeName || "Nishree Attire"}”.</li>
+                <li>Make sure the address above is the inbox you can access.</li>
+                {storeSettings.supportEmail && <li>If it still does not arrive, contact {storeSettings.supportEmail}.</li>}
+              </ul>
+            </details>
             <button
               className="auth-back-action"
               type="button"

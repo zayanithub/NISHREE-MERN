@@ -3,7 +3,7 @@ html:has(.nishree-story-page) {
 }
 
 .nishree-story-page {
-  --story-bg: #FFF9F1;
+  --story-bg: var(--color-secondary);
   --story-surface: #F3E9DC;
   --story-card: #FFFCF8;
   --story-ink: #292421;
@@ -72,41 +72,47 @@ html:has(.nishree-story-page) {
   transform: rotate(45deg);
 }
 
-.story-showcase {
-  margin: 0 auto clamp(76px, 10vw, 126px);
+.story-album-feature {
+  margin: 0 auto clamp(38px, 5vw, 60px);
 }
 
-.story-showcase-picture {
-  display: block;
-  overflow: hidden;
-  border: 1px solid var(--story-border);
-  background: var(--story-surface);
-  box-shadow: var(--story-shadow);
+.story-stats-feature {
+  width: min(100%, 1080px);
+  margin: 0 auto clamp(82px, 11vw, 136px);
 }
 
-.story-showcase img {
-  display: block;
-  width: 100%;
-  height: auto;
-  object-fit: contain;
-  transition: transform 700ms cubic-bezier(0.2, 0.65, 0.3, 1);
-}
-
-.story-showcase:hover img {
-  transform: scale(1.012);
-}
-
-.story-showcase figcaption {
+.story-stats-message {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 13px 2px 0;
+  min-height: 104px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px;
+  border-block: 1px solid var(--story-border);
   color: var(--story-muted);
-  font-size: 9px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.story-stats-message p {
+  margin: 0;
+}
+
+.story-stats-message button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--story-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--story-burgundy);
+  font: inherit;
   font-weight: 650;
-  letter-spacing: 0.12em;
-  line-height: 1.5;
-  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.story-stats-message button:focus-visible {
+  outline: 2px solid var(--story-gold);
+  outline-offset: 3px;
 }
 
 .story-narrative {
@@ -344,7 +350,7 @@ html:has(.nishree-story-page) {
 }
 
 html[data-theme="dark"] .nishree-story-page {
-  --story-bg: #171412;
+  --story-bg: var(--color-secondary);
   --story-surface: #1E1A17;
   --story-card: #231F1C;
   --story-ink: #F7EFE5;
@@ -406,14 +412,18 @@ html[data-theme="dark"] .story-cta-button:hover {
     font-size: clamp(44px, 12vw, 58px);
   }
 
-  .story-showcase {
-    margin-bottom: 72px;
+  .story-album-feature {
+    margin-bottom: 36px;
   }
 
-  .story-showcase figcaption {
+  .story-stats-feature {
+    margin-bottom: 78px;
+  }
+
+  .story-stats-message {
+    min-height: 94px;
     flex-direction: column;
-    gap: 4px;
-    font-size: 8px;
+    gap: 8px;
   }
 
   .story-narrative {
@@ -465,7 +475,6 @@ html[data-theme="dark"] .story-cta-button:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .story-showcase img,
   .story-point-card,
   .story-promise-card,
   .story-cta-button,
@@ -473,7 +482,6 @@ html[data-theme="dark"] .story-cta-button:hover {
     transition: none;
   }
 
-  .story-showcase:hover img,
   .story-point-card:hover,
   .story-promise-card:hover,
   .story-cta-button:hover svg {

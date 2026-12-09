@@ -1,0 +1,48 @@
+.low-stock-urgency-badge {
+  box-sizing: border-box;
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 27px;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid #d8b66f;
+  border-radius: 999px;
+  background: #fff0dc;
+  color: #713509;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.low-stock-urgency-badge__marker {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #9b4d18;
+}
+
+.low-stock-urgency-badge strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+
+.drawer-item-copy > .low-stock-urgency-badge {
+  color: #713509;
+  font-size: 10px;
+}
+
+html[data-theme="dark"] .low-stock-urgency-badge {
+  border-color: #8a6333;
+  background: #3b3021;
+  color: #f1c987;
+}
+
+html[data-theme="dark"] .low-stock-urgency-badge__marker {
+  background: #e7c47b;
+}
+
+html[data-theme="dark"] .drawer-item-copy > .low-stock-urgency-badge {
+  color: #f1c987;
+}

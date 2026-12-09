@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider } from './auth/AuthContext';
 import { CartProvider } from './cart/CartContext';
@@ -10,6 +10,7 @@ import { StoreSettingsProvider } from './settings/StoreSettingsContext';
 import AdminProtectedRoute from './admin/AdminProtectedRoute';
 import { ThemeProvider } from './theme/ThemeContext';
 import RouteSeo from './components/RouteSeo';
+import { LoadingState } from './components/States';
 
 const AccountLayout = lazy(() => import('./layouts/AccountLayout'));
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -55,6 +56,8 @@ const AdminCouponPage = lazy(() => import('./admin/pages/AdminCouponPage'));
 const AdminAftercarePage = lazy(() => import('./admin/pages/AdminAftercarePage'));
 const AdminSupportPage = lazy(() => import('./admin/pages/AdminSupportPage'));
 const AdminHomepageImagesPage = lazy(() => import('./admin/pages/AdminHomepageImagesPage'));
+const AdminCountdownSaleBannerPage = lazy(() => import('./admin/pages/AdminCountdownSaleBannerPage'));
+const AdminWelcomeOfferPage = lazy(() => import('./admin/pages/AdminWelcomeOfferPage'));
 const AdminBlogPostsPage = lazy(() => import('./admin/pages/AdminBlogPostsPage'));
 const AdminBillingPage = lazy(() => import('./admin/pages/AdminBillingPage'));
 
@@ -71,6 +74,16 @@ function LegacyHomeRoute() {
   return legacyDestination ? <Navigate to={legacyDestination} replace /> : <HomePage />;
 }
 
+function LegacyOrderRoute() {
+  const { orderId } = useParams();
+  const location = useLocation();
+  return <Navigate
+    to={{ pathname: `/account/orders/${orderId}`, search: location.search, hash: location.hash }}
+    state={location.state}
+    replace
+  />;
+}
+
 function AdminAuthBoundary() {
   return <AdminAuthProvider><Outlet /></AdminAuthProvider>;
 }
@@ -79,7 +92,7 @@ function AppRoutes() {
   const location = useLocation();
   return <>
     <RouteSeo />
-    <Suspense fallback={<div className="route-fallback" role="status"><span className="eyebrow">NISHREE ATTIRE</span><span>Unfolding the collection…</span></div>}><Routes>
+    <Suspense fallback={<div className="route-fallback"><span className="eyebrow">NISHREE ATTIRE</span><LoadingState label="Unfolding the collection…" /></div>}><Routes>
       <Route element={<StorefrontLayout />}>
         <Route index element={<HomePage />} />
         <Route path="home" element={<LegacyHomeRoute />} />
@@ -117,7 +130,7 @@ function AppRoutes() {
           <Route path="support" element={<SupportPage />} />
           <Route path="support/:ticketId" element={<SupportPage />} />
         </Route>
-        <Route path="orders/:orderId" element={<ProtectedRoute><OrderDetailPage /></ProtectedRoute>} />
+        <Route path="orders/:orderId" element={<ProtectedRoute><LegacyOrderRoute /></ProtectedRoute>} />
       </Route>
       <Route element={<AdminAuthBoundary />}>
         <Route path="admin/login" element={<AdminLoginPage />} />
@@ -125,6 +138,8 @@ function AppRoutes() {
           <Route index element={<AdminDashboardPage />} />
           <Route path="products" element={<AdminProductsPage />} />
           <Route path="homepage-images" element={<AdminHomepageImagesPage />} />
+          <Route path="countdown-banner" element={<AdminCountdownSaleBannerPage />} />
+          <Route path="welcome-offer" element={<AdminWelcomeOfferPage />} />
           <Route path="blogs" element={<AdminBlogPostsPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />
           <Route path="inventory" element={<AdminInventoryPage />} />

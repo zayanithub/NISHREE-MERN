@@ -20,6 +20,8 @@ import { toast } from 'sonner';
 import { formatPrice } from '../../utils/format';
 import { adminApi } from '../adminApi';
 import { useAdminAuth } from '../useAdminAuth';
+import { useTheme } from '../../theme/ThemeContext';
+import StatusDot from '../../components/StatusDot';
 import './AdminDashboard.css';
 
 const periods = [
@@ -321,6 +323,7 @@ function ActivityTable({ activeTab, orders, products, loading, error, search }) 
 
 export default function AdminDashboardPage() {
   const { admin } = useAdminAuth();
+  const { theme } = useTheme();
   const [data, setData] = useState(null);
   const [sales, setSales] = useState(null);
   const [error, setError] = useState({ key: '', message: '' });
@@ -514,7 +517,15 @@ export default function AdminDashboardPage() {
             <span className="overview-auth-pill"><ShieldCheck size={14} aria-hidden="true" /> Signed in</span>
           </div>
           <div className="overview-profile-main">
-            <span className="overview-avatar" aria-hidden="true">{initial}</span>
+            <StatusDot
+              status="online"
+              label="Online"
+              theme={theme}
+              size="md"
+              ringColor="var(--overview-surface)"
+            >
+              <span className="overview-avatar" aria-hidden="true">{initial}</span>
+            </StatusDot>
             <div className="overview-profile-copy">
               <div className="overview-profile-name-row">
                 <h2>{admin?.name || 'Administrator'}</h2>

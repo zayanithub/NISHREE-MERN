@@ -246,7 +246,25 @@ export const login = async (req, res) => {
 };
 
 export const resendRegistrationOtp = async (req, res) => {
-  const result = await resendUserRegistrationOtp(req.validatedBody);
+  let result;
+  try {
+    result = await resendUserRegistrationOtp(req.validatedBody);
+  } catch (error) {
+    if (
+      ["OTP_EMAIL_DELIVERY_FAILED", "OTP_RESEND_COOLDOWN"].includes(
+        error?.code
+      )
+    ) {
+      return res
+        .status(error.code === "OTP_RESEND_COOLDOWN" ? 429 : 503)
+        .json({
+          success: false,
+          code: error.code,
+          message: error.message,
+        });
+    }
+    throw error;
+  }
   res.status(200).json({
     success: true,
     message: "A new verification code has been sent to your email address.",

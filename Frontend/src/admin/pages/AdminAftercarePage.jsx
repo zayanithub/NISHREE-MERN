@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, CircleAlert, PackageCheck, RefreshCw, RotateCcw, ShieldCheck, WalletCards } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, CircleAlert, PackageCheck, Printer, RefreshCw, RotateCcw, ShieldCheck, WalletCards } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminApi } from '../adminApi';
 import { formatPrice } from '../../utils/format';
+import { useStoreSettings } from '../../settings/useStoreSettings';
+import AftercarePrintDocument from '../../components/AftercarePrintDocument';
 import AdminDataTools from '../components/AdminDataTools';
 import './AdminAftercarePage.css';
 
@@ -83,6 +85,37 @@ export default function AdminAftercarePage() {
   const [busy, setBusy] = useState('');
   const [drafts, setDrafts] = useState({});
   const [rejecting, setRejecting] = useState('');
+  const [printableRecord, setPrintableRecord] = useState(null);
+  const settings = useStoreSettings();
+
+  useEffect(() => {
+    const cleanup = () => {
+      document.body.classList.remove('admin-aftercare-printing');
+      setPrintableRecord(null);
+    };
+    window.addEventListener('afterprint', cleanup);
+    return () => {
+      window.removeEventListener('afterprint', cleanup);
+      document.body.classList.remove('admin-aftercare-printing');
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!printableRecord) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      document.body.classList.add('admin-aftercare-printing');
+      try {
+        window.print();
+      } catch {
+        document.body.classList.remove('admin-aftercare-printing');
+        setPrintableRecord(null);
+        toast.error('The customer-care document could not be opened for printing.');
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [printableRecord]);
+
+  const printAftercareRecord = (record) => setPrintableRecord({ record, type: tab });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -281,7 +314,7 @@ export default function AdminAftercarePage() {
     const draft = drafts[id] || {};
     const nextStatuses = returnTransitions[item.status] || [];
     return <article className="admin-aftercare-card" key={id}>
-      <div className="admin-aftercare-card-heading"><div><span className="eyebrow">{item.returnNumber} · {requestDate(item.createdAt)}</span><h2>{item.productName || item.product?.name || 'Return request'}{item.sku ? ` · ${item.sku}` : ''}</h2></div><span className={`admin-status status-${item.status}`}>{title(item.status)}</span></div>
+      <div className="admin-aftercare-card-heading"><div><span className="eyebrow">{item.returnNumber} · {requestDate(item.createdAt)}</span><h2>{item.productName || item.product?.name || 'Return request'}{item.sku ? ` · ${item.sku}` : ''}</h2></div><div className="aftercare-card-document-actions"><span className={`admin-status status-${item.status}`}>{title(item.status)}</span><button className="admin-button-secondary aftercare-record-print" type="button" onClick={() => printAftercareRecord(item)}><Printer size={14} aria-hidden="true" /> Print document</button></div></div>
       <div className="admin-aftercare-details"><span><small>Customer</small>{item.user?.name || item.user?.email || 'Customer'}{item.user?.email && item.user?.name && <small>{item.user.email}</small>}</span><span><small>Order</small>{item.order?.orderNumber || 'Order details unavailable'}</span><span><small>Quantity</small>{item.quantity}</span><span><small>Reason</small>{title(item.reason)}</span></div>
       {renderWorkflowProgress(item.status)}
       {item.reasonDetails && <p className="admin-aftercare-note">{item.reasonDetails}</p>}
@@ -304,7 +337,7 @@ export default function AdminAftercarePage() {
     const nextStatuses = exchangeTransitions[item.status] || [];
     const difference = Number(item.priceDifference || 0);
     return <article className="admin-aftercare-card" key={id}>
-      <div className="admin-aftercare-card-heading"><div><span className="eyebrow">{item.exchangeNumber} · {requestDate(item.createdAt)}</span><h2>{item.originalProductName || 'Exchange request'}</h2></div><span className={`admin-status status-${item.status}`}>{title(item.status)}</span></div>
+      <div className="admin-aftercare-card-heading"><div><span className="eyebrow">{item.exchangeNumber} · {requestDate(item.createdAt)}</span><h2>{item.originalProductName || 'Exchange request'}</h2></div><div className="aftercare-card-document-actions"><span className={`admin-status status-${item.status}`}>{title(item.status)}</span><button className="admin-button-secondary aftercare-record-print" type="button" onClick={() => printAftercareRecord(item)}><Printer size={14} aria-hidden="true" /> Print document</button></div></div>
       <div className="admin-aftercare-details"><span><small>Customer</small>{item.user?.name || item.user?.email || 'Customer'}{item.user?.email && item.user?.name && <small>{item.user.email}</small>}</span><span><small>Order</small>{item.order?.orderNumber || 'Order details unavailable'}</span><span><small>Requested replacement</small>{item.requestedProductName || item.requestedProduct?.name || 'Replacement variant'}</span><span><small>Quantity</small>{item.quantity}</span></div>
       {renderWorkflowProgress(item.status)}
       {item.reasonDetails && <p className="admin-aftercare-note">{item.reasonDetails}</p>}
@@ -328,7 +361,7 @@ export default function AdminAftercarePage() {
     const draft = drafts[id] || {};
     const manual = item.refundMethod === 'manual';
     return <article className="admin-aftercare-card" key={id}>
-      <div className="admin-aftercare-card-heading"><div><span className="eyebrow">{item.refundNumber} · {requestDate(item.createdAt)}</span><h2>{formatPrice(item.amount, item.currency)} refund</h2></div><span className={`admin-status status-${item.status}`}>{title(item.status)}</span></div>
+      <div className="admin-aftercare-card-heading"><div><span className="eyebrow">{item.refundNumber} · {requestDate(item.createdAt)}</span><h2>{formatPrice(item.amount, item.currency)} refund</h2></div><div className="aftercare-card-document-actions"><span className={`admin-status status-${item.status}`}>{title(item.status)}</span><button className="admin-button-secondary aftercare-record-print" type="button" onClick={() => printAftercareRecord(item)}><Printer size={14} aria-hidden="true" /> Print document</button></div></div>
       <div className="admin-aftercare-details"><span><small>Order</small>{item.order?.orderNumber || 'Order details unavailable'}</span><span><small>Customer</small>{item.user?.name || item.user?.email || 'Customer'}{item.user?.email && item.user?.name && <small>{item.user.email}</small>}</span><span><small>Method</small>{manual ? 'Manual payout' : 'Original payment'}</span><span><small>Reason</small>{title(item.reason)}</span></div>
       {renderWorkflowProgress(item.status)}
       {item.reasonDetails && <p className="admin-aftercare-note">{item.reasonDetails}</p>}
@@ -424,5 +457,6 @@ export default function AdminAftercarePage() {
         <button className="admin-button-secondary" type="button" aria-label="Next page" disabled={page >= pageCount || loading} onClick={() => setPage((current) => current + 1)}>Next <ChevronRight size={16} aria-hidden="true" /></button>
       </nav>}
     </section>
+    {printableRecord && <AftercarePrintDocument record={printableRecord.record} type={printableRecord.type} settings={settings} />}
   </div>;
 }

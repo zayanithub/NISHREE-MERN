@@ -26,10 +26,15 @@ import {
 
 import { useAuth } from '../auth/useAuth';
 import { useCart } from '../cart/useCart';
+import { customerApi } from '../api/customerApi';
+import { normalizeApiError } from '../api/client';
 import { catalogApi } from '../api/catalogApi';
 import companyLogo from '../assets/Nishree Attire Navbar Logo.png';
 import ResponsiveImage from './ResponsiveImage';
 import { ThemeToggle } from '../theme/ThemeContext';
+import CountdownSaleBanner from './CountdownSaleBanner';
+import NotificationCenter from './NotificationCenter';
+import { useStoreSettings } from '../settings/useStoreSettings';
 import { formatPrice } from '../utils/format';
 import { currentCouponOffers } from '../utils/couponOffers';
 import { toast } from 'sonner';
@@ -121,6 +126,8 @@ export default function SiteHeader() {
   const [logoutConfirmation, setLogoutConfirmation] = useState(null);
   const [logoutBusy, setLogoutBusy] = useState(false);
   const [search, setSearch] = useState('');
+  const [notificationUnreadCount, setNotificationUnreadCount] = useState(0);
+  const [notificationCountError, setNotificationCountError] = useState('');
 
   const menuToggleRef = useRef(null);
   const accountTriggerRef = useRef(null);
@@ -135,6 +142,7 @@ export default function SiteHeader() {
 
   const { user, logout } = useAuth();
   const { itemCount } = useCart();
+  const { countdownSaleBanner } = useStoreSettings();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -156,24 +164,58 @@ export default function SiteHeader() {
     || location.pathname === '/home'
   );
   const accountTo = user ? '/account' : '/login';
+  const isCustomerLoggedIn = Boolean(user);
   const accountRoute = location.pathname === '/account'
     || location.pathname.startsWith('/account/')
     || location.pathname === '/login';
   const showLogoutAction = Boolean((user || logoutBusy) && accountRoute);
 
+  useEffect(() => {
+    if (!isCustomerLoggedIn) return undefined;
+    let active = true;
+    const refreshNotificationCount = async () => {
+      try {
+        const result = await customerApi.notifications({ page: 1, limit: 1, isRead: false });
+        if (active) {
+          setNotificationUnreadCount(Number(result.pagination?.total) || 0);
+          setNotificationCountError('');
+        }
+      } catch (error) {
+        if (active) {
+          setNotificationUnreadCount(0);
+          setNotificationCountError(normalizeApiError(error).message);
+        }
+      }
+    };
+    const onNotificationsUpdated = () => { void refreshNotificationCount(); };
+    window.addEventListener('nishree:notifications-updated', onNotificationsUpdated);
+    void refreshNotificationCount();
+    return () => {
+      active = false;
+      window.removeEventListener('nishree:notifications-updated', onNotificationsUpdated);
+    };
+  }, [isCustomerLoggedIn]);
+
   useLayoutEffect(() => {
     const header = headerRef.current;
     if (!header) return undefined;
 
-    const updateHeaderHeight = () => {
+    let previousHeight;
+    const updateHeaderHeight = (entry) => {
+      const borderBox = Array.isArray(entry.borderBoxSize)
+        ? entry.borderBoxSize[0]
+        : entry.borderBoxSize;
+      const height = borderBox?.blockSize ?? entry.contentRect.height;
+      const roundedHeight = Math.round(height * 100) / 100;
+      if (!Number.isFinite(height) || roundedHeight === previousHeight) return;
+      previousHeight = roundedHeight;
       document.documentElement.style.setProperty(
         '--site-chrome-height',
-        `${header.getBoundingClientRect().height}px`,
+        `${roundedHeight}px`,
       );
     };
 
-    updateHeaderHeight();
-    const observer = new ResizeObserver(updateHeaderHeight);
+    const observer = new ResizeObserver(([entry]) => updateHeaderHeight(entry));
     observer.observe(header);
 
     return () => {
@@ -368,6 +410,7 @@ export default function SiteHeader() {
         showLogoutAction ? 'has-account-logout' : '',
       ].filter(Boolean).join(' ')}
     >
+      <CountdownSaleBanner {...countdownSaleBanner} />
       <AnnouncementBar />
 
       <div className="nav-shell">
@@ -523,6 +566,14 @@ export default function SiteHeader() {
               {itemCount}
             </span>
           </Link>
+          {user && (
+            <NotificationCenter
+              scope="customer"
+              unreadCount={notificationUnreadCount}
+              onUnreadCountChange={setNotificationUnreadCount}
+              countError={notificationCountError}
+            />
+          )}
         </div>
       </div>
 
@@ -657,6 +708,13 @@ export default function SiteHeader() {
           Saved pieces
           <Heart size={16} aria-hidden="true" />
         </Link>
+        <div className="mobile-theme-setting">
+          <span>
+            <strong>Appearance</strong>
+            <small>Choose light or dark mode</small>
+          </span>
+          <ThemeToggle variant="mobile" />
+        </div>
       </nav>
     </header>
   );

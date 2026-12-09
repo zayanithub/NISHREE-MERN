@@ -568,7 +568,7 @@ export const listEligibleOrdersForShipping = async (
     _id: { $nin: shipmentOrderIds },
     $or: [
       {
-        paymentMethod: "razorpay",
+        paymentMethod: { $in: ["razorpay", "phonepe"] },
         paymentStatus: "paid",
       },
       {

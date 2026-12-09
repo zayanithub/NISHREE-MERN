@@ -8,37 +8,40 @@ export function StoreSettingsProvider({ children }) {
   const [settingsError, setSettingsError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    const loadSettings = () => {
-      api.get('/settings', { signal: controller.signal })
-        .then(({ data }) => {
-          if (controller.signal.aborted) return;
-          setSettings({ ...defaultStoreSettings, ...data.settings });
-          setSettingsError('');
-        })
-        .catch((error) => {
-          if (!controller.signal.aborted && error?.name !== 'CanceledError' && error?.code !== 'ERR_CANCELED') {
-            console.error('Store settings could not be loaded:', error.message);
-            setSettingsError('Store information could not be loaded.');
-          }
-        })
-        .finally(() => {
-          if (!controller.signal.aborted) setSettingsLoaded(true);
+    api.get('/settings', { signal: controller.signal })
+      .then(({ data }) => {
+        if (controller.signal.aborted) return;
+        setSettings({
+          ...defaultStoreSettings,
+          ...data.settings,
+          welcomeOfferClaimed: Boolean(data.visitorState?.welcomeOfferClaimed),
         });
-    };
+        setSettingsError('');
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted && error?.name !== 'CanceledError' && error?.code !== 'ERR_CANCELED') {
+          console.error('Store settings could not be loaded:', error.message);
+          setSettingsError('Store information could not be loaded.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSettingsLoaded(true);
+      });
 
-    if ('requestIdleCallback' in window) {
-      const idleHandle = window.requestIdleCallback(loadSettings, { timeout: 1500 });
-      return () => {
-        window.cancelIdleCallback(idleHandle);
-        controller.abort();
-      };
-    }
-
-    const timer = window.setTimeout(loadSettings, 500);
     return () => {
-      window.clearTimeout(timer);
       controller.abort();
     };
+  }, []);
+  useEffect(() => {
+    const applySettings = (event) => {
+      const updatedSettings = event.detail?.settings;
+      if (!updatedSettings || typeof updatedSettings !== 'object') return;
+      setSettings({ ...defaultStoreSettings, ...updatedSettings, welcomeOfferClaimed: false });
+      setSettingsLoaded(true);
+      setSettingsError('');
+    };
+    window.addEventListener('nishree:store-settings-updated', applySettings);
+    return () => window.removeEventListener('nishree:store-settings-updated', applySettings);
   }, []);
   const value = useMemo(() => ({
     ...settings,

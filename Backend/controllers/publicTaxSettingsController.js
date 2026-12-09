@@ -9,8 +9,6 @@ export const getPublicTaxSettingsController = async (_req, res, next) => {
       taxSettings: {
         gstRate: settings.gstRate,
         delivery: settings.delivery,
-        codFee: settings.codFee,
-        platformFeeRate: settings.platformFeeRate,
       },
     });
   } catch (error) {

@@ -1,0 +1,61 @@
+.status-dot,
+.status-dot-avatar {
+  align-items: center;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.status-dot {
+  line-height: 1;
+}
+
+.status-dot-avatar {
+  flex: 0 0 auto;
+  overflow: visible;
+  position: relative;
+}
+
+.status-dot__stack {
+  display: inline-flex;
+  flex: 0 0 auto;
+  line-height: 0;
+  position: relative;
+}
+
+.status-dot__pulse,
+.status-dot__core {
+  border-radius: 50%;
+  inset: 0;
+  position: absolute;
+}
+
+.status-dot-avatar__indicator {
+  display: inline-flex;
+  line-height: 0;
+  position: absolute;
+  z-index: 1;
+}
+
+.status-dot__label {
+  font-weight: 500;
+  line-height: 1;
+}
+
+.status-dot__sr-only {
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-dot__pulse {
+    display: none;
+  }
+}

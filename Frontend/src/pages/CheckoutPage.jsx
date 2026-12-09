@@ -2,17 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
-import { ArrowLeft, ArrowRight, Banknote, Check, Plus, ShieldCheck, Smartphone, X } from 'lucide-react';
+import { ArrowRight, Banknote, Check, Plus, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { customerApi } from '../api/customerApi';
+import { catalogApi } from '../api/catalogApi';
 import { api } from '../api/client';
 import { paymentApi } from '../api/paymentApi';
 import { normalizeApiError } from '../api/client';
 import { useCart } from '../cart/useCart';
 import { ErrorState, LoadingState } from '../components/States';
-import { formatPrice, productImage } from '../utils/format';
+import CheckoutOrderSummary from '../components/commerce/CheckoutOrderSummary';
+import { rememberWelcomeOfferPurchase } from '../components/welcomeOfferState';
 import { calculateCheckoutBreakdown } from '../utils/indiaTax';
+import { currentCouponOffers } from '../utils/couponOffers';
+import { CheckoutAccordion } from '../components/commerce/OrderExperienceBlocks';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import './CheckoutPage.css';
 
@@ -67,18 +71,28 @@ function AddressModal({ onClose, onCreated }) {
 }
 
 export default function CheckoutPage() {
-  const { cart, loading: cartLoading, error: cartError, refresh: refreshCart } = useCart();
+  const {
+    cart,
+    loading: cartLoading,
+    error: cartError,
+    refresh: refreshCart,
+    updateQuantity,
+    removeItem,
+  } = useCart();
   const [addresses, setAddresses] = useState([]);
   const [addressesLoading, setAddressesLoading] = useState(true);
   const [addressError, setAddressError] = useState('');
   const [addressModal, setAddressModal] = useState(false);
-  const [couponCode, setCouponCode] = useState('');
   const [coupon, setCoupon] = useState(null);
-  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponOffers, setCouponOffers] = useState([]);
+  const [couponOffersError, setCouponOffersError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [taxSettings, setTaxSettings] = useState({ delivery: { localMin: 70, localMax: 80, interstateMin: 80, interstateMax: 100 }, codFee: 65, platformFeeRate: 3 });
+  const [updatingItemId, setUpdatingItemId] = useState('');
+  const [openStep, setOpenStep] = useState('address');
+  const [taxSettings, setTaxSettings] = useState({ gstRate: 5, delivery: { localMin: 70, localMax: 80, interstateMin: 80, interstateMax: 100 } });
   const [taxSettingsError, setTaxSettingsError] = useState('');
   const paymentIdempotencyKeys = useRef({});
+  const cartUpdateLock = useRef(false);
   const navigate = useNavigate();
   const closeAddressModal = useCallback(() => setAddressModal(false), []);
   const { register, handleSubmit, setValue, getValues, control, formState: { errors } } = useForm({ resolver: zodResolver(checkoutSchema), defaultValues: { addressId: '', useSeparateBilling: false, billingAddressId: '', paymentMethod: 'phonepe', policiesAccepted: false, notes: '' } });
@@ -86,6 +100,8 @@ export default function CheckoutPage() {
   const useSeparateBilling = useWatch({ control, name: 'useSeparateBilling' });
   const selectedBillingAddress = useWatch({ control, name: 'billingAddressId' });
   const paymentMethod = useWatch({ control, name: 'paymentMethod' });
+  const deliveryNote = useWatch({ control, name: 'notes' });
+  const policiesAccepted = useWatch({ control, name: 'policiesAccepted' });
   const shippingAddresses = addresses.filter((address) => address.addressFor !== 'billing');
   const billingAddresses = addresses.filter((address) => address.addressFor !== 'shipping');
   const activeShippingAddress = shippingAddresses.find((address) => String(address._id) === selectedAddress);
@@ -93,15 +109,13 @@ export default function CheckoutPage() {
   const activeCoupon = coupon && Number(coupon.subtotal) === Number(cart?.subtotal) ? coupon : null;
   const discountedSubtotal = activeCoupon?.totalAmount ?? cart?.subtotal ?? 0;
   const priceBreakdown = calculateCheckoutBreakdown({
-    taxableValue: discountedSubtotal,
+    productAmount: discountedSubtotal,
     state: activeShippingAddress?.state,
-    paymentMethod,
+    gstRate: taxSettings.gstRate,
     localDeliveryMin: taxSettings.delivery?.localMin,
     localDeliveryMax: taxSettings.delivery?.localMax,
     interstateDeliveryMin: taxSettings.delivery?.interstateMin,
     interstateDeliveryMax: taxSettings.delivery?.interstateMax,
-    codHandlingFee: taxSettings.codFee,
-    platformFeeRate: taxSettings.platformFeeRate,
   });
 
   const loadAddresses = useCallback(async () => {
@@ -134,22 +148,60 @@ export default function CheckoutPage() {
       });
     return () => { active = false; };
   }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    catalogApi.offers(controller.signal)
+      .then((response) => {
+        setCouponOffers(currentCouponOffers(response?.offers));
+        setCouponOffersError('');
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setCouponOffersError(normalizeApiError(error).message);
+          console.error('Public checkout offers could not be loaded:', error.message);
+        }
+      });
+    return () => controller.abort();
+  }, []);
   const addAddress = (address) => {
     setAddresses((current) => [...current, address]);
     if (address.addressFor !== 'billing') setValue('addressId', String(address._id));
     if (address.addressFor !== 'shipping') setValue('billingAddressId', String(address._id));
   };
 
-  const applyCoupon = async () => {
-    if (!couponCode.trim()) return;
-    setCouponBusy(true);
-    try {
-      const result = await customerApi.validateCoupon(couponCode.trim());
-      setCoupon(result);
-      toast.success('Coupon applied to your bag.');
-    } catch (error) { setCoupon(null); toast.error(normalizeApiError(error).message); }
-    finally { setCouponBusy(false); }
+  const validateCoupon = async (code) => {
+    const result = await customerApi.validateCoupon(code);
+    if (Number(result.subtotal) !== Number(cart?.subtotal)) {
+      throw new Error('Your bag changed while checking this coupon. Please try again.');
+    }
+    return result;
   };
+  const updateCoupon = (nextCoupon) => {
+    setCoupon(nextCoupon);
+    toast[nextCoupon ? 'success' : 'info'](nextCoupon ? 'Coupon applied to your bag.' : 'Coupon removed.');
+  };
+
+  const runCartMutation = async (item, mutation) => {
+    if (cartUpdateLock.current) return;
+    cartUpdateLock.current = true;
+    setUpdatingItemId(String(item._id));
+    try {
+      await mutation();
+    } catch (error) {
+      toast.error(normalizeApiError(error).message);
+    } finally {
+      cartUpdateLock.current = false;
+      setUpdatingItemId('');
+    }
+  };
+  const updateCheckoutQuantity = (item, quantity) => runCartMutation(item, async () => {
+    await updateQuantity(item._id, Math.max(1, Math.min(20, quantity)));
+    setCoupon(null);
+  });
+  const removeCheckoutItem = (item) => runCartMutation(item, async () => {
+    await removeItem(item._id);
+    setCoupon(null);
+  });
 
   const handlePhonePe = async (order) => {
     const orderId = String(order._id);
@@ -172,12 +224,17 @@ export default function CheckoutPage() {
   };
 
   const submit = async (values) => {
+    if (cartUpdateLock.current) {
+      toast.info('Wait for your bag update to finish before placing the order.');
+      return;
+    }
     if (!cart?.items?.length || !cart.canCheckout) {
       toast.error('Please review your bag availability before placing the order.');
       return;
     }
     if (values.useSeparateBilling && !values.billingAddressId) {
       toast.error('Choose a billing address or add one in your address book.');
+      setOpenStep('address');
       return;
     }
     setSubmitting(true);
@@ -192,6 +249,7 @@ export default function CheckoutPage() {
       });
       await refreshCart();
       if (values.paymentMethod === 'cod') {
+        rememberWelcomeOfferPurchase();
         toast.success('Your order has been placed.');
         navigate(`/account/orders/${order._id}?placed=1`, { replace: true });
       } else {
@@ -203,7 +261,11 @@ export default function CheckoutPage() {
 
   const checkoutSubmit = (event) => {
     event.preventDefault();
-    void handleSubmit(submit)(event);
+    void handleSubmit(submit, (invalidFields) => {
+      if (invalidFields.addressId || (useSeparateBilling && invalidFields.billingAddressId)) setOpenStep('address');
+      else if (invalidFields.policiesAccepted) setOpenStep('policies');
+      else if (invalidFields.notes) setOpenStep('note');
+    })(event);
   };
 
   if (cartLoading || addressesLoading) return <div className="page-loading"><LoadingState label="Preparing your checkout…" /></div>;
@@ -214,31 +276,71 @@ export default function CheckoutPage() {
     <div className="checkout-heading"><div className="checkout-heading-copy"><span className="eyebrow">A few final details</span><h1>Make it <em>yours.</em></h1><p>Choose your delivery and payment details. We’ll show every charge before you place your order.</p></div><div className="checkout-assurance"><ShieldCheck size={21} aria-hidden="true" /><span><strong>Thoughtful, transparent checkout</strong><small>Your final total is itemised before you place your order.</small></span></div></div>
     <form className="checkout-layout" onSubmit={checkoutSubmit} noValidate>
       <div className="checkout-fields">
-        <section className="checkout-section"><div className="checkout-section-heading"><span>01</span><div><h2>Delivery address</h2><p>Choose where your order should arrive.</p></div><button type="button" className="text-link" onClick={() => setAddressModal(true)}><Plus size={15} /> Add address</button></div>
+        <CheckoutAccordion
+          step="01"
+          title="Delivery address"
+          description="Choose where your order should arrive."
+          summary={activeShippingAddress ? `${activeShippingAddress.fullName} · ${activeShippingAddress.city}` : 'Choose or add a delivery address'}
+          open={openStep === 'address'}
+          complete={Boolean(activeShippingAddress)}
+          onToggle={() => setOpenStep(openStep === 'address' ? '' : 'address')}
+          tools={<button type="button" className="text-link" onClick={() => setAddressModal(true)}><Plus size={15} /> Add address</button>}
+          onContinue={() => setOpenStep('payment')}
+          continueLabel="Continue to payment"
+        >
           {addressError ? <ErrorState message={addressError} onRetry={loadAddresses} /> : shippingAddresses.length ? <div className="address-options">{shippingAddresses.map((address) => <label className={`address-option${selectedAddress === String(address._id) ? ' is-selected' : ''}`} key={address._id}><input type="radio" value={address._id} {...register('addressId')} /><span className="address-check"><Check size={13} /></span><span className="address-copy"><strong>{address.fullName}</strong><span>{address.addressLine1}{address.addressLine2 ? `, ${address.addressLine2}` : ''}</span>{address.landmark && <span>{address.landmark}</span>}<span>{address.city}, {address.state} {address.postalCode}</span><span>{address.country} · {address.phone}</span></span><span className="address-type">{address.addressType || 'home'}{address.isDefault ? ' · default' : ''}</span></label>)}</div> : <div className="inline-empty"><p>You do not have a saved delivery address yet.</p><button className="button button-outline" type="button" onClick={() => setAddressModal(true)}><Plus size={15} /> Add delivery address</button></div>}
           {errors.addressId && <span className="field-error">{errors.addressId.message}</span>}
           <label className="separate-billing-toggle"><input type="checkbox" {...register('useSeparateBilling')} /><span>Use a different billing address</span></label>
           {useSeparateBilling && <div className="address-options billing-address-options">{billingAddresses.length ? billingAddresses.map((address) => <label className={`address-option${selectedBillingAddress === String(address._id) ? ' is-selected' : ''}`} key={address._id}><input type="radio" value={String(address._id)} {...register('billingAddressId')} /><span className="address-check"><Check size={13} /></span><span className="address-copy"><strong>{address.fullName}</strong><span>{address.addressLine1}</span><span>{address.city}, {address.state} {address.postalCode}</span><span>{address.country} · {address.phone}</span></span><span className="address-type">{address.addressType || 'home'}</span></label>) : <div className="inline-empty"><p>No billing addresses saved yet.</p><Link className="button button-outline" to="/account/addresses">Manage addresses <ArrowRight size={14} /></Link></div>}</div>}
-        </section>
-        <section className="checkout-section"><div className="checkout-section-heading"><span>02</span><div><h2>Payment</h2><p>Choose an available method.</p></div></div>
+        </CheckoutAccordion>
+        <CheckoutAccordion
+          step="02"
+          title="Payment"
+          description="Choose an available method."
+          summary={paymentMethod === 'cod' ? 'Cash on delivery' : 'PhonePe secure checkout'}
+          open={openStep === 'payment'}
+          complete={Boolean(paymentMethod)}
+          onToggle={() => setOpenStep(openStep === 'payment' ? '' : 'payment')}
+          onContinue={() => setOpenStep('note')}
+          continueLabel="Continue to delivery note"
+        >
           <div className="payment-options">
             <label className="payment-option">
               <input type="radio" value="phonepe" {...register('paymentMethod')} />
               <span className="payment-mark"><Smartphone size={17} aria-hidden="true" /></span>
-              <span className="payment-copy"><strong>Pay securely with PhonePe</strong><small>{taxSettings.platformFeeRate}% payment gateway / platform fee is included in the total.</small></span>
+              <span className="payment-copy"><strong>Pay securely with PhonePe</strong><small>Secure online payment with no additional gateway charge.</small></span>
               <span className="payment-choice-indicator" aria-hidden="true"><Check size={13} /></span>
             </label>
             <label className="payment-option">
               <input type="radio" value="cod" {...register('paymentMethod')} />
               <span className="payment-mark"><Banknote size={17} aria-hidden="true" /></span>
-              <span className="payment-copy"><strong>Cash on delivery</strong><small>Includes a {formatPrice(taxSettings.codFee)} COD handling fee; no prepaid gateway fee.</small></span>
+              <span className="payment-copy"><strong>Cash on delivery</strong><small>Pay when your order arrives, with no extra handling charge.</small></span>
               <span className="payment-choice-indicator" aria-hidden="true"><Check size={13} /></span>
             </label>
           </div>
-        </section>
-        <section className="checkout-section"><div className="checkout-section-heading"><span>03</span><div><h2>Delivery note</h2><p>Optional instructions for the store.</p></div></div><label className="notes-field"><span>Order note <span className="optional-label">Optional</span></span><textarea rows={3} maxLength={1000} {...register('notes')} placeholder="Add a short note for this order" />{errors.notes && <span className="field-error">{errors.notes.message}</span>}</label></section>
-        <section className="checkout-section checkout-policy-section">
-          <div className="checkout-section-heading"><span>04</span><div><h2>Store policies</h2><p>Please review the store terms before placing your order.</p></div></div>
+        </CheckoutAccordion>
+        <CheckoutAccordion
+          step="03"
+          title="Delivery note"
+          description="Optional instructions for the store."
+          summary={deliveryNote?.trim() || 'No delivery note added'}
+          open={openStep === 'note'}
+          complete
+          onToggle={() => setOpenStep(openStep === 'note' ? '' : 'note')}
+          onContinue={() => setOpenStep('policies')}
+          continueLabel="Continue to store policies"
+        >
+          <label className="notes-field"><span>Order note <span className="optional-label">Optional</span></span><textarea rows={3} maxLength={1000} {...register('notes')} placeholder="Add a short note for this order" />{errors.notes && <span className="field-error">{errors.notes.message}</span>}</label>
+        </CheckoutAccordion>
+        <CheckoutAccordion
+          step="04"
+          title="Store policies"
+          description="Please review the store terms before placing your order."
+          summary={policiesAccepted ? 'Policies reviewed and accepted' : 'Review and accept before placing the order'}
+          open={openStep === 'policies'}
+          complete={Boolean(policiesAccepted)}
+          onToggle={() => setOpenStep(openStep === 'policies' ? '' : 'policies')}
+        >
           <p className="checkout-policy-links">
             {[
               ['Shipping policy', 'shipping'],
@@ -257,14 +359,25 @@ export default function CheckoutPage() {
             <span>I have reviewed and agree to the store policies linked above.</span>
           </label>
           {errors.policiesAccepted && <span id="policy-acceptance-error" className="field-error" role="alert">{errors.policiesAccepted.message}</span>}
-        </section>
+        </CheckoutAccordion>
       </div>
-      <aside className="checkout-summary" aria-labelledby="checkout-summary-title"><div className="checkout-summary-title-row"><span className="eyebrow">Your selection</span><span className="checkout-item-count">{cart.itemCount} {cart.itemCount === 1 ? 'piece' : 'pieces'}</span></div><h2 id="checkout-summary-title">Order summary</h2><div className="checkout-items">{cart.items.map((item) => <div className="checkout-item" key={item._id}><div className="checkout-item-image">{(item.variant?.image?.url || productImage(item.product)) && <img src={item.variant?.image?.url || productImage(item.product)} alt="" loading="lazy" decoding="async" width="74" height="90" />}<span>{item.quantity}</span></div><div><strong>{item.product?.name}</strong>{item.variant?.name && <small>{item.variant.name}</small>}</div><span>{formatPrice(item.lineTotal, item.product?.currency)}</span></div>)}</div>
-        <div className="coupon-form"><label htmlFor="coupon-code">Have a coupon?</label><div><input id="coupon-code" value={couponCode} onChange={(event) => setCouponCode(event.target.value)} placeholder="Enter code" autoComplete="off" maxLength={50} disabled={Boolean(activeCoupon)} /><button className="button button-outline" type="button" disabled={couponBusy || (!activeCoupon && !couponCode.trim())} onClick={activeCoupon ? () => { setCoupon(null); toast.info('Coupon removed.'); } : () => void applyCoupon()}>{couponBusy ? 'Checking…' : activeCoupon ? 'Remove' : 'Apply'}</button></div>{activeCoupon && <p className="coupon-success"><Check size={14} /> {activeCoupon.code} applied · {formatPrice(activeCoupon.discountAmount)} off</p>}</div>
-        <div className="summary-line"><span>Product base rate</span><strong>{formatPrice(cart.subtotal)}</strong></div>{activeCoupon && <div className="summary-line discount-line"><span>Coupon · {activeCoupon.code}</span><strong>−{formatPrice(activeCoupon.discountAmount)}</strong></div>}<div className="summary-line"><span>Taxable value</span><strong>{formatPrice(priceBreakdown.taxableValue)}</strong></div>{hasShippingState ? (priceBreakdown.local ? <><div className="summary-line summary-subline"><span>CGST 2.5%</span><strong>{formatPrice(priceBreakdown.cgst)}</strong></div><div className="summary-line summary-subline"><span>SGST 2.5%</span><strong>{formatPrice(priceBreakdown.sgst)}</strong></div></> : <div className="summary-line summary-subline"><span>IGST 5%</span><strong>{formatPrice(priceBreakdown.igst)}</strong></div>) : <div className="summary-line"><span>GST · estimate</span><strong>{formatPrice(priceBreakdown.cgst + priceBreakdown.sgst + priceBreakdown.igst)}</strong></div>}<div className="summary-line"><span>Delivery Fee · {hasShippingState ? (priceBreakdown.local ? 'All over Tamil Nadu' : 'Other states') : 'estimate'}</span><strong>{formatPrice(priceBreakdown.shipping)}</strong></div>{priceBreakdown.platformFee > 0 && <div className="summary-line"><span>Payment gateway / platform fee · {taxSettings.platformFeeRate}%</span><strong>{formatPrice(priceBreakdown.platformFee)}</strong></div>}{priceBreakdown.codFee > 0 && <div className="summary-line"><span>Cash on delivery handling</span><strong>{formatPrice(priceBreakdown.codFee)}</strong></div>}{taxSettingsError && <p className="summary-alert">Tax settings could not be refreshed; defaults are shown. {taxSettingsError}</p>}<p className="checkout-total-note">GST is calculated on the discounted product value. Delivery and handling fees are shown separately; the server recalculates and confirms the final order total.</p><div className="summary-line checkout-total"><span>Order total</span><strong>{formatPrice(priceBreakdown.total)}</strong></div>
-        {!cart.canCheckout && <p className="summary-alert">One or more items need your attention before checkout.</p>}
-        <button className="button button-primary checkout-submit" type="submit" disabled={submitting || !cart.canCheckout || !shippingAddresses.length} aria-busy={submitting}>{submitting ? 'Preparing secure checkout…' : 'Place order'}<ArrowRight size={16} /></button><p className="secure-note"><ShieldCheck size={14} /> Payment is only marked successful after server verification.</p><Link className="text-link summary-back" to="/bag"><ArrowLeft size={14} /> Return to your bag</Link>
-      </aside>
+      <CheckoutOrderSummary
+        cart={cart}
+        priceBreakdown={priceBreakdown}
+        hasShippingState={hasShippingState}
+        shippingAddress={activeShippingAddress}
+        activeCoupon={activeCoupon}
+        couponOffers={couponOffers}
+        couponOffersError={couponOffersError}
+        onValidateCoupon={validateCoupon}
+        onApplyCoupon={updateCoupon}
+        taxSettingsError={taxSettingsError}
+        updatingItemId={updatingItemId}
+        onUpdateQuantity={updateCheckoutQuantity}
+        onRemoveItem={removeCheckoutItem}
+        submitting={submitting}
+        hasShippingAddresses={Boolean(shippingAddresses.length)}
+      />
     </form>
     {addressModal && <AddressModal onClose={closeAddressModal} onCreated={addAddress} />}
   </div>;

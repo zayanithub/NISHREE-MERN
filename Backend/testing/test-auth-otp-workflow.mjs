@@ -190,6 +190,13 @@ test("rejects malformed, expired, and incorrect OTP challenges", async (t) => {
     }).success,
     true
   );
+  const emptyChallengeId = registrationOtpResendSchema.safeParse({
+    challengeId: "",
+    email: "customer@example.test",
+    password: "correct-password",
+  });
+  assert.equal(emptyChallengeId.success, true);
+  assert.equal(emptyChallengeId.data.challengeId, undefined);
   assert.equal(
     registrationOtpResendSchema.safeParse({
       email: "customer@example.test",

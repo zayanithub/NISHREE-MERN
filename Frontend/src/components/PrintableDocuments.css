@@ -1,0 +1,494 @@
+:root {
+  --print-maroon: #541027;
+  --print-burgundy: #3D0B1C;
+  --print-gold: #B8955A;
+  --print-peach: #F5D8CC;
+  --print-ivory: #FFFCF8;
+  --print-ink: #292929;
+  --print-muted: #77716E;
+  --print-border: #E7DCD7;
+}
+
+.print-brand-header {
+  display: flex;
+  min-height: 92px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 18px 9px;
+  border-bottom: 2px solid var(--print-gold);
+  background: var(--print-maroon);
+  color: var(--print-ivory);
+  text-align: center;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.print-only-branding { display: none; }
+.order-print-document {
+  display: none;
+  color: var(--print-ink);
+  background: var(--print-ivory);
+  font: 10pt/1.45 Arial, Helvetica, sans-serif;
+}
+
+.order-print-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 15px 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--print-border);
+}
+.order-print-heading > div:first-child > span { color: var(--print-gold); font-size: 8pt; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.order-print-heading h1 { margin: 4px 0 0; color: var(--print-maroon); font: 22pt/1.15 Georgia, 'Times New Roman', serif; }
+.order-print-reference { display: grid; gap: 4px; text-align: right; }
+.order-print-reference strong { color: var(--print-maroon); font-size: 12pt; overflow-wrap: anywhere; }
+.order-print-reference span { color: var(--print-muted); font-size: 8pt; }
+.order-print-status-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
+.order-print-detail { display: grid; gap: 4px; min-width: 0; }
+.order-print-detail small { color: var(--print-muted); font-size: 7pt; letter-spacing: .06em; text-transform: uppercase; }
+.order-print-detail strong { color: var(--print-ink); font-size: 9pt; font-weight: 650; overflow-wrap: anywhere; text-transform: capitalize; }
+.order-print-status-row .order-print-detail { padding: 9px 10px; border: 1px solid var(--print-border); }
+.order-print-parties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.order-print-parties > div { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 10px 12px; border: 1px solid var(--print-border); overflow-wrap: anywhere; }
+.order-print-parties h2,
+.order-print-payment h2 { margin: 0 0 4px; color: var(--print-maroon); font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; }
+.order-print-parties strong { color: var(--print-ink); font-size: 9pt; }
+.order-print-parties span { color: var(--print-ink); font-size: 8pt; }
+.order-print-items { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8pt; }
+.order-print-items th,
+.order-print-items td { padding: 7px 6px; border-bottom: 1px solid var(--print-border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.order-print-items th { background: var(--print-peach); color: var(--print-maroon); font-weight: 700; }
+.order-print-items th:first-child,
+.order-print-items td:first-child { width: 35%; }
+.order-print-items th:nth-child(2),
+.order-print-items td:nth-child(2) { width: 18%; }
+.order-print-items th:nth-child(3),
+.order-print-items td:nth-child(3) { width: 7%; text-align: center; }
+.order-print-items th:nth-child(4),
+.order-print-items td:nth-child(4),
+.order-print-items th:nth-child(5),
+.order-print-items td:nth-child(5) { width: 20%; text-align: right; white-space: nowrap; }
+.order-print-items td strong,
+.order-print-items td small { display: block; }
+.order-print-items td small { margin-top: 2px; color: var(--print-muted); }
+.order-print-bottom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 18px; align-items: start; margin-top: 14px; }
+.order-print-payment { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px 12px; border: 1px solid var(--print-border); }
+.order-print-payment h2 { grid-column: 1 / -1; }
+.order-print-totals { display: grid; gap: 6px; min-width: 0; }
+.order-print-totals > div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 5px; border-bottom: 1px solid var(--print-border); font-size: 8pt; }
+.order-print-totals > div strong { color: var(--print-maroon); text-align: right; white-space: nowrap; }
+.order-print-totals > p { margin: 2px 0; color: var(--print-muted); font-size: 7pt; line-height: 1.4; }
+.order-print-totals .order-print-grand-total { padding: 9px 0; border-top: 2px solid var(--print-maroon); border-bottom: 2px solid var(--print-maroon); color: var(--print-maroon); font-size: 9pt; font-weight: 750; }
+.order-print-grand-total strong { font-size: 11pt; }
+.order-print-document .print-brand-footer { break-inside: avoid; }
+
+.store-policy-sheet > .print-brand-header.print-only-branding,
+.store-policy-sheet > .print-brand-footer.print-only-branding { display: none; }
+
+.print-brand-lockup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.print-brand-logo {
+  display: block;
+  width: 48px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.print-brand-header.is-compact {
+  min-height: 0;
+  gap: 3px;
+  padding: 5px 10px;
+}
+
+.print-brand-header.is-compact .print-brand-logo {
+  width: 34px;
+  height: 30px;
+}
+
+.print-brand-header.is-compact .print-brand-lockup { gap: 7px; }
+.print-brand-header.is-compact .print-brand-name { font-size: 13px; }
+.print-brand-header.is-compact .print-brand-address,
+.print-brand-header.is-compact .print-brand-contact,
+.print-brand-header.is-compact .print-brand-gstin { font-size: 7px; }
+
+.print-brand-name {
+  color: var(--print-ivory);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+
+.print-brand-details { display: grid; gap: 2px; justify-items: center; }
+.print-brand-address,
+.print-brand-contact,
+.print-brand-gstin {
+  max-width: 100%;
+  color: var(--print-peach);
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+
+.print-brand-footer {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--print-gold);
+  background: var(--print-burgundy);
+  color: var(--print-ivory);
+  font-size: 9px;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.print-brand-footer strong {
+  color: var(--print-gold);
+  white-space: nowrap;
+}
+
+.print-brand-footer-details:empty { display: none; }
+
+.invoice-print-document {
+  display: none;
+  color: var(--print-ink);
+  background: var(--print-ivory);
+  font: 10pt/1.45 Arial, Helvetica, sans-serif;
+}
+
+.print-document-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 15px 0 12px;
+  color: var(--print-maroon);
+}
+
+.print-document-title > span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+
+.print-document-title > div {
+  display: grid;
+  gap: 3px;
+  text-align: right;
+}
+.print-document-title > div:first-child { text-align: left; }
+.print-document-title-label > span {
+  color: var(--print-gold);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.print-document-title-label > strong {
+  color: var(--print-maroon);
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
+.print-document-title strong {
+  color: var(--print-maroon);
+  font-size: 13px;
+}
+
+.print-document-title small {
+  color: var(--print-muted);
+  font-size: 9px;
+}
+
+.print-document-parties {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 15px;
+}
+
+.print-document-parties section {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--print-border);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.print-document-parties h2 {
+  margin: 0 0 6px;
+  color: var(--print-maroon);
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.print-document-parties span {
+  display: block;
+  color: var(--print-ink);
+  font-size: 9px;
+}
+
+.print-document-items {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 9px;
+}
+
+.print-document-items th,
+.print-document-items td {
+  padding: 8px 7px;
+  border-bottom: 1px solid var(--print-border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.print-document-items th {
+  background: var(--print-peach);
+  color: var(--print-maroon);
+  font-weight: 700;
+}
+
+.print-document-items th:first-child,
+.print-document-items td:first-child { width: 52%; }
+.print-document-items th:nth-child(2),
+.print-document-items td:nth-child(2) { width: 9%; text-align: center; }
+.print-document-items th:nth-child(3),
+.print-document-items td:nth-child(3) { width: 19%; text-align: right; }
+.print-document-items th:last-child,
+.print-document-items td:last-child { width: 20%; text-align: right; }
+.print-document-items td strong,
+.print-document-items td small { display: block; }
+.print-document-items td small { margin-top: 2px; color: var(--print-muted); }
+
+.print-document-totals {
+  width: min(330px, 100%);
+  margin: 15px 0 0 auto;
+}
+
+.print-document-total-row,
+.print-document-grand-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 6px 0;
+  border-bottom: 1px solid #ead3d5;
+  font-size: 9px;
+}
+
+.print-document-total-row strong,
+.print-document-grand-total strong {
+  color: var(--print-maroon);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.print-document-tax-note,
+.print-document-legal-note,
+.print-document-legacy-note {
+  margin: 8px 0;
+  color: #684f55;
+  font-size: 8px;
+  line-height: 1.45;
+}
+
+.print-document-grand-total {
+  margin-top: 5px;
+  padding: 10px 0;
+  border-top: 2px solid var(--print-maroon);
+  border-bottom: 2px solid var(--print-maroon);
+  color: var(--print-maroon);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.print-document-payment {
+  margin-top: 18px;
+  padding: 11px 12px;
+  border: 1px solid var(--print-border);
+  background: var(--print-ivory);
+}
+
+.print-document-payment h2 {
+  margin: 0 0 8px;
+  color: var(--print-maroon);
+  font-size: 9px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.print-document-payment > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+
+.print-document-payment span { display: grid; min-width: 0; gap: 3px; }
+.print-document-payment small { color: var(--print-muted); font-size: 7px; text-transform: uppercase; }
+.print-document-payment strong { color: var(--print-ink); font-size: 8px; overflow-wrap: anywhere; }
+
+.billing-print-chart {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--print-border);
+}
+
+.billing-print-chart-row { display: grid; gap: 6px; min-width: 0; }
+.billing-print-chart-row > span { display: flex; justify-content: space-between; gap: 8px; color: var(--print-ink); font-size: 8px; }
+.billing-print-chart-track { height: 7px; overflow: hidden; border-radius: 10px; background: var(--print-border); }
+.billing-print-chart-bar { display: block; height: 100%; background: var(--print-maroon); }
+.billing-print-chart-row:nth-child(2) .billing-print-chart-bar { background: var(--print-gold); }
+.billing-print-chart-row:nth-child(3) .billing-print-chart-bar { background: var(--print-burgundy); }
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  @page billing-summary {
+    size: A4 portrait;
+    margin: 12mm;
+    @bottom-right { content: "Page " counter(page); color: #77716E; font: 8pt Arial, sans-serif; }
+  }
+  @page order-summary {
+    size: A4 portrait;
+    margin: 12mm;
+    @bottom-right { content: "Page " counter(page); color: #77716E; font: 8pt Arial, sans-serif; }
+  }
+
+  .order-print-document .order-print-items thead { display: table-header-group; }
+  .order-print-document .order-print-items tr,
+  .order-print-document .order-print-status-row,
+  .order-print-document .order-print-parties,
+  .order-print-document .order-print-bottom,
+  .order-print-document .order-print-payment,
+  .order-print-document .order-print-grand-total { break-inside: avoid; }
+  .order-print-document .print-brand-header,
+  .order-print-document .print-brand-footer { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .invoice-print-document .print-document-items thead { display: table-header-group; }
+  .invoice-print-document .print-document-items tr,
+  .invoice-print-document .print-document-parties,
+  .invoice-print-document .print-document-grand-total,
+  .invoice-print-document .print-document-payment { break-inside: avoid; }
+  .invoice-print-document .print-document-totals { break-inside: avoid; }
+
+  .invoice-print-document .print-document-payment > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  .billing-print-chart,
+  .billing-print-chart-row { break-inside: avoid; }
+
+  .billing-print-chart-track,
+  .billing-print-chart-bar {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+}
+
+@media print {
+  .print-brand-header,
+  .print-brand-footer,
+  .print-document-items th {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  body[data-print-mode="invoice"] .invoice-print-document .print-brand-header,
+  body.admin-order-printing .invoice-print-document .print-brand-header,
+  body.admin-billing-printing .billing-print-sheet .print-brand-header {
+    background: var(--print-maroon) !important;
+    color: var(--print-ivory) !important;
+    border-color: var(--print-gold) !important;
+  }
+
+  body[data-print-mode="invoice"] .invoice-print-document .print-brand-footer,
+  body.admin-order-printing .invoice-print-document .print-brand-footer,
+  body.admin-billing-printing .billing-print-sheet .print-brand-footer {
+    background: var(--print-burgundy) !important;
+    color: var(--print-ivory) !important;
+  }
+
+  body[data-print-mode="invoice"] .invoice-print-document .print-brand-header *,
+  body.admin-order-printing .invoice-print-document .print-brand-header *,
+  body.admin-billing-printing .billing-print-sheet .print-brand-header * {
+    color: var(--print-ivory) !important;
+  }
+
+  body[data-print-mode="invoice"] .invoice-print-document .print-brand-footer *,
+  body.admin-order-printing .invoice-print-document .print-brand-footer *,
+  body.admin-billing-printing .billing-print-sheet .print-brand-footer * {
+    color: var(--print-ivory) !important;
+  }
+
+  body[data-print-mode="invoice"] .invoice-print-document { page: billing-summary; }
+  body[data-print-mode="order"] .order-detail-page > :not(.order-print-document) { display: none !important; }
+  body[data-print-mode="order"] .order-detail-page,
+  body[data-print-mode="order"] .order-print-document,
+  body[data-print-mode="order"] .order-print-document * { visibility: visible !important; }
+  body[data-print-mode="order"] .order-detail-page { position: static !important; }
+  body[data-print-mode="order"] .order-print-document {
+    display: block !important;
+    page: order-summary;
+    width: 100% !important;
+    color: var(--print-ink) !important;
+    background: var(--print-ivory) !important;
+  }
+  body[data-print-mode="order"] .order-print-document .print-brand-header {
+    background: var(--print-maroon) !important;
+    border-color: var(--print-gold) !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  body[data-print-mode="order"] .order-print-document .print-brand-header * { color: var(--print-ivory) !important; }
+  body[data-print-mode="order"] .order-print-document .print-brand-footer {
+    background: var(--print-burgundy) !important;
+    border-color: var(--print-gold) !important;
+    color: var(--print-ivory) !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  body[data-print-mode="order"] .order-print-document .print-brand-footer * { color: var(--print-ivory) !important; }
+  body[data-print-mode="order"] .order-print-heading h1,
+  body[data-print-mode="order"] .order-print-reference strong,
+  body[data-print-mode="order"] .order-print-parties h2,
+  body[data-print-mode="order"] .order-print-payment h2,
+  body[data-print-mode="order"] .order-print-items th,
+  body[data-print-mode="order"] .order-print-grand-total,
+  body[data-print-mode="order"] .order-print-grand-total strong { color: var(--print-maroon) !important; }
+  body[data-print-mode="order"] .order-print-heading,
+  body[data-print-mode="order"] .order-print-parties > div,
+  body[data-print-mode="order"] .order-print-status-row .order-print-detail,
+  body[data-print-mode="order"] .order-print-payment { border-color: var(--print-border) !important; }
+  body[data-print-mode="order"] .order-print-items th { background: var(--print-peach) !important; print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important; }
+  body[data-print-mode="order"] .order-print-totals > div,
+  body[data-print-mode="order"] .order-print-totals > div strong,
+  body[data-print-mode="order"] .order-print-parties span,
+  body[data-print-mode="order"] .order-print-parties strong,
+  body[data-print-mode="order"] .order-print-detail strong { color: var(--print-ink) !important; }
+  body[data-print-mode="order"] .order-print-totals .order-print-grand-total,
+  body[data-print-mode="order"] .order-print-totals .order-print-grand-total strong { color: var(--print-maroon) !important; }
+  body[data-print-mode="policy"] .store-policies-page .store-policy-hero,
+  body[data-print-mode="policy"] .store-policies-page .store-policy-contact,
+  body[data-print-mode="policy"] .store-policies-page .store-policy-sheet-footer { display: none !important; }
+  body[data-print-mode="policy"] .store-policies-page .store-policy-sheet {
+    page: policy-document;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  body[data-print-mode="policy"] .store-policies-page .store-policy-sheet,
+  body[data-print-mode="policy"] .store-policies-page .store-policy-sheet * { visibility: visible !important; }
+}

@@ -145,11 +145,11 @@
 .new-arrivals-product-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: clamp(16px, 2vw, 26px);
 }
 
-.new-arrivals-product-grid > .product-card {
+.new-arrivals-product-grid > .product-card-reveal {
   min-width: 0;
 }
 

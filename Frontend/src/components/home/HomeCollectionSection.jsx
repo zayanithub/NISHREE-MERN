@@ -1,7 +1,7 @@
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Reveal } from '../Reveal';
-import ResponsiveImage from '../ResponsiveImage';
+import CategoryCard from '../CategoryCard';
 import { ErrorState, LoadingState } from '../States';
 
 export default function HomeCollectionSection({
@@ -38,39 +38,26 @@ export default function HomeCollectionSection({
         />
       ) : categories.length > 0 ? (
         <div className="category-grid">
-          {categories.map((category, index) => (
-            <Reveal
-              key={category._id ?? category.slug}
-              delay={index * 0.07}
-              className={`category-card category-card-${index + 1}`}
-            >
-              <Link
-                to={`/collections/${category.slug}`}
-                aria-label={`Explore ${category.name}`}
+          {categories.map((category, index) => {
+            const fallback = categoryImages?.length
+              ? categoryImages[index % categoryImages.length]
+              : undefined;
+            return (
+              <Reveal
+                key={category._id ?? category.slug}
+                delay={index * 0.07}
+                className={`category-card category-card-${index + 1}`}
               >
-                <ResponsiveImage
-                  src={category.image?.url || categoryImages[index % categoryImages.length]?.url || categoryImages[index % categoryImages.length]}
-                  alt={category.image?.url ? '' : categoryImages[index % categoryImages.length]?.altText || ''}
-                  sizes="(max-width: 800px) 45vw, 25vw"
-                  loading="lazy"
-                  decoding="async"
-                  width="720"
-                  height="880"
+                <CategoryCard
+                  variant="editorial"
+                  category={category}
+                  to={`/collections/${category.slug}`}
+                  image={category.image?.url || fallback?.url || fallback}
+                  sizes="(max-width: 600px) 48vw, (max-width: 1000px) 45vw, 25vw"
                 />
-                <span className="category-scrim" aria-hidden="true" />
-                <span className="category-copy">
-                  <small>THE NISHREE COLLECTION</small>
-                  <strong>{category.name}</strong>
-                  <span>
-                    {category.description || 'A considered edit from Nishree Attire.'}
-                  </span>
-                </span>
-                <span className="category-arrow" aria-hidden="true">
-                  <ArrowUpRight size={18} />
-                </span>
-              </Link>
-            </Reveal>
-          ))}
+              </Reveal>
+            );
+          })}
         </div>
       ) : (
         <div className="category-empty">

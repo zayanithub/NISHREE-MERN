@@ -279,6 +279,7 @@
   border-bottom: 1px solid var(--policy-line);
   text-align: center;
 }
+.store-policy-print-meta { display: none; }
 
 .store-policy-document-index {
   display: grid;
@@ -791,6 +792,12 @@ html[data-theme="dark"] .store-policies-page .store-policy-contact-links a:hover
 }
 
 @media print {
+  @page policy-document {
+    size: A4 portrait;
+    margin: 14mm 16mm 16mm;
+    @bottom-right { content: "Page " counter(page); color: #77716E; font: 8pt Arial, sans-serif; }
+  }
+
   .store-policies-page {
     padding: 0 !important;
     background: #fff !important;
@@ -905,14 +912,15 @@ html[data-theme="dark"] .store-policies-page .store-policy-contact-links a:hover
 
   .store-policy-copy p,
   .store-policy-copy li,
-  .store-policy-section-heading,
-  .store-policy-contact {
-    break-inside: avoid;
+  .store-policy-section-heading {
+    orphans: 3;
+    widows: 3;
   }
 
   .store-policy-section-heading {
     margin-top: 6mm !important;
     scroll-margin-top: 0 !important;
+    break-after: avoid;
   }
 
   .store-policy-contact {
@@ -942,4 +950,19 @@ html[data-theme="dark"] .store-policies-page .store-policy-contact-links a:hover
   .store-policy-sheet-footer svg {
     display: none !important;
   }
+
+  body[data-print-mode="policy"] .store-policy-hero,
+  body[data-print-mode="policy"] .store-policy-contact,
+  body[data-print-mode="policy"] .store-policy-sheet-footer { display: none !important; }
+
+  body[data-print-mode="policy"] .store-policy-print-meta {
+    display: block !important;
+    margin: -2mm 0 5mm !important;
+    color: #77716E !important;
+    font-size: 8pt !important;
+    text-align: right !important;
+  }
+
+  body[data-print-mode="policy"] .store-policy-document-heading { break-after: avoid; }
+  body[data-print-mode="policy"] .store-policy-sheet-body { padding-top: 4mm !important; }
 }

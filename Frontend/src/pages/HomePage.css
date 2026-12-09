@@ -4,12 +4,13 @@
 ========================================= */
 
 .home-page {
-  --home-ink: #3B2418;
-  --home-white: #F2E8DA;
+  --home-ink: var(--color-primary);
+  --home-white: var(--color-secondary);
 
   width: 100%;
   overflow: clip;
-  background: #F2E8DA;
+  background: var(--color-secondary);
+  color: var(--color-primary);
 }
 
 /* HERO */
@@ -24,7 +25,7 @@
   min-height: 560px;
 
   overflow: hidden;
-  background: #F2E8DA;
+  background: var(--color-secondary);
 }
 
 /* IMAGE LINK */
@@ -58,7 +59,7 @@
   opacity: 0;
   transform: none;
 
-  transition: opacity 1.2s cubic-bezier(.22, 1, .36, 1);
+  transition: none;
 
   will-change: opacity;
 }
@@ -903,7 +904,7 @@ html[data-theme='dark'] .home-page {
 }
 
 .home-page .hero-content {
-  inset: 44% auto auto 50%;
+  inset: 41.5% auto auto 50%;
   width: min(900px, calc(100% - 48px));
   height: auto;
   align-items: center;
@@ -1060,7 +1061,8 @@ html[data-theme='dark'] .home-page {
 
 @media (max-width: 1200px) {
   .home-page .hero-content {
-    transform: translate(-50%, clamp(30px, 4svh, 42px));
+    inset: 44% auto auto 50%;
+    transform: translate(-50%, clamp(4px, 0.5svh, 10px));
   }
 }
 

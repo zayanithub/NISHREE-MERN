@@ -420,6 +420,60 @@ html[data-theme="dark"] .admin-policy-status.is-published { background: #3B2418;
 .admin-shipping-export { white-space: nowrap; }
 .admin-table-actions { display: flex; justify-content: flex-end; gap: 8px; margin: 0 0 12px; }
 @media print {
+  body:not(.admin-order-printing):not(.admin-billing-printing) .admin-generic-print-brand,
+  body:not(.admin-order-printing):not(.admin-billing-printing) .admin-generic-print-footer { display: block !important; }
+  body.admin-order-printing .admin-generic-print-brand,
+  body.admin-order-printing .admin-generic-print-footer,
+  body.admin-billing-printing .admin-generic-print-brand,
+  body.admin-billing-printing .admin-generic-print-footer { display: none !important; }
+  body:not(.admin-order-printing):not(.admin-billing-printing) .admin-generic-print-brand .print-brand-header {
+    min-height: 92px !important;
+    margin-bottom: 12px !important;
+    background: #541027 !important;
+    border-color: #B8955A !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  body:not(.admin-order-printing):not(.admin-billing-printing) .admin-generic-print-brand .print-brand-header * { color: #FFFCF8 !important; }
+  body:not(.admin-order-printing):not(.admin-billing-printing) .admin-generic-print-footer .print-brand-footer {
+    margin-top: 16px !important;
+    background: #3D0B1C !important;
+    border-color: #B8955A !important;
+    color: #FFFCF8 !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  body:not(.admin-order-printing):not(.admin-billing-printing) .admin-generic-print-footer .print-brand-footer * { color: #FFFCF8 !important; }
+  body.admin-order-printing .invoice-print-document {
+    display: block !important;
+    width: 100% !important;
+    color: #2e1a20 !important;
+    font: 10pt/1.45 Arial, Helvetica, sans-serif !important;
+  }
+  body.admin-order-printing .admin-order-modal > :not(.invoice-print-document) {
+    display: none !important;
+  }
+  body.admin-order-printing .invoice-print-document .print-document-title,
+  body.admin-order-printing .invoice-print-document .print-document-title strong,
+  body.admin-order-printing .invoice-print-document .print-document-parties h2,
+  body.admin-order-printing .invoice-print-document .print-document-items th,
+  body.admin-order-printing .invoice-print-document .print-document-total-row strong,
+  body.admin-order-printing .invoice-print-document .print-document-grand-total {
+    color: #541027 !important;
+  }
+  body.admin-order-printing .invoice-print-document .print-document-items th {
+    background: #F5D8CC !important;
+    border-color: #E7DCD7 !important;
+  }
+  body.admin-order-printing .invoice-print-document .print-document-parties section {
+    border-color: #E7DCD7 !important;
+  }
+  body.admin-order-printing .invoice-print-document .print-document-items td,
+  body.admin-order-printing .invoice-print-document .print-document-parties span,
+  body.admin-order-printing .invoice-print-document .print-document-payment {
+    color: #38272c !important;
+    border-color: #E7DCD7 !important;
+  }
   body.admin-order-printing .admin-shell * { visibility: hidden !important; }
   body.admin-order-printing .admin-modal-backdrop,
   body.admin-order-printing .admin-order-modal,
@@ -657,7 +711,7 @@ html[data-theme="dark"] .admin-stock-alert { border-color: #3B2418; background: 
   .admin-page-heading { padding-bottom: 8px !important; border-bottom: 1px solid #555; }
   .admin-page-heading h1, .admin-panel-heading h2 { color: #111 !important; font-size: 21pt !important; }
   .admin-panel, .admin-toolbar, .admin-aftercare-card, .admin-table-wrap { break-inside: auto !important; border-color: #aaa !important; box-shadow: none !important; background: #fff !important; }
-  .admin-panel-heading, .admin-aftercare-card { break-inside: avoid; }
+  .admin-panel-heading { break-inside: avoid; }
   .admin-table-wrap { overflow: visible !important; }
   .admin-table { width: 100% !important; min-width: 0 !important; color: #111 !important; font-size: 8pt !important; }
   .admin-table thead { display: table-header-group; }
@@ -669,4 +723,52 @@ html[data-theme="dark"] .admin-stock-alert { border-color: #3B2418; background: 
   .admin-status { border-color: #666 !important; background: transparent !important; color: #111 !important; }
   .admin-order-items > div, .admin-shipping-address { break-inside: avoid; }
   .admin-printing .admin-modal-backdrop { display: none !important; }
+  body.admin-order-printing .admin-shell > .admin-sidebar,
+  body.admin-billing-printing .admin-shell > .admin-sidebar,
+  body.admin-aftercare-printing .admin-shell > .admin-sidebar { display: none !important; }
+  body.admin-order-printing .admin-shell,
+  body.admin-billing-printing .admin-shell,
+  body.admin-aftercare-printing .admin-shell,
+  body.admin-order-printing .admin-main,
+  body.admin-billing-printing .admin-main,
+  body.admin-aftercare-printing .admin-main,
+  body.admin-order-printing .admin-content,
+  body.admin-billing-printing .admin-content,
+  body.admin-aftercare-printing .admin-content,
+  body.admin-order-printing .admin-route-transition,
+  body.admin-billing-printing .admin-route-transition,
+  body.admin-aftercare-printing .admin-route-transition {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  body.admin-order-printing .admin-main > :not(.admin-content),
+  body.admin-billing-printing .admin-main > :not(.admin-content),
+  body.admin-aftercare-printing .admin-main > :not(.admin-content),
+  body.admin-order-printing .admin-content > :not(.admin-route-transition),
+  body.admin-billing-printing .admin-content > :not(.admin-route-transition),
+  body.admin-aftercare-printing .admin-content > :not(.admin-route-transition),
+  body.admin-order-printing .admin-route-transition > :not(.admin-page),
+  body.admin-billing-printing .admin-route-transition > :not(.admin-page),
+  body.admin-aftercare-printing .admin-route-transition > :not(.admin-page) { display: none !important; }
+  body.admin-order-printing .admin-route-transition > .admin-page,
+  body.admin-billing-printing .admin-route-transition > .admin-page,
+  body.admin-aftercare-printing .admin-route-transition > .admin-page {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+  body.admin-billing-printing .admin-page > :not(.billing-print-sheet),
+  body.admin-aftercare-printing .admin-page > :not(.aftercare-print-document) { display: none !important; }
 }

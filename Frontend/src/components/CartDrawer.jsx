@@ -4,6 +4,7 @@ import { ArrowRight, Minus, Plus, Trash2, X } from 'lucide-react';
 import { useCart } from '../cart/useCart';
 import { formatPrice, productImage } from '../utils/format';
 import { ErrorState } from './States';
+import LowStockUrgencyBadge from './LowStockUrgencyBadge';
 import { toast } from 'sonner';
 import { normalizeApiError } from '../api/client';
 
@@ -54,11 +55,21 @@ export default function CartDrawer() {
           const src = item.variant?.image?.url || productImage(item.product);
           return <div className="drawer-item" key={item._id}>
             <Link to={`/products/${item.product?.slug}`} onClick={() => setDrawerOpen(false)} className="drawer-item-image">{src && <img src={src} alt="" loading="lazy" width="90" height="110" />}</Link>
-            <div className="drawer-item-copy"><Link to={`/products/${item.product?.slug}`} onClick={() => setDrawerOpen(false)}>{item.product?.name || 'Unavailable piece'}</Link>{item.variant?.name && <small>{item.variant.name}{item.variant.color ? ` · ${item.variant.color}` : ''}</small>}<span>{formatPrice(item.unitPrice, item.product?.currency)}</span><div className="quantity-control compact"><button type="button" onClick={() => changeQuantity(item, item.quantity - 1)} aria-label="Decrease quantity"><Minus size={13} /></button><span>{item.quantity}</span><button type="button" disabled={item.quantity >= 20 || item.quantity >= item.availableQuantity} onClick={() => changeQuantity(item, item.quantity + 1)} aria-label="Increase quantity"><Plus size={13} /></button></div></div>
+            <div className="drawer-item-copy">
+              <Link to={`/products/${item.product?.slug}`} onClick={() => setDrawerOpen(false)}>{item.product?.name || 'Unavailable piece'}</Link>
+              {item.variant?.name && <small>{item.variant.name}{item.variant.color ? ` · ${item.variant.color}` : ''}</small>}
+              <span>{formatPrice(item.unitPrice, item.product?.currency)}</span>
+              <LowStockUrgencyBadge availableQuantity={item.availableQuantity} />
+              <div className="quantity-control compact" role="group" aria-label={`Quantity for ${item.product?.name || 'item'}`}>
+                <button type="button" disabled={item.quantity <= 1} onClick={() => changeQuantity(item, item.quantity - 1)} aria-label="Decrease quantity"><Minus size={13} /></button>
+                <span aria-live="polite">{item.quantity}</span>
+                <button type="button" disabled={item.quantity >= 20 || item.quantity >= item.availableQuantity} onClick={() => changeQuantity(item, item.quantity + 1)} aria-label="Increase quantity"><Plus size={13} /></button>
+              </div>
+            </div>
             <button type="button" className="icon-button remove-item" onClick={async () => { try { await removeItem(item._id); } catch (error) { toast.error(normalizeApiError(error).message); } }} aria-label={`Remove ${item.product?.name || 'item'}`}><Trash2 size={16} /></button>
           </div>;
         })}</div>
-        <div className="drawer-summary"><div className="summary-line"><span>Subtotal</span><strong>{formatPrice(cart.subtotal)}</strong></div><p>Delivery and any applicable offer are confirmed at checkout.</p><Link to="/bag" className="button button-outline" onClick={() => setDrawerOpen(false)}>View bag</Link><Link to="/checkout" className={`button button-primary${cart.canCheckout ? '' : ' is-disabled'}`} aria-disabled={!cart.canCheckout} onClick={(event) => { if (!cart.canCheckout) event.preventDefault(); else setDrawerOpen(false); }}>Continue to checkout<ArrowRight size={16} /></Link></div>
+        <div className="drawer-summary"><div className="summary-line"><span>Subtotal</span><strong>{formatPrice(cart.subtotal)}</strong></div><p>Delivery and offers are confirmed at checkout. Your bag doesn’t reserve stock.</p><Link to="/bag" className="button button-outline" onClick={() => setDrawerOpen(false)}>View bag</Link><Link to="/checkout" className={`button button-primary${cart.canCheckout ? '' : ' is-disabled'}`} aria-disabled={!cart.canCheckout} onClick={(event) => { if (!cart.canCheckout) event.preventDefault(); else setDrawerOpen(false); }}>Continue to checkout<ArrowRight size={16} /></Link></div>
       </> : <div className="drawer-empty"><span className="eyebrow">Something beautiful, perhaps?</span><h3>Your bag is waiting.</h3><p>Explore the collection and find a piece that feels like yours.</p><Link to="/shop" className="button button-primary" onClick={() => setDrawerOpen(false)}>Explore sarees<ArrowRight size={15} /></Link></div>}
     </aside>
   </div>;

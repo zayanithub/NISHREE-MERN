@@ -34,7 +34,7 @@ export const updateTaxSettingsController = async (req, res, next) => {
     const body = req.body || {};
     const allowed = new Set([
       "storeName", "address", "state", "gstin", "hsnCodes", "delivery",
-      "codFee", "platformFeeRate", "invoicePrefix",
+      "invoicePrefix",
       "taxConfigurationConfirmed", "invoiceIssuanceConfirmed",
     ]);
     const unknown = Object.keys(body).filter((key) => !allowed.has(key));
@@ -50,7 +50,6 @@ export const updateTaxSettingsController = async (req, res, next) => {
     }
     const taxInputsChanged = [
       "storeName", "address", "state", "gstin", "hsnCodes", "delivery",
-      "codFee", "platformFeeRate",
     ].some((field) => body[field] !== undefined);
     const updatedValues = {
       storeName: String(body.storeName ?? current.storeName).trim(),
@@ -59,8 +58,6 @@ export const updateTaxSettingsController = async (req, res, next) => {
       gstin: String(body.gstin ?? current.gstin).trim().toUpperCase(),
       hsnCodes: { ...current.hsnCodes, ...(body.hsnCodes || {}) },
       delivery: { ...current.delivery, ...(body.delivery || {}) },
-      codFee: numeric(body.codFee ?? current.codFee, "COD fee"),
-      platformFeeRate: numeric(body.platformFeeRate ?? current.platformFeeRate, "Platform fee rate"),
       invoicePrefix: String(body.invoicePrefix ?? current.invoicePrefix).trim().toUpperCase(),
       taxConfigurationConfirmed:
         body.taxConfigurationConfirmed ??
@@ -90,7 +87,6 @@ export const updateTaxSettingsController = async (req, res, next) => {
     if (updatedValues.delivery.localMin < 70 || updatedValues.delivery.localMax > 80 || updatedValues.delivery.interstateMin < 80 || updatedValues.delivery.interstateMax > 100) {
       throw fail("Tamil Nadu delivery must remain within ₹70–₹80 and other-state delivery within ₹80–₹100.");
     }
-    if (updatedValues.codFee < 59 || updatedValues.codFee > 70) throw fail("COD fee must remain between ₹59 and ₹70.");
     const settings = await TaxSettings.findOneAndUpdate(
       { key: "store" },
       { $set: updatedValues, $setOnInsert: { key: "store", gstRate: 5 } },
@@ -131,7 +127,7 @@ export const createCustomOrderController = async (req, res, next) => {
     if (!/^\d{6}$/.test(customer.postalCode.trim())) throw fail("Enter a valid six-digit pincode.");
     if (!["phonepe", "cod"].includes(body.paymentMethod)) throw fail("Payment method must be prepaid or COD.");
     const quantity = numeric(item.quantity, "Quantity", { min: 1, max: 20, integer: true });
-    const rate = numeric(item.unitPrice, "Base rate", { min: 0.01, max: 10000000 });
+    const rate = numeric(item.unitPrice, "GST-inclusive selling price", { min: 0.01, max: 10000000 });
     const productName = String(item.productName || "").trim();
     const hsnCode = String(item.hsnCode || "").trim();
     const allowedSources = ["whatsapp", "instagram", "phone", "other"];
@@ -143,8 +139,8 @@ export const createCustomOrderController = async (req, res, next) => {
     assertTaxSettingsConfirmedForProduction(settings);
     const supportedHsnCodes = Object.values(settings.hsnCodes || {}).map((code) => String(code).trim());
     if (!supportedHsnCodes.includes(hsnCode)) throw fail("Choose an HSN code from the configured saree categories.");
-    const taxableValue = Math.round((rate * quantity + Number.EPSILON) * 100) / 100;
-    const pricing = calculateIndiaOrderTotals({ taxableValue, state: customer.state, paymentMethod: body.paymentMethod, settings });
+    const productAmount = Math.round((rate * quantity + Number.EPSILON) * 100) / 100;
+    const pricing = calculateIndiaOrderTotals({ productAmount, state: customer.state, settings });
     const createdAt = new Date();
     const customerSnapshot = {
       fullName: customer.fullName.trim(),
@@ -160,8 +156,8 @@ export const createCustomOrderController = async (req, res, next) => {
     createdOrder = await CustomOrder.create({
       orderNumber: `CUSTOM-${randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`,
       customer: customerSnapshot,
-      items: [{ productName, hsnCode, quantity, unitPrice: rate, lineTotal: taxableValue }],
-      taxableValue,
+      items: [{ productName, hsnCode, quantity, unitPrice: rate, lineTotal: productAmount }],
+      taxableValue: pricing.taxableValue,
       taxAmount: pricing.taxAmount,
       cgstAmount: pricing.cgstAmount,
       sgstAmount: pricing.sgstAmount,
@@ -188,8 +184,8 @@ export const createCustomOrderController = async (req, res, next) => {
       },
       billingAddress: customerSnapshot,
       shippingAddress: customerSnapshot,
-      items: [{ productName, sku: "", hsnCode, quantity, unitPrice: rate, lineTotal: taxableValue, taxAmount: pricing.taxAmount }],
-      subtotal: taxableValue,
+      items: [{ productName, sku: "", hsnCode, quantity, unitPrice: rate, lineTotal: productAmount, taxAmount: pricing.taxAmount }],
+      subtotal: productAmount,
       taxAmount: pricing.taxAmount,
       cgstAmount: pricing.cgstAmount,
       sgstAmount: pricing.sgstAmount,
@@ -284,7 +280,7 @@ export const createCreditNoteController = async (req, res, next) => {
       order: invoice.order,
       customOrder: invoice.customOrder,
       reason: String(req.body?.reason || "Return / cancellation adjustment").trim(),
-      taxableValue: Math.max(0, invoice.subtotal - invoice.discountAmount),
+      taxableValue: Math.max(0, invoice.subtotal - invoice.discountAmount - invoice.taxAmount),
       cgstAmount: invoice.cgstAmount,
       sgstAmount: invoice.sgstAmount,
       igstAmount: invoice.igstAmount,

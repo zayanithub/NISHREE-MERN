@@ -1,8 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useGSAP } from '@gsap/react';
+import gsap from 'gsap';
 import useReducedMotionPreference from '../hooks/useReducedMotionPreference';
 import './HandwritingText.css';
 
+gsap.registerPlugin(useGSAP);
+
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const FILL_SETTLE_DURATION = 0.16;
 
 export default function HandwritingText({
   text,
@@ -10,18 +15,21 @@ export default function HandwritingText({
   className = '',
   ariaLabel,
   duration = 0.72,
-  stagger = 0.07,
+  stagger = 0.22,
   strokeWidth = 1.4,
   strokeColor = '#d2b070',
   glowColor = '#d2b070',
   glowIntensity = 0.55,
   trigger = 'mount',
   once = true,
+  onComplete,
   style,
   ...props
 }) {
   const rootRef = useRef(null);
+  const onCompleteRef = useRef(onComplete);
   const [isInView, setIsInView] = useState(false);
+  const [measuredText, setMeasuredText] = useState(null);
   const reduceMotion = useReducedMotionPreference();
   const Tag = as;
   const safeText = String(text ?? '');
@@ -34,6 +42,10 @@ export default function HandwritingText({
   const safeStrokeWidth = clamp(Number(strokeWidth) || 1.4, 0.2, 8);
   const safeGlowIntensity = clamp(Number(glowIntensity) || 0, 0, 1);
   const letters = Array.from(safeText);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     const element = rootRef.current;
@@ -76,23 +88,79 @@ export default function HandwritingText({
         glyph.style.setProperty('--handwriting-length', `${Math.max(320, width * 5.5)}px`);
         textNode.setAttribute('x', String(viewWidth / 2));
       });
+      setMeasuredText(safeText);
     };
 
-    measureGlyphs();
-    document.fonts?.ready.then(measureGlyphs);
+    if (document.fonts?.status === 'loaded' || !document.fonts?.ready) {
+      measureGlyphs();
+    } else {
+      document.fonts.ready.then(measureGlyphs);
+    }
+
     return () => {
       cancelled = true;
     };
   }, [letters.length, reduceMotion, safeText]);
 
+  useGSAP(() => {
+    if (!revealed || reduceMotion || measuredText !== safeText) return undefined;
+    const root = rootRef.current;
+    if (!root) return undefined;
+
+    const strokes = root.querySelectorAll('.handwriting-text__stroke');
+    if (!strokes.length) {
+      onCompleteRef.current?.();
+      return undefined;
+    }
+
+    const timeline = gsap.timeline({
+      onComplete: () => onCompleteRef.current?.(),
+    });
+
+    strokes.forEach((stroke) => {
+      const index = Number(stroke.dataset.handwritingIndex) || 0;
+      const start = index * safeStagger;
+
+      timeline.fromTo(
+        stroke,
+        {
+          fillOpacity: 0,
+          strokeDashoffset: gsap.getProperty(stroke, 'strokeDashoffset'),
+          strokeOpacity: 0,
+        },
+        {
+          duration: safeDuration,
+          ease: 'power2.inOut',
+          fillOpacity: 0.04,
+          strokeDashoffset: 0,
+          strokeOpacity: 0.9,
+        },
+        start,
+      );
+      timeline.to(
+        stroke,
+        {
+          duration: FILL_SETTLE_DURATION,
+          ease: 'power1.out',
+          fillOpacity: 1,
+          strokeOpacity: 0.28,
+        },
+        start + safeDuration,
+      );
+    });
+
+    return () => timeline.kill();
+  }, {
+    dependencies: [measuredText, reduceMotion, revealed, safeDuration, safeStagger, safeText],
+    revertOnUpdate: true,
+    scope: rootRef,
+  });
+
   const textStyle = {
     ...style,
-    '--handwriting-duration': `${safeDuration}s`,
-    '--handwriting-stagger': `${safeStagger}s`,
     '--handwriting-stroke-width': safeStrokeWidth,
     '--handwriting-stroke': strokeColor,
     '--handwriting-glow': glowColor,
-    '--handwriting-glow-peak': `${safeGlowIntensity * 100}%`,
     '--handwriting-glow-rest': `${safeGlowIntensity * 28}%`,
   };
 
@@ -125,7 +193,7 @@ export default function HandwritingText({
                       y="99"
                       fontSize="100"
                       textAnchor="middle"
-                      style={{ '--handwriting-index': index }}
+                      data-handwriting-index={index}
                     >
                       {letter}
                     </text>

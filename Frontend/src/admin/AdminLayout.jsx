@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Boxes, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Headphones, Images, LayoutDashboard, LogOut, Menu, Package, RefreshCcw, ScrollText, Search, Settings2, Tags, TicketPercent, Truck, UsersRound, X, BookOpenText, ReceiptText } from 'lucide-react';
+import { Boxes, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Headphones, Images, LayoutDashboard, LogOut, Menu, Package, RefreshCcw, ScrollText, Search, Settings2, Tags, TicketPercent, Truck, UsersRound, X, BookOpenText, ReceiptText, Clock3, Gift } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useAdminAuth } from './useAdminAuth';
+import { PrintableBrandFooter, PrintableBrandHeader } from '../components/PrintableBranding';
+import { useStoreSettings } from '../settings/useStoreSettings';
+import '../components/PrintableDocuments.css';
 import companyLogo from '../assets/Nishree Attaire Company Logo HD_640x640.webp';
 import { ThemeToggle } from '../theme/ThemeContext';
 import BackNavigation from '../components/BackNavigation';
+import NotificationCenter from '../components/NotificationCenter';
+import { normalizeApiError } from '../api/client';
+import { adminApi } from './adminApi';
 import './AdminWorkspace.css';
 import './AdminPremium.css';
 import './AdminDesignSystem.css';
@@ -31,6 +37,8 @@ const navigationGroups = [
   ] },
   { label: 'Storefront & policies', items: [
     { to: '/admin/homepage-images', label: 'Homepage images', Icon: Images },
+    { to: '/admin/countdown-banner', label: 'Sale banner', Icon: Clock3 },
+    { to: '/admin/welcome-offer', label: 'Welcome offer', Icon: Gift },
     { to: '/admin/blogs', label: 'Journal', Icon: BookOpenText },
     { to: '/admin/coupons', label: 'Coupons', Icon: TicketPercent },
     { to: '/admin/policies', label: 'Store policies', Icon: ScrollText },
@@ -51,6 +59,7 @@ const navigation = navigationGroups.flatMap(({ items }) => items);
 
 export default function AdminLayout() {
   const { admin, logout } = useAdminAuth();
+  const storeSettings = useStoreSettings();
   const navigate = useNavigate();
   const location = useLocation();
   const reduceMotion = useReducedMotion();
@@ -68,6 +77,8 @@ export default function AdminLayout() {
     typeof window !== 'undefined' && window.matchMedia('(min-width: 768px) and (max-width: 1023px)').matches
   ));
   const [overviewSearch, setOverviewSearch] = useState('');
+  const [notificationUnreadCount, setNotificationUnreadCount] = useState(0);
+  const [notificationCountError, setNotificationCountError] = useState('');
   if (observedLocationKey !== location.key) {
     setObservedLocationKey(location.key);
     setNavigationOpenFor(null);
@@ -96,6 +107,31 @@ export default function AdminLayout() {
     return () => {
       mobileQuery.removeEventListener('change', syncViewport);
       tabletQuery.removeEventListener('change', syncViewport);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const refreshNotificationCount = async () => {
+      try {
+        const count = await adminApi.unreadNotificationCount();
+        if (active) {
+          setNotificationUnreadCount(Number(count) || 0);
+          setNotificationCountError('');
+        }
+      } catch (error) {
+        if (active) {
+          setNotificationUnreadCount(0);
+          setNotificationCountError(normalizeApiError(error).message);
+        }
+      }
+    };
+    const onNotificationsUpdated = () => { void refreshNotificationCount(); };
+    window.addEventListener('nishree:admin-notifications-updated', onNotificationsUpdated);
+    void refreshNotificationCount();
+    return () => {
+      active = false;
+      window.removeEventListener('nishree:admin-notifications-updated', onNotificationsUpdated);
     };
   }, []);
 
@@ -170,6 +206,7 @@ export default function AdminLayout() {
     setOverviewSearch('');
   };
   return <div className={`admin-shell${sidebarCollapsed ? ' is-sidebar-collapsed' : ''}${isOverview ? ' is-overview' : ''}`}>
+    <div className="admin-generic-print-brand print-only-branding"><PrintableBrandHeader storeName={storeSettings.storeName} address={storeSettings.businessAddress} supportEmail={storeSettings.supportEmail} supportPhone={storeSettings.supportPhone} /></div>
     <button className={`admin-nav-scrim${navigationOpen ? ' is-visible' : ''}`} type="button" aria-label="Close admin navigation" aria-hidden={!navigationOpen} tabIndex={navigationOpen ? 0 : -1} onClick={closeNavigation} />
     <aside id="admin-navigation" className={`admin-sidebar${navigationOpen ? ' is-open' : ''}`} aria-label="Admin navigation" aria-hidden={!navigationOpen && isMobileViewport} inert={!navigationOpen && isMobileViewport}>
       <div className="admin-brand">
@@ -252,6 +289,12 @@ export default function AdminLayout() {
               </button>
             </div>}
           </div>
+          <NotificationCenter
+            scope="admin"
+            unreadCount={notificationUnreadCount}
+            onUnreadCountChange={setNotificationUnreadCount}
+            countError={notificationCountError}
+          />
         </div>
       </header>
       <div className="admin-content">
@@ -259,5 +302,6 @@ export default function AdminLayout() {
         <motion.div key={location.pathname} className="admin-route-transition" initial={reduceMotion ? false : { opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .32, ease: [0.22, 1, 0.36, 1] }}><Outlet /></motion.div>
       </div>
     </main>
+    <div className="admin-generic-print-footer print-only-branding"><PrintableBrandFooter storeName={storeSettings.storeName} supportEmail={storeSettings.supportEmail} supportPhone={storeSettings.supportPhone} note="Nishree Attire · Printed copy" /></div>
   </div>;
 }

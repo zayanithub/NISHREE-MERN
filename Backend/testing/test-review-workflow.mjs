@@ -7,7 +7,10 @@ import Product from "../models/Product.js";
 import ProductVariant from "../models/ProductVariant.js";
 import Inventory from "../models/Inventory.js";
 import ProductReview from "../models/ProductReview.js";
-import { listProducts } from "../service/productService.js";
+import {
+  getPublicCollectionStats,
+  listProducts,
+} from "../service/productService.js";
 import {
   createCustomerReview,
   deleteCustomerReview,
@@ -26,6 +29,8 @@ import {
 const CUSTOMER_ID = "507f1f77bcf86cd799439011";
 const ADMIN_ID = "507f1f77bcf86cd799439012";
 const PRODUCT_ID = "507f1f77bcf86cd799439013";
+const SECOND_PRODUCT_ID = "507f1f77bcf86cd799439016";
+const CATEGORY_ID = "507f1f77bcf86cd799439017";
 const ORDER_ID = "507f1f77bcf86cd799439014";
 const REVIEW_ID = "507f1f77bcf86cd799439015";
 
@@ -79,6 +84,34 @@ test("review request schemas reject spoofed fields and invalid values", () => {
   );
 });
 
+test("review schemas accept the optional fit, tags, recommendation, and display-name fields", () => {
+  const review = {
+    orderId: ORDER_ID,
+    rating: 5,
+    title: "Beautiful drape",
+    comment: "The fabric feels lovely and the color is just as expected.",
+    fit: 3,
+    tags: ["Comfortable drape", "Rich color", "Beautiful work"],
+    recommend: true,
+    displayName: "Sanjay K.",
+    initialOnly: true,
+  };
+
+  const editableReview = { ...review };
+  delete editableReview.orderId;
+  assert.equal(createReviewSchema.safeParse(review).success, true);
+  assert.equal(updateReviewSchema.safeParse(editableReview).success, true);
+  assert.equal(updateReviewSchema.safeParse({
+    fit: 6,
+  }).success, false);
+  assert.equal(updateReviewSchema.safeParse({
+    tags: ["Comfortable", "Comfortable"],
+  }).success, false);
+  assert.equal(updateReviewSchema.safeParse({
+    tags: ["A", "B", "C", "D"],
+  }).success, false);
+});
+
 test("review images must belong to the authenticated customer's review folder", async () => {
   await assert.rejects(
     createCustomerReview(
@@ -105,7 +138,7 @@ test("creates a verified review from the customer's delivered order snapshot", a
     assert.equal(filter["items.product"], PRODUCT_ID);
     return queryWith({
       _id: ORDER_ID,
-      items: [{ product: PRODUCT_ID, productName: "Archived silk saree" }],
+      items: [{ product: PRODUCT_ID, productName: "Archived silk saree", variantName: "Maroon · 6.3 m" }],
     });
   });
   t.mock.method(ProductReview, "create", async ([review]) => [{
@@ -119,13 +152,27 @@ test("creates a verified review from the customer's delivered order snapshot", a
   const review = await createCustomerReview(
     CUSTOMER_ID,
     PRODUCT_ID,
-    { orderId: ORDER_ID, rating: 5, comment: "Lovely" }
+    {
+      orderId: ORDER_ID,
+      rating: 5,
+      comment: "Lovely",
+      fit: 3,
+      tags: ["Lovely fabric"],
+      recommend: true,
+      displayName: "Sanjay K.",
+      initialOnly: true,
+    }
   );
 
   assert.equal(review.status, "pending");
   assert.equal(review.isVerifiedPurchase, true);
   assert.equal(review.user, CUSTOMER_ID);
   assert.equal(review.productName, "Archived silk saree");
+  assert.equal(review.variantName, "Maroon · 6.3 m");
+  assert.equal(review.fit, 3);
+  assert.deepEqual(review.tags, ["Lovely fabric"]);
+  assert.equal(review.recommend, true);
+  assert.equal(review.displayName, "Sanjay K.");
 });
 
 test("rejects a review when the customer's order is not delivered or eligible", async (t) => {
@@ -311,6 +358,38 @@ test("review summaries aggregate approved reviews in one batch", async (t) => {
       },
     }
   );
+});
+
+test("public collection stats count active products, categories, and approved reviews", async (t) => {
+  t.mock.method(Category, "distinct", async (field, filter) => {
+    assert.equal(field, "_id");
+    assert.deepEqual(filter, { isActive: true });
+    return [CATEGORY_ID];
+  });
+  t.mock.method(Product, "distinct", async (field, filter) => {
+    assert.equal(field, "_id");
+    assert.deepEqual(filter, {
+      status: "active",
+      category: { $in: [CATEGORY_ID] },
+    });
+    return [PRODUCT_ID, SECOND_PRODUCT_ID];
+  });
+  t.mock.method(ProductReview, "aggregate", async (pipeline) => {
+    assert.deepEqual(pipeline[0].$match, {
+      product: { $in: [PRODUCT_ID, SECOND_PRODUCT_ID] },
+      status: "approved",
+    });
+    return [
+      { _id: PRODUCT_ID, reviewCount: 2, averageRating: 4.5 },
+      { _id: SECOND_PRODUCT_ID, reviewCount: 1, averageRating: 5 },
+    ];
+  });
+
+  assert.deepEqual(await getPublicCollectionStats(), {
+    productCount: 2,
+    categoryCount: 1,
+    reviewCount: 3,
+  });
 });
 
 test("public product listing includes approved review summaries", async (t) => {

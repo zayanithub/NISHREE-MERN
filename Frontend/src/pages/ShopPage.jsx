@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, useParams, useLocation, Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import './ShopPage.css';
 import { catalogApi } from '../api/catalogApi';
 import ProductCard from '../components/ProductCard';
+import ProductFiltersSidebar from '../components/ProductFiltersSidebar';
 import { EmptyState, ErrorState, SkeletonGrid } from '../components/States';
-import { Reveal } from '../components/Reveal';
 import CollectionPage from '../components/CollectionPage';
 import ShopLanding from '../components/ShopLanding';
 import { useSeoMeta } from '../utils/seo';
 
-const sortValues = ['newest', 'oldest', 'featured', 'name-asc', 'name-desc', 'price-asc', 'price-desc'];
+const sortValues = ['newest', 'oldest', 'featured', 'name-asc', 'name-desc', 'price-asc', 'price-desc', 'rating'];
 const emptyLandingStatuses = {
   bestSellers: 'loading',
   featured: 'loading',
@@ -20,6 +20,19 @@ const isCancelledRequest = (error, signal) => signal?.aborted
   || error?.name === 'CanceledError'
   || error?.name === 'AbortError'
   || error?.code === 'ERR_CANCELED';
+const draftFromSearchParams = (params) => ({
+  search: params.get('search') || '',
+  category: params.get('category') || '',
+  material: params.get('material') || '',
+  occasion: params.get('occasion') || '',
+  color: params.get('color') || '',
+  minPrice: params.get('minPrice') || '',
+  maxPrice: params.get('maxPrice') || '',
+  available: params.get('available') || '',
+  minRating: params.get('minRating') || '',
+  onSale: params.get('onSale') || '',
+  sort: sortValues.includes(params.get('sort')) ? params.get('sort') : 'newest',
+});
 
 export default function ShopPage() {
   const { slug } = useParams();
@@ -39,17 +52,11 @@ export default function ShopPage() {
     featured: [],
     facets: null,
   }));
-  const [draft, setDraft] = useState(() => ({
-    search: searchParams.get('search') || '',
-    category: searchParams.get('category') || '',
-    material: searchParams.get('material') || '',
-    occasion: searchParams.get('occasion') || '',
-    color: searchParams.get('color') || '',
-    minPrice: searchParams.get('minPrice') || '',
-    maxPrice: searchParams.get('maxPrice') || '',
-    available: searchParams.get('available') || '',
-    sort: sortValues.includes(searchParams.get('sort')) ? searchParams.get('sort') : 'newest',
-  }));
+  const [filterFacets, setFilterFacets] = useState(null);
+  const [filterFacetsError, setFilterFacetsError] = useState('');
+  const [totalProductCount, setTotalProductCount] = useState(null);
+  const [categoryCountResult, setCategoryCountResult] = useState({ key: '', counts: {}, error: '' });
+  const [draft, setDraft] = useState(() => draftFromSearchParams(searchParams));
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   const currentSearch = searchParams.get('search') || '';
   const currentCategory = slug || searchParams.get('category') || '';
@@ -59,7 +66,26 @@ export default function ShopPage() {
   const available = searchParams.get('available') || '';
   const minPrice = searchParams.get('minPrice') || '';
   const maxPrice = searchParams.get('maxPrice') || '';
+  const minRating = searchParams.get('minRating') || '';
+  const onSale = searchParams.get('onSale') || '';
   const sort = sortValues.includes(searchParams.get('sort')) ? searchParams.get('sort') : 'newest';
+  const categoryCountKey = JSON.stringify([
+    currentSearch,
+    currentMaterial,
+    currentOccasion,
+    currentColor,
+    minPrice,
+    maxPrice,
+    minRating,
+    available,
+    onSale,
+  ]);
+  const hasCategoryCountFilters = Boolean(
+    currentSearch || currentMaterial || currentOccasion || currentColor
+    || minPrice || maxPrice || minRating || available || onSale,
+  );
+  const categoryCounts = categoryCountResult.key === categoryCountKey ? categoryCountResult.counts : {};
+  const categoryCountError = categoryCountResult.key === categoryCountKey ? categoryCountResult.error : '';
   const showShopLanding = !slug && searchParams.toString() === '';
   const requestKey = JSON.stringify([
     page,
@@ -70,7 +96,9 @@ export default function ShopPage() {
     currentColor,
     minPrice,
     maxPrice,
+    minRating,
     available,
+    onSale,
     sort,
     slug,
     attempt,
@@ -89,6 +117,18 @@ export default function ShopPage() {
     parent: category.parentCategory || null,
     children: [],
   } : null, [category]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    catalogApi.collectionStats(controller.signal)
+      .then((response) => {
+        if (!controller.signal.aborted) setTotalProductCount(Number(response.productCount));
+      })
+      .catch((requestError) => {
+        if (!isCancelledRequest(requestError, controller.signal)) setTotalProductCount(null);
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (slug) return undefined;
@@ -124,6 +164,8 @@ export default function ShopPage() {
       const bestSellers = bestSellersResult.status === 'fulfilled' ? (bestSellersResult.value.products || []) : [];
       const featured = featuredResult.status === 'fulfilled' ? (featuredResult.value.products || []) : [];
       const facets = facetsResult.status === 'fulfilled' ? (facetsResult.value.facets || null) : null;
+      setFilterFacets(facets);
+      setFilterFacetsError(facetsResult.status === 'rejected' ? 'Filter options could not be loaded.' : '');
       setLandingData({ bestSellers, featured, facets });
       setLandingStatuses((current) => ({
         ...current,
@@ -134,6 +176,66 @@ export default function ShopPage() {
     });
     return () => controller.abort();
   }, [showShopLanding, landingAttempt]);
+
+  useEffect(() => {
+    if (showShopLanding) return undefined;
+    const controller = new AbortController();
+    catalogApi.facets(controller.signal)
+      .then((response) => {
+        if (!controller.signal.aborted) {
+          setFilterFacets(response.facets || null);
+          setFilterFacetsError('');
+        }
+      })
+      .catch((requestError) => {
+        if (!isCancelledRequest(requestError, controller.signal)) {
+          setFilterFacets(null);
+          setFilterFacetsError('Filter options could not be loaded.');
+        }
+      });
+    return () => controller.abort();
+  }, [showShopLanding, slug]);
+
+  useEffect(() => {
+    if (!categories.length || slug || !hasCategoryCountFilters) return undefined;
+
+    const controller = new AbortController();
+    const categoryCountFilters = {
+      search: currentSearch || undefined,
+      material: currentMaterial || undefined,
+      occasion: currentOccasion || undefined,
+      color: currentColor || undefined,
+      minPrice: minPrice || undefined,
+      maxPrice: maxPrice || undefined,
+      minRating: minRating || undefined,
+      available: available || undefined,
+      onSale: onSale || undefined,
+      limit: 1,
+    };
+    Promise.all(categories.map(async (item) => {
+      const response = await catalogApi.products(
+        { ...categoryCountFilters, category: item.slug },
+        controller.signal,
+      );
+      return [item.slug, response.pagination?.total ?? 0];
+    })).then((counts) => {
+      if (controller.signal.aborted) return;
+      setCategoryCountResult({ key: categoryCountKey, counts: Object.fromEntries(counts), error: '' });
+    }).catch((requestError) => {
+      if (!isCancelledRequest(requestError, controller.signal)) {
+        setCategoryCountResult({ key: categoryCountKey, counts: {}, error: 'Category counts could not be refreshed.' });
+      }
+    });
+    return () => controller.abort();
+  }, [categories, categoryCountKey, currentSearch, currentMaterial, currentOccasion, currentColor, minPrice, maxPrice, minRating, available, onSale, hasCategoryCountFilters, slug]);
+
+  useEffect(() => {
+    const syncDraftFromHistory = () => {
+      setDraft(draftFromSearchParams(new URLSearchParams(window.location.search)));
+    };
+    window.addEventListener('popstate', syncDraftFromHistory);
+    return () => window.removeEventListener('popstate', syncDraftFromHistory);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -153,7 +255,9 @@ export default function ShopPage() {
       color: currentColor || undefined,
       minPrice: minPrice || undefined,
       maxPrice: maxPrice || undefined,
+      minRating: minRating || undefined,
       available: available || undefined,
+      onSale: onSale || undefined,
       sort,
     }, controller.signal).catch((requestError) => {
       if (requestError.response?.status === 404 && currentCategory) {
@@ -188,7 +292,7 @@ export default function ShopPage() {
       }
     });
     return () => controller.abort();
-  }, [page, currentSearch, currentCategory, currentMaterial, currentOccasion, currentColor, minPrice, maxPrice, available, sort, slug, attempt, requestKey]);
+  }, [page, currentSearch, currentCategory, currentMaterial, currentOccasion, currentColor, minPrice, maxPrice, minRating, available, onSale, sort, slug, attempt, requestKey]);
 
   useSeoMeta({
     title: slug
@@ -201,16 +305,50 @@ export default function ShopPage() {
     robots: searchParams.toString() ? 'noindex,follow' : 'index,follow',
   });
 
-  const activeFilterCount = useMemo(() => [currentSearch, !slug && currentCategory, currentMaterial, currentOccasion, currentColor, minPrice, maxPrice, available].filter(Boolean).length, [currentSearch, currentCategory, currentMaterial, currentOccasion, currentColor, minPrice, maxPrice, available, slug]);
+  const activeFilterCount = useMemo(
+    () => [currentSearch, !slug && currentCategory, currentMaterial, currentOccasion, currentColor, minPrice || maxPrice, minRating, available, onSale].filter(Boolean).length,
+    [currentSearch, currentCategory, currentMaterial, currentOccasion, currentColor, minPrice, maxPrice, minRating, available, onSale, slug],
+  );
+  const commitDraft = (nextDraft, closeFilters = false) => {
+    const next = {};
+    Object.entries(nextDraft).forEach(([key, value]) => { if (String(value).trim()) next[key] = String(value).trim(); });
+    const minBound = Number(filterFacets?.priceRange?.minimum);
+    const maxBound = Number(filterFacets?.priceRange?.maximum);
+    if (Number.isFinite(minBound) && Number(nextDraft.minPrice) <= minBound) delete next.minPrice;
+    if (Number.isFinite(maxBound) && Number(nextDraft.maxPrice) >= maxBound) delete next.maxPrice;
+    if (slug) delete next.category;
+    setDraft(nextDraft);
+    setSearchParams(next);
+    if (closeFilters) setFiltersOpen(false);
+  };
   const apply = (event) => {
     event.preventDefault();
-    const next = {};
-    Object.entries(draft).forEach(([key, value]) => { if (String(value).trim()) next[key] = String(value).trim(); });
-    if (slug) delete next.category;
-    setSearchParams(next);
-    setFiltersOpen(false);
+    commitDraft(draft, true);
   };
-  const clear = () => { setDraft({ search: '', category: '', material: '', occasion: '', color: '', minPrice: '', maxPrice: '', available: '', sort: 'newest' }); setSearchParams(slug ? {} : { sort: 'newest' }); };
+  const clear = () => {
+    setDraft({ search: '', category: '', material: '', occasion: '', color: '', minPrice: '', maxPrice: '', available: '', minRating: '', onSale: '', sort: 'newest' });
+    setSearchParams(slug ? {} : { sort: 'newest' });
+  };
+  const removeFilter = (key) => {
+    const next = new URLSearchParams(searchParams);
+    if (key === 'price') {
+      next.delete('minPrice');
+      next.delete('maxPrice');
+    } else {
+      next.delete(key);
+    }
+    next.delete('page');
+    setDraft(draftFromSearchParams(next));
+    setSearchParams(next);
+  };
+  const changeSort = (nextSort) => {
+    setDraft((current) => ({ ...current, sort: nextSort }));
+    const next = new URLSearchParams(searchParams);
+    if (nextSort === 'newest') next.delete('sort');
+    else next.set('sort', nextSort);
+    next.delete('page');
+    setSearchParams(next);
+  };
   const changePage = (next) => { const params = new URLSearchParams(searchParams); if (next <= 1) params.delete('page'); else params.set('page', String(next)); setSearchParams(params); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const retryCategories = () => {
     setCategoriesLoading(true);
@@ -224,14 +362,11 @@ export default function ShopPage() {
 
   useEffect(() => {
     if (!filtersOpen) return undefined;
-    const previousOverflow = document.body.style.overflow;
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') setFiltersOpen(false);
     };
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [filtersOpen]);
@@ -255,79 +390,51 @@ export default function ShopPage() {
     {showShopLanding && (
       <div className="shop-results-heading">
         <span className="eyebrow">THE NISHREE EDIT</span>
-        <h2>Explore the collection</h2>
+        <h2>All products</h2>
         <p>Thoughtfully selected sarees, ready to find their place in your wardrobe. Refine by fabric, colour, occasion or price.</p>
       </div>
     )}
     {collection ? <CollectionPage collection={collection} /> : <div className="shop-heading"><div className="breadcrumbs"><Link to="/">Home</Link><span>/</span><span>{category?.name || 'The collection'}</span></div><span className="eyebrow">NISHREE ATTIRE · THE COLLECTION</span><h1>{category?.name || 'Sarees for the moments that matter.'}</h1><p>{category?.description || 'Discover the pieces currently available in the Nishree Attire collection.'}</p></div>}
-    <div className="shop-layout">
-    <aside id="shop-filter-panel" className={`shop-filter-sidebar${filtersOpen ? ' is-open' : ''}`}>
-      {filtersOpen && <button type="button" className="shop-filter-backdrop" aria-label="Close filters" onClick={() => setFiltersOpen(false)} />}
-      <form className="shop-filters" aria-label="Product filters" onSubmit={apply}>
-        <div className="filters-top">
-          <div>
-            <h2>Refine your search</h2>
-            {activeFilterCount > 0 && <span className="filters-active-count">{activeFilterCount} active</span>}
-          </div>
-          <button type="button" className="icon-button filter-close" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><X size={18} /></button>
+    <ProductFiltersSidebar
+      appliedFilters={{
+        search: currentSearch,
+        category: currentCategory,
+        material: currentMaterial,
+        occasion: currentOccasion,
+        color: currentColor,
+        minPrice,
+        maxPrice,
+        minRating,
+        available,
+        onSale,
+      }}
+      categories={categories}
+      categoryCounts={categoryCounts}
+      categoryCountError={categoryCountError}
+      facets={filterFacets}
+      facetsError={filterFacetsError}
+      draft={draft}
+      onDraftChange={setDraft}
+      onCommit={commitDraft}
+      onApply={apply}
+      onClear={clear}
+      onRemove={removeFilter}
+      activeFilterCount={activeFilterCount}
+      resultCount={pagination?.total ?? products.length}
+      totalCount={totalProductCount}
+      loading={loading}
+      sort={sort}
+      onSortChange={changeSort}
+      filtersOpen={filtersOpen}
+      onToggleFilters={() => setFiltersOpen((open) => !open)}
+      lockedCategory={Boolean(slug)}
+    >
+      {loading ? <SkeletonGrid count={8} /> : error ? <ErrorState message={error} onRetry={() => { setAttempt((value) => value + 1); }} /> : products.length ? <>
+        <div className="product-grid shop-product-grid" role="region" aria-label="Shop products">
+          {products.map((product, index) => <ProductCard key={product._id} product={product} index={index} priorityImage={index === 0} revealDelay={(index % 4) * 0.035} />)}
         </div>
-
-        <details className="shop-filter-group" open>
-          <summary>Find a piece</summary>
-          <label>Search<input value={draft.search} onChange={(event) => setDraft({ ...draft, search: event.target.value })} placeholder="A colour, a feeling, a name" /></label>
-          {!slug && <label>Category<select value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })}><option value="">All categories</option>{categories.map((item) => <option value={item.slug} key={item._id}>{item.name}</option>)}</select></label>}
-        </details>
-
-        <details className="shop-filter-group">
-          <summary>Fabric, colour & occasion</summary>
-          <label>Fabric<input value={draft.material} onChange={(event) => setDraft({ ...draft, material: event.target.value })} placeholder="Search materials" /></label>
-          <label>Occasion<input value={draft.occasion} onChange={(event) => setDraft({ ...draft, occasion: event.target.value })} placeholder="Wedding, festive, everyday" /></label>
-          <label>Colour<input value={draft.color} onChange={(event) => setDraft({ ...draft, color: event.target.value })} placeholder="Search colours" /></label>
-        </details>
-
-        <details className="shop-filter-group">
-          <summary>Availability & price</summary>
-          <fieldset className="filter-availability">
-            <legend>Availability</legend>
-            {[
-              { value: '', label: 'All pieces' },
-              { value: 'true', label: 'In stock' },
-              { value: 'false', label: 'Out of stock' },
-            ].map((option) => (
-              <label className={`filter-radio-option${draft.available === option.value ? ' is-selected' : ''}`} key={option.label}>
-                <input
-                  type="radio"
-                  name="availability"
-                  value={option.value}
-                  checked={draft.available === option.value}
-                  onChange={(event) => setDraft({ ...draft, available: event.target.value })}
-                />
-                <span>{option.label}</span>
-              </label>
-            ))}
-          </fieldset>
-          <fieldset className="filter-price-range">
-            <legend>Price range · INR</legend>
-            <label className="sr-only" htmlFor="min-price">Minimum price</label>
-            <input id="min-price" inputMode="numeric" type="number" min="0" placeholder="From" value={draft.minPrice} onChange={(event) => setDraft({ ...draft, minPrice: event.target.value })} />
-            <span aria-hidden="true">to</span>
-            <label className="sr-only" htmlFor="max-price">Maximum price</label>
-            <input id="max-price" inputMode="numeric" type="number" min="0" placeholder="To" value={draft.maxPrice} onChange={(event) => setDraft({ ...draft, maxPrice: event.target.value })} />
-          </fieldset>
-        </details>
-
-        <div className="filter-actions">
-          <button type="button" className="text-link" onClick={clear}>Clear all</button>
-          <button className="button button-primary" type="submit">Apply filters <ArrowRight size={15} /></button>
-        </div>
-      </form>
-    </aside>
-    <section className="shop-main"><div className="shop-toolbar"><span className="results-count" aria-live="polite">{loading ? 'Gathering the collection…' : `${pagination?.total ?? products.length} ${pagination?.total === 1 ? 'piece' : 'pieces'}`}</span><div className="toolbar-actions"><button type="button" className="filter-trigger" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} aria-controls="shop-filter-panel"><SlidersHorizontal size={16} /> Filters{activeFilterCount > 0 && <span>{activeFilterCount}</span>}</button><label className="sort-control">Sort by <select value={draft.sort} onChange={(event) => { setDraft((current) => ({ ...current, sort: event.target.value })); const next = new URLSearchParams(searchParams); next.set('sort', event.target.value); next.delete('page'); setSearchParams(next); }}><option value="featured">Featured</option><option value="price-asc">Price: Low to High</option><option value="price-desc">Price: High to Low</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name-asc">Name A–Z</option><option value="name-desc">Name Z–A</option></select></label></div></div>
-    {loading ? <SkeletonGrid count={8} /> : error ? <ErrorState message={error} onRetry={() => { setAttempt((value) => value + 1); }} /> : products.length ? <>
-    <div className="product-grid shop-product-grid" role="region" aria-label="Shop products">{products.map((product, index) => <Reveal key={product._id} delay={(index % 4) * 0.035}><ProductCard product={product} index={index} /></Reveal>)}</div>
-    {pagination?.totalPages > 1 && <nav className="pagination" aria-label="Product pages"><button type="button" className="button button-quiet" onClick={() => changePage(page - 1)} disabled={page <= 1}><ArrowLeft size={15} /> Previous</button><span>Page {pagination.page} of {pagination.totalPages}</span><button type="button" className="button button-quiet" onClick={() => changePage(page + 1)} disabled={page >= pagination.totalPages}>Next <ArrowRight size={15} /></button></nav>}
-    </> : <EmptyState title="No pieces found in this edit."><span>Try a different search or clear the filters to see the full collection.</span><button className="button button-outline" type="button" onClick={clear}>Clear filters</button></EmptyState>}
-    </section>
-    </div>
+        {pagination?.totalPages > 1 && <nav className="pagination" aria-label="Product pages"><button type="button" className="button button-quiet" onClick={() => changePage(page - 1)} disabled={page <= 1}><ArrowLeft size={15} /> Previous</button><span>Page {pagination.page} of {pagination.totalPages}</span><button type="button" className="button button-quiet" onClick={() => changePage(page + 1)} disabled={page >= pagination.totalPages}>Next <ArrowRight size={15} /></button></nav>}
+      </> : <EmptyState title="No pieces found in this edit."><span>Try a different search or clear the filters to see the full collection.</span><button className="button button-outline" type="button" onClick={clear}>Clear filters</button></EmptyState>}
+    </ProductFiltersSidebar>
   </div>;
 }

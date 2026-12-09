@@ -1,14 +1,23 @@
 import Newsletter from "../models/Newsletter.js";
 
-export const subscribeToNewsletter = async (email) => {
+export const subscribeToNewsletter = async (email, {
+  source = "website",
+  perkCode = "",
+  offerRevision,
+} = {}) => {
   const normalizedEmail = String(email).trim().toLowerCase();
   const subscriptionFields = {
     status: "subscribed",
     consentAt: new Date(),
     unsubscribedAt: null,
     verificationTokenHash: null,
-    source: "website",
+    source,
+    perkCode,
   };
+  if (source === "welcome") {
+    subscriptionFields.welcomeOfferRevision = offerRevision;
+    subscriptionFields.welcomeOfferClaimedAt = new Date();
+  }
 
   try {
     await Newsletter.findOneAndUpdate(

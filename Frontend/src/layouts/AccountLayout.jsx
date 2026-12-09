@@ -1,11 +1,9 @@
-import { ArrowRight, ChevronLeft, ChevronRight, Gift, LogOut, Menu, X, UserRound } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, LogOut, Menu, X, UserRound } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '../auth/useAuth';
 import { accountNavigation } from '../account/accountNavigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { customerApi } from '../api/customerApi';
-import { normalizeApiError } from '../api/client';
 import './AccountSections.css';
 import '../account/account-design.css';
 
@@ -13,7 +11,6 @@ export default function AccountLayout() {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [unreadCount, setUnreadCount] = useState(0);
   const [mobileNavigationPath, setMobileNavigationPath] = useState('');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
@@ -91,31 +88,10 @@ export default function AccountLayout() {
 
   useEffect(() => () => window.clearTimeout(logoutCloseTimerRef.current), []);
 
-  useEffect(() => {
-    let active = true;
-    const refreshUnreadCount = async () => {
-      try {
-        const result = await customerApi.notifications({ page: 1, limit: 1, isRead: false });
-        if (active) setUnreadCount(result.pagination?.total || 0);
-      } catch (error) {
-        if (active) {
-          setUnreadCount(0);
-          toast.error(`Notification count could not be loaded. ${normalizeApiError(error).message}`);
-        }
-      }
-    };
-    const onNotificationsUpdated = () => { void refreshUnreadCount(); };
-    window.addEventListener('nishree:notifications-updated', onNotificationsUpdated);
-    void refreshUnreadCount();
-    return () => {
-      active = false;
-      window.removeEventListener('nishree:notifications-updated', onNotificationsUpdated);
-    };
-  }, []);
-
   const trapMobileNavigationFocus = (event) => {
     if (!mobileNavigationOpen || event.key !== 'Tab') return;
-    const focusable = event.currentTarget.querySelectorAll('a[href], button:not(:disabled)');
+    const focusable = [...event.currentTarget.querySelectorAll('a[href], button:not(:disabled)')]
+      .filter((element) => element.getClientRects().length > 0);
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) {
@@ -180,7 +156,14 @@ export default function AccountLayout() {
             className="account-dashboard-menu-toggle"
             aria-expanded={mobileNavigationOpen}
             aria-controls="account-dashboard-navigation"
-            onClick={() => setMobileNavigationPath((path) => path === location.pathname ? '' : location.pathname)}
+            onClick={() => {
+              if (mobileNavigationOpen) {
+                setMobileNavigationPath('');
+              } else {
+                setSidebarCollapsed(false);
+                setMobileNavigationPath(location.pathname);
+              }
+            }}
           >
             {mobileNavigationOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
             <span>{mobileNavigationOpen ? 'Close menu' : 'Account menu'}</span>
@@ -201,15 +184,24 @@ export default function AccountLayout() {
           aria-label="Account profile and navigation"
           onKeyDown={trapMobileNavigationFocus}
         >
-          <button
-            type="button"
-            className="account-sidebar-collapse"
-            aria-label={sidebarCollapsed ? 'Expand account navigation' : 'Collapse account navigation'}
-            aria-expanded={!sidebarCollapsed}
-            onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
-          >
-            {sidebarCollapsed ? <ChevronRight size={17} aria-hidden="true" /> : <ChevronLeft size={17} aria-hidden="true" />}
-          </button>
+          <div className="account-sidebar-topbar">
+            <div className="account-sidebar-brand" title={sidebarCollapsed ? 'Nishree Attire' : undefined}>
+              <span className="account-sidebar-monogram" aria-hidden="true">N</span>
+              <span className="account-sidebar-brand-copy">
+                <strong>Nishree Attire</strong>
+                <span>Customer account</span>
+              </span>
+            </div>
+            <button
+              type="button"
+              className="account-sidebar-collapse"
+              aria-label={sidebarCollapsed ? 'Expand account navigation' : 'Collapse account navigation'}
+              aria-expanded={!sidebarCollapsed}
+              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            >
+              {sidebarCollapsed ? <ChevronRight size={17} aria-hidden="true" /> : <ChevronLeft size={17} aria-hidden="true" />}
+            </button>
+          </div>
           <div className="account-route-profile">
             <span className="account-route-avatar">
               {user?.profileImage
@@ -226,16 +218,10 @@ export default function AccountLayout() {
             {accountNavigation.map(({ to, label, Icon, end }) => (
               <NavLink key={to} to={to} end={end} title={sidebarCollapsed ? label : undefined} aria-label={label} className={({ isActive }) => isActive ? 'is-active' : undefined} onClick={closeMobileNavigation}>
                 <Icon size={17} aria-hidden="true" /><span className="account-nav-text">{label}</span>
-                {label === 'Notifications' && unreadCount > 0 && <span className="account-nav-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>}
               </NavLink>
             ))}
           </nav>
           <div className="account-dashboard-sidebar-bottom">
-            <div className="account-dashboard-sidebar-promo">
-              <span className="account-support-illustration"><Gift size={19} strokeWidth={1.6} aria-hidden="true" /></span>
-              <div><strong>Have a question?</strong><small>We're here to help!</small></div>
-              <NavLink to="/account/support" title={sidebarCollapsed ? 'Contact support' : undefined} onClick={closeMobileNavigation}><span className="account-sidebar-action-text">Contact support</span> <ArrowRight size={14} aria-hidden="true" /></NavLink>
-            </div>
             <button className="account-route-logout" type="button" title={sidebarCollapsed ? 'Logout' : undefined} onClick={requestLogout}><LogOut size={16} aria-hidden="true" /><span className="account-sidebar-action-text">Logout</span></button>
             <NavLink className="account-route-shopping" to="/product_hub" title={sidebarCollapsed ? 'Back to Product Hub' : undefined}><ArrowRight size={16} aria-hidden="true" /><span className="account-sidebar-action-text">Back to Product Hub</span></NavLink>
           </div>

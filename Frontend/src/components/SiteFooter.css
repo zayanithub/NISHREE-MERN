@@ -1,7 +1,8 @@
 .site-footer {
   color: #F2E8DA;
-  background: #5A1228;
+  background: var(--brand-surface-deep);
   border-top: 1px solid rgba(242, 232, 218, 0.16);
+  transition: background-color 220ms ease, color 220ms ease;
 }
 
 .site-footer-inner {

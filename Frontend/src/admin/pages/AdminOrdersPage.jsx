@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Download, Eye, Package, Printer, RefreshCw, Search, ShoppingBag, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminApi } from '../adminApi';
+import InvoicePrintDocument from '../../components/InvoicePrintDocument';
 import { formatPrice } from '../../utils/format';
 import { downloadCsv } from '../../utils/exportCsv';
 import './AdminOrders.css';
@@ -155,10 +156,10 @@ export default function AdminOrdersPage() {
         ['Refund status', (order) => order.refunds?.map((refund) => title(refund.status)).join(', ') || ''],
         ['Refund reference', (order) => order.refunds?.map((refund) => refund.phonepeRefundId || refund.razorpayRefundId || refund.phonepeMerchantRefundId || '').filter(Boolean).join(', ') || ''],
         ['Currency', (order) => order.currency],
-        ['Subtotal', (order) => order.subtotal],
-        ['Shipping', (order) => order.shippingAmount],
+        ['Product subtotal (GST included)', (order) => order.subtotal],
+        ['Delivery charge', (order) => order.shippingAmount],
         ['Discount', (order) => order.discountAmount],
-        ['Tax recorded (GST breakup unavailable)', (order) => order.taxAmount],
+        ['GST component recorded', (order) => order.taxAmount],
         ['Billing city', (order) => order.billingAddress?.city || order.shippingAddress?.city],
         ['Billing state', (order) => order.billingAddress?.state || order.shippingAddress?.state],
         ['Total', (order) => order.totalAmount],
@@ -306,9 +307,10 @@ export default function AdminOrdersPage() {
       {selected.payments?.length > 0 && <><h3>Payment attempts</h3><div className="admin-order-items">{selected.payments.map((payment) => <div key={payment._id}><span>{paymentTitle(payment.paymentProvider)} · {title(payment.status)} · {formatPrice(payment.amount, payment.currency)}<small>{payment.phonepeMerchantOrderId || payment.razorpayOrderId || 'Merchant reference unavailable'}</small><small>{payment.phonepeTransactionId || payment.razorpayPaymentId || 'Transaction pending'}{payment.paidAt ? ` · ${new Date(payment.paidAt).toLocaleString('en-IN')}` : ''}</small></span><strong>{title(payment.status)}</strong></div>)}</div></>}
       {selected.refunds?.length > 0 && <><h3>Refund history</h3><div className="admin-order-items">{selected.refunds.map((refund) => <div key={refund._id}><span>{refund.refundNumber} · {title(refund.status)}<small>{refund.phonepeMerchantRefundId || refund.phonepeRefundId || refund.razorpayRefundId || refund.manualPayoutReference || 'Reference unavailable'}</small></span><strong>{formatPrice(refund.amount, selected.currency)}</strong></div>)}</div></>}
       <h3>Items</h3><div className="admin-order-items">{(selected.items || []).map((item, index) => <div key={item._id || index}><span>{item.productName || item.name || 'Saree'} × {item.quantity}</span><strong>{formatPrice(item.lineTotal, selected.currency)}</strong></div>)}</div>
-      <h3>Billing summary</h3><div className="admin-order-items"><div><span>Subtotal</span><strong>{formatPrice(selected.subtotal, selected.currency)}</strong></div><div><span>Discount</span><strong>−{formatPrice(selected.discountAmount, selected.currency)}</strong></div><div><span>Shipping</span><strong>{formatPrice(selected.shippingAmount, selected.currency)}</strong></div><div><span>Tax recorded</span><strong>{formatPrice(selected.taxAmount, selected.currency)}</strong></div></div><p className="admin-inline-note">Taxable value and CGST/SGST/IGST are not recorded separately for this order. This view is not a GST tax invoice.</p><div className="admin-order-total"><span>Order total</span><strong>{formatPrice(selected.totalAmount, selected.currency)}</strong></div>
+      <h3>Billing summary</h3><div className="admin-order-items"><div><span>{Math.abs(Number(selected.totalAmount || 0) - (Math.max(0, Number(selected.subtotal || 0) - Number(selected.discountAmount || 0)) + Number(selected.shippingAmount || 0))) < 0.02 ? 'Products · GST included' : 'Products'}</span><strong>{formatPrice(selected.subtotal, selected.currency)}</strong></div>{Number(selected.discountAmount) > 0 && <div><span>Discount</span><strong>−{formatPrice(selected.discountAmount, selected.currency)}</strong></div>}<div><span>Delivery charge</span><strong>{formatPrice(selected.shippingAmount, selected.currency)}</strong></div></div>{Math.abs(Number(selected.totalAmount || 0) - (Math.max(0, Number(selected.subtotal || 0) - Number(selected.discountAmount || 0)) + Number(selected.shippingAmount || 0))) < 0.02 && Number(selected.taxAmount) > 0 && <p className="admin-inline-note">GST of {formatPrice(selected.taxAmount, selected.currency)} is included in product prices and is not added again.</p>}<div className="admin-order-total"><span>Order total</span><strong>{formatPrice(selected.totalAmount, selected.currency)}</strong></div>
       <h3>Shipping address</h3><address className="admin-shipping-address">{selected.shippingAddress?.fullName}<br />{selected.shippingAddress?.addressLine1}<br />{selected.shippingAddress?.addressLine2 && <>{selected.shippingAddress.addressLine2}<br /></>}{selected.shippingAddress?.city}, {selected.shippingAddress?.state} {selected.shippingAddress?.postalCode}<br />{selected.shippingAddress?.country}<br />{selected.shippingAddress?.phone}</address>
       <h3>Billing address</h3><address className="admin-shipping-address">{(selected.billingAddress || selected.shippingAddress)?.fullName}<br />{(selected.billingAddress || selected.shippingAddress)?.addressLine1}<br />{(selected.billingAddress || selected.shippingAddress)?.addressLine2 && <>{(selected.billingAddress || selected.shippingAddress).addressLine2}<br /></>}{(selected.billingAddress || selected.shippingAddress)?.city}, {(selected.billingAddress || selected.shippingAddress)?.state} {(selected.billingAddress || selected.shippingAddress)?.postalCode}<br />{(selected.billingAddress || selected.shippingAddress)?.country}<br />{(selected.billingAddress || selected.shippingAddress)?.phone}</address>
+      <InvoicePrintDocument order={selected} />
     </section></div>}
   </div>;
 }

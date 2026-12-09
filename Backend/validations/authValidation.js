@@ -23,7 +23,10 @@ export const otpResendSchema = z.object({
 
 export const registrationOtpResendSchema = z
   .object({
-    challengeId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+    challengeId: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().regex(/^[a-f\d]{24}$/i).optional()
+    ),
     email: z.string().trim().email().max(254).transform((v) => v.toLowerCase()),
     password: z.string().min(1).max(72),
   });

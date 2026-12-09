@@ -1,7 +1,13 @@
-﻿.signature-reel {
+﻿body.signature-reveal-open {
+  overflow: hidden;
+}
+
+.signature-reel {
   min-height: 100vh;
   min-height: 100dvh;
-  perspective: 900px;
+  background-color: var(--shop-cream);
+  color: var(--shop-ink);
+  transition: background-color 220ms ease, color 220ms ease;
 }
 
 .signature-reel::before {
@@ -11,7 +17,7 @@
   width: min(82vw, 720px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(210, 176, 112, 0.17), rgba(210, 176, 112, 0) 68%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--shop-gold) 17%, transparent), transparent 68%);
   filter: blur(16px);
   content: "";
   pointer-events: none;
@@ -27,12 +33,12 @@
   width: max-content;
   max-width: calc(100vw - 32px);
   text-align: center;
-  transform-style: preserve-3d;
   will-change: transform, opacity;
 }
 
 .signature-reel__name {
   margin: 0;
+  color: var(--shop-ink);
   font-family: var(--serif, "Lora Variable", Georgia, serif);
   font-size: clamp(32px, 7.2vw, 84px);
   font-weight: 400;
@@ -48,6 +54,7 @@
 
 .signature-reel__attire {
   margin: 16px 0 0;
+  color: var(--shop-muted);
   font-family: var(--sans, "DM Sans Variable", sans-serif);
   font-size: clamp(8px, 0.78vw, 11px);
   font-weight: 500;
@@ -58,11 +65,13 @@
 .signature-reel__divider {
   width: clamp(36px, 4.5vw, 54px);
   margin-top: 17px;
+  background-color: var(--shop-gold);
   transform-origin: center;
 }
 
 .signature-reel__tagline {
   margin: 15px 0 0;
+  color: var(--shop-muted);
   font-family: var(--sans, "DM Sans Variable", sans-serif);
   font-size: clamp(7px, 0.72vw, 10px);
   font-weight: 500;

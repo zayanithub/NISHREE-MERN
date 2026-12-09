@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, X, ZoomIn } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ChevronLeft, ChevronRight, RotateCcw, X, ZoomIn } from 'lucide-react';
 import ResponsiveImage from './ResponsiveImage';
 import './ProductGallery.css';
 
@@ -7,6 +8,7 @@ export default function ProductGallery({ images = [], activeImage, onSelectImage
   const [zoomOpen, setZoomOpen] = useState(false);
   const [loadedImageUrl, setLoadedImageUrl] = useState('');
   const [failedImages, setFailedImages] = useState(() => new Set());
+  const reduceMotion = Boolean(useReducedMotion());
   const dialogRef = useRef(null);
   const stageRef = useRef(null);
   const touchStartRef = useRef(null);
@@ -67,6 +69,10 @@ export default function ProductGallery({ images = [], activeImage, onSelectImage
     onSelectImage(images[nextIndex].url);
   };
 
+  const resetImage = () => {
+    if (images[0]) onSelectImage(images[0].url);
+  };
+
   const handleTouchStart = (event) => {
     touchStartRef.current = event.changedTouches[0]?.clientX ?? null;
   };
@@ -121,15 +127,45 @@ export default function ProductGallery({ images = [], activeImage, onSelectImage
           aria-label="Open product image preview"
           aria-haspopup="dialog"
         >
-          {renderImage('product-gallery-main-image')}
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.div
+              key={currentUrl}
+              className="product-gallery-image-frame"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.24 }}
+            >
+              {renderImage('product-gallery-main-image')}
+            </motion.div>
+          </AnimatePresence>
           <span className="product-gallery-enlarge"><ZoomIn size={15} /> View larger</span>
         </button>}
       {hasMultiple && <>
         <button type="button" className="product-gallery-arrow is-previous" aria-label="Previous product image" onClick={() => moveImage(-1)}><ChevronLeft size={21} /></button>
         <button type="button" className="product-gallery-arrow is-next" aria-label="Next product image" onClick={() => moveImage(1)}><ChevronRight size={21} /></button>
+        <div className="product-gallery-viewer-tools">
+          <span className="product-gallery-counter" aria-live="polite" aria-label={`Image ${currentIndex + 1} of ${images.length}`}>
+            {String(currentIndex + 1).padStart(2, '0')} <span aria-hidden="true">/</span> {String(images.length).padStart(2, '0')}
+          </span>
+          <button
+            type="button"
+            className="product-gallery-reset"
+            onClick={resetImage}
+            disabled={currentIndex === 0}
+            aria-label="Reset to first image"
+            title="Back to first image"
+          >
+            <RotateCcw size={15} aria-hidden="true" />
+          </button>
+        </div>
       </>}
     </div>
-    {hasMultiple && <div className="product-gallery-thumbnails" aria-label="Choose a product image">
+    {hasMultiple && <div
+      className="product-gallery-thumbnails"
+      aria-label="Choose a product image"
+      style={{ '--product-gallery-count': Math.min(images.length, 4) }}
+    >
       {images.map((image, index) => <button
         type="button"
         key={image._id || image.url}

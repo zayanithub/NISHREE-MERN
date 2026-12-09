@@ -912,9 +912,8 @@ export const createOrder = async (
 
     const discountedSubtotal = couponDiscount?.totalAmount ?? subtotal;
     const pricing = calculateIndiaOrderTotals({
-      taxableValue: discountedSubtotal,
+      productAmount: discountedSubtotal,
       state: shippingAddress.state,
-      paymentMethod: data.paymentMethod,
       settings: taxSettings || {},
     });
     const totalAmount = pricing.totalAmount;

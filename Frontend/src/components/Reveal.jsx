@@ -18,6 +18,7 @@ const VARIANTS = new Set([
   'editorial',
   'mask-up',
   'mask-left',
+  'product',
 ]);
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -27,7 +28,7 @@ function getEaseValue(ease) {
     return `cubic-bezier(${ease.join(',')})`;
   }
 
-  return typeof ease === 'string' ? ease : 'cubic-bezier(0.16, 1, 0.3, 1)';
+  return typeof ease === 'string' ? ease : 'cubic-bezier(0.22, 1, 0.36, 1)';
 }
 
 /**
@@ -49,9 +50,9 @@ export function Reveal({
   distance = 20,
   duration = 0.85,
   delay = 0,
-  initialScale = 0.985,
+  initialScale = 1,
   blur = 0,
-  ease = [0.16, 1, 0.3, 1],
+  ease = [0.22, 1, 0.36, 1],
 
   // Optional child cascade. Example: <Reveal staggerChildren={0.08}>...</Reveal>
   staggerChildren = 0,

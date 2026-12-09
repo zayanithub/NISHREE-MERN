@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -34,10 +35,41 @@ const FALLBACK_HERO_SLIDES = [
   },
 ];
 
+function DeferredHomeDiscoverySections() {
+  const [shouldLoad, setShouldLoad] = useState(
+    () => typeof IntersectionObserver === 'undefined',
+  );
+  const sentinelRef = useRef(null);
+
+  useEffect(() => {
+    if (shouldLoad) return undefined;
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return undefined;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setShouldLoad(true);
+      observer.disconnect();
+    }, { rootMargin: '0px 0px -80px 0px' });
+    observer.observe(sentinel);
+
+    return () => observer.disconnect();
+  }, [shouldLoad]);
+
+  return (
+    <>
+      {shouldLoad
+        ? <Suspense fallback={<div className="home-discovery-loading" role="status">Preparing the latest saree edits…</div>}><HomeDiscoverySections /></Suspense>
+        : <span ref={sentinelRef} aria-hidden="true" style={{ display: 'block', height: 1, marginBottom: -1 }} />}
+    </>
+  );
+}
+
 export default function HomePage() {
   const [heroSlides, setHeroSlides] = useState(FALLBACK_HERO_SLIDES);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -78,19 +110,31 @@ export default function HomePage() {
           aria-label={`Explore ${activeSlide.title || 'the collection'}`}
         >
           <div className="hero-image-track" aria-hidden="true">
-            <div className="hero-slide is-active" key={activeSlide.url}>
-              {/* Account for object-fit cover scaling by hero height on portrait viewports. */}
-              <ResponsiveImage
-                src={activeSlide.url}
-                alt={activeSlide.altText || ''}
-                width="1672"
-                height="941"
-                sizes="(max-width: 600px) and (max-height: 768px) 1031px, (max-width: 600px) 135.7svh, (max-width: 900px) and (max-height: 768px) 1067px, (max-width: 900px) 139svh, (max-width: 1366px) and (max-aspect-ratio: 1.46/1) 146svh, 100vw"
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-              />
-            </div>
+            <AnimatePresence initial={false} mode="sync">
+              <motion.div
+                className="hero-slide is-active"
+                key={activeSlide.url}
+                initial={reduceMotion ? false : { opacity: 0, scale: 1.025 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: reduceMotion ? 1 : 1.01 }}
+                transition={{
+                  duration: reduceMotion ? 0.01 : 0.8,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+              >
+                {/* Account for object-fit cover scaling by hero height on portrait viewports. */}
+                <ResponsiveImage
+                  src={activeSlide.url}
+                  alt={activeSlide.altText || ''}
+                  width="1672"
+                  height="941"
+                  sizes="(max-width: 600px) and (max-height: 768px) 1031px, (max-width: 600px) 135.7svh, (max-width: 900px) and (max-height: 768px) 1067px, (max-width: 900px) 139svh, (max-width: 1366px) and (max-aspect-ratio: 1.46/1) 146svh, 100vw"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                />
+              </motion.div>
+            </AnimatePresence>
           </div>
         </Link>
 
@@ -158,9 +202,7 @@ export default function HomePage() {
         </span>
       </section>
 
-      <Suspense fallback={<div className="home-discovery-loading" role="status">Preparing the latest saree edits…</div>}>
-        <HomeDiscoverySections />
-      </Suspense>
+      <DeferredHomeDiscoverySections />
     </main>
   );
 }

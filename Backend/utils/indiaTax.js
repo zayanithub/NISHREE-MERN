@@ -19,32 +19,32 @@ export const isTamilNadu = (state) => {
 };
 
 export const calculateIndiaOrderTotals = ({
-  taxableValue,
+  productAmount,
   state,
-  paymentMethod,
   settings = {},
 }) => {
-  const taxable = roundMoney(taxableValue);
+  const products = roundMoney(productAmount);
   const local = isTamilNadu(state);
-  const gstAmount = roundMoney(taxable * Number(settings.gstRate ?? 5) / 100);
-  const platformFee = paymentMethod === "phonepe"
-    ? roundMoney(taxable * Number(settings.platformFeeRate ?? 3) / 100)
+  const gstRate = Number(settings.gstRate ?? 5);
+  const gstAmount = gstRate > 0
+    ? roundMoney(products * gstRate / (100 + gstRate))
     : 0;
-  const codFee = paymentMethod === "cod" ? Number(settings.codFee ?? 65) : 0;
+  const taxable = roundMoney(products - gstAmount);
   const localDelivery = (Number(settings.localMin ?? 70) + Number(settings.localMax ?? 80)) / 2;
   const interstateDelivery = (Number(settings.interstateMin ?? 80) + Number(settings.interstateMax ?? 100)) / 2;
   const shippingAmount = roundMoney(local ? localDelivery : interstateDelivery);
 
   return {
     taxableValue: taxable,
-    gstRate: Number(settings.gstRate ?? 5),
+    productAmount: products,
+    gstRate,
     cgstAmount: local ? roundMoney(gstAmount / 2) : 0,
-    sgstAmount: local ? roundMoney(gstAmount / 2) : 0,
+    sgstAmount: local ? roundMoney(gstAmount - roundMoney(gstAmount / 2)) : 0,
     igstAmount: local ? 0 : gstAmount,
     taxAmount: gstAmount,
     shippingAmount,
-    codFee,
-    platformFee,
-    totalAmount: roundMoney(taxable + gstAmount + shippingAmount + codFee + platformFee),
+    codFee: 0,
+    platformFee: 0,
+    totalAmount: roundMoney(products + shippingAmount),
   };
 };

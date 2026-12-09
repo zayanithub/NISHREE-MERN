@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CalendarDays, Clock3, Ey
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link, useParams } from 'react-router-dom';
 import { blogApi } from '../api/blogApi';
+import ResponsiveImage from '../components/ResponsiveImage';
 import { useSavedBlogPosts, readingTime, shareBlogPost } from '../utils/blogExperience';
 import { formatDate } from '../utils/format';
 import { absoluteSiteUrl, SITE_ORIGIN, useSeoMeta } from '../utils/seo';
@@ -11,14 +12,14 @@ import './BlogPostPage.css';
 function ContentBlock({ block, index, imageAlt }) {
   if (block.type === 'heading') return <h2 key={index}>{block.text}</h2>;
   if (block.type === 'quote') return <blockquote key={index}>{block.text}</blockquote>;
-  if (block.type === 'image') return <figure className="journal-article-media" key={index}><img src={block.url} alt={block.altText || imageAlt} loading="lazy" decoding="async" /><figcaption>{block.altText}</figcaption></figure>;
+  if (block.type === 'image') return <figure className="journal-article-media" key={index}><ResponsiveImage src={block.url} alt={block.altText || imageAlt} loading="lazy" decoding="async" sizes="(max-width: 760px) calc(100vw - 48px), 70vw" /><figcaption>{block.altText}</figcaption></figure>;
   if (block.type === 'video') return <figure className="journal-article-media" key={index}><video controls playsInline preload="none" aria-label={block.altText || 'Journal film'}><source src={block.url} type="video/mp4" />Your browser does not support embedded videos.</video><figcaption>{block.altText}</figcaption></figure>;
   if (block.type === 'link') return <p key={index}><a href={block.url} target={block.url.startsWith('http') ? '_blank' : undefined} rel={block.url.startsWith('http') ? 'noopener noreferrer' : undefined}>{block.text || block.url}<ArrowUpRight size={14} aria-hidden="true" /></a></p>;
   return <p key={index}>{block.text}</p>;
 }
 
 function RelatedStory({ post }) {
-  return <Link to={`/blogs/${post.slug}`} className="journal-related-card"><img src={post.heroImage} alt={post.heroImageAlt || post.title} loading="lazy" decoding="async" /><span><small>{post.category}</small><strong>{post.title}</strong><i>Read story <ArrowRight size={13} aria-hidden="true" /></i></span></Link>;
+  return <Link to={`/blogs/${post.slug}`} className="journal-related-card"><ResponsiveImage src={post.heroImage} alt={post.heroImageAlt || post.title} loading="lazy" decoding="async" sizes="(max-width: 760px) 85vw, 30vw" /><span><small>{post.category}</small><strong>{post.title}</strong><i>Read story <ArrowRight size={13} aria-hidden="true" /></i></span></Link>;
 }
 
 export default function BlogPostPage() {
@@ -127,7 +128,7 @@ export default function BlogPostPage() {
         <figure className="journal-article-cover">
           {post.mediaType === 'video' && post.mediaUrl
             ? <video controls playsInline preload="none" poster={post.heroImage} aria-label={post.title}><source src={post.mediaUrl} type="video/mp4" />Your browser does not support embedded videos.</video>
-            : <img src={post.heroImage} alt={post.heroImageAlt || post.title} fetchPriority="high" />}
+            : <ResponsiveImage src={post.heroImage} alt={post.heroImageAlt || post.title} loading="eager" fetchPriority="high" decoding="async" sizes="(max-width: 1200px) calc(100vw - 48px), 1152px" />}
           <figcaption>{post.heroImageAlt || post.title}</figcaption>
         </figure>
 

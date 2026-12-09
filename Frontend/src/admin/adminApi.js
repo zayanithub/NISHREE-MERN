@@ -63,6 +63,10 @@ export const adminApi = {
   me: () => data(http.get('/auth/me')),
   overview: (params = {}) => data(http.get('/dashboard/overview', { params })).then((result) => result.data),
   sales: (params = {}) => data(http.get('/dashboard/sales', { params })).then((result) => result.data),
+  notifications: (params = {}) => data(http.get('/notifications', { params })).then((result) => result.data),
+  unreadNotificationCount: () => data(http.get('/notifications/unread-count')).then((result) => result.data.unreadCount),
+  markNotificationRead: (id) => data(http.patch(`/notifications/${id}/read`)).then((result) => result.data.notification),
+  markAllNotificationsRead: () => data(http.patch('/notifications/read-all')).then((result) => result.data),
   products: (params = {}) => data(http.get('/products', { params })),
   productImageCompletion: (params = {}) => data(http.get('/products/image-completion', { params })),
   product: (id) => data(http.get(`/products/${id}`)).then((result) => result.product),
@@ -110,6 +114,14 @@ export const adminApi = {
   customer: (id) => data(http.get(`/customers/${id}`)),
   settings: () => data(http.get('/settings')).then((result) => result.settings),
   updateSettings: (body) => data(http.patch('/settings', body)).then((result) => result.settings),
+  uploadWelcomeOfferImage: (image) => {
+    const form = new FormData();
+    form.append('image', image);
+    return data(http.post('/settings/welcome-offer-image', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120000,
+    }));
+  },
   homepageImages: () => data(http.get('/homepage-images')).then((result) => result.images),
   uploadHomepageImages: (formData) => data(http.post('/homepage-images', formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 })).then((result) => result.images),
   updateHomepageImage: (id, formData) => data(http.patch(`/homepage-images/${id}`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 })),

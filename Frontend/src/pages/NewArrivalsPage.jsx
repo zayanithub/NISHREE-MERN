@@ -70,7 +70,7 @@ export default function NewArrivalsPage() {
           ) : products.length > 0 ? (
             <div className="new-arrivals-product-grid">
               {products.map((product, index) => (
-                <ProductCard key={product._id || product.slug} product={product} index={index} />
+                <ProductCard key={product._id || product.slug} product={product} index={index} priorityImage={index === 0} />
               ))}
             </div>
           ) : (

@@ -53,7 +53,7 @@ const persistPdf = async (invoice, orderNumber) => {
     throw createError("Invoice storage directory is not a private directory.", 500);
   }
 
-  const storageKey = `${invoice._id}.pdf`;
+  const storageKey = `${invoice._id}-maroon-peach-v2.pdf`;
   const filePath = path.join(directory, storageKey);
   if (invoice.pdf?.storageKey === storageKey && invoice.pdf?.sha256) {
     try {

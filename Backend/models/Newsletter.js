@@ -35,8 +35,24 @@ const newsletterSchema = new mongoose.Schema(
 
     source: {
       type: String,
-      enum: ["website", "checkout", "admin", "other"],
+      enum: ["website", "checkout", "admin", "other", "welcome"],
       default: "website",
+    },
+
+    perkCode: {
+      type: String,
+      trim: true,
+      maxlength: 50,
+      default: "",
+    },
+    welcomeOfferRevision: {
+      type: Number,
+      min: 1,
+      default: null,
+    },
+    welcomeOfferClaimedAt: {
+      type: Date,
+      default: null,
     },
   },
   {

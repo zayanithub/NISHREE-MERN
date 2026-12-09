@@ -47,6 +47,9 @@
 .billing-print-metrics strong { font-size: 14px; }
 .print-inline-divider { padding-inline: 8px; color: #6b625b; }
 .billing-print-footer { display: block; margin-top: 22px; color: #625a54; font-size: 8px; text-align: right; }
+.billing-print-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 0 10px; padding-bottom: 7px; border-bottom: 2px solid #541027; color: #541027; }
+.billing-print-title h2 { margin: 0; color: #541027; font-size: 14px; letter-spacing: .1em; }
+.billing-print-title span { color: #6f5960; font-size: 9px; }
 @media (max-width: 820px) {
   .billing-report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .billing-report-grid article:last-child { grid-column: 1 / -1; }
@@ -1573,6 +1576,7 @@ html[data-theme="dark"] .billing-invoice-table tbody tr:hover { background: #392
 @media print {
   @page { size: A4 portrait; margin: 12mm; }
   @page thermal-label { size: 4in 6in; margin: 0; }
+  @page thermal-label-100x150 { size: 100mm 150mm; margin: 0; }
   @page billing-landscape { size: A4 landscape; margin: 10mm; }
 
   html, body { min-height: 0 !important; margin: 0 !important; background: #fff !important; }
@@ -1580,6 +1584,27 @@ html[data-theme="dark"] .billing-invoice-table tbody tr:hover { background: #392
   body.admin-billing-printing .billing-workspace > :not(.billing-print-sheet) { display: none !important; }
   body.admin-billing-printing .billing-print-sheet,
   body.admin-billing-printing .billing-print-sheet * { visibility: visible !important; }
+  body.admin-billing-printing .billing-print-sheet .print-brand-header {
+    min-height: 92px !important;
+    margin: 0 0 12px !important;
+    background: #541027 !important;
+    border-color: #B8955A !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  body.admin-billing-printing .billing-print-sheet .print-brand-header * { color: #FFFCF8 !important; }
+  body.admin-billing-printing .billing-print-sheet .print-brand-footer {
+    margin-top: 18px !important;
+    background: #3D0B1C !important;
+    border-color: #B8955A !important;
+    color: #FFFCF8 !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  body.admin-billing-printing .billing-print-sheet .print-brand-footer * { color: #FFFCF8 !important; }
+  body.admin-billing-printing .billing-print-sheet .billing-print-title,
+  body.admin-billing-printing .billing-print-sheet .billing-print-title h2 { color: #541027 !important; }
+  body.admin-billing-printing .billing-print-sheet .billing-print-title { border-color: #541027 !important; }
   body.admin-billing-printing .billing-workspace { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
   body.admin-billing-printing .billing-print-sheet {
     position: static !important;
@@ -1600,21 +1625,22 @@ html[data-theme="dark"] .billing-invoice-table tbody tr:hover { background: #392
   body.admin-billing-printing .billing-print-sheet p { color: #28221e; }
   body.admin-billing-printing .billing-print-sheet table { table-layout: fixed; }
   body.admin-billing-printing .billing-print-sheet .billing-invoice-items th:nth-child(1),
-  body.admin-billing-printing .billing-print-sheet .billing-invoice-items td:nth-child(1) { width: 48%; }
+  body.admin-billing-printing .billing-print-sheet .billing-invoice-items td:nth-child(1) { width: 46%; }
   body.admin-billing-printing .billing-print-sheet .billing-invoice-items th:nth-child(2),
-  body.admin-billing-printing .billing-print-sheet .billing-invoice-items td:nth-child(2) { width: 10%; text-align: center; }
-  body.admin-billing-printing .billing-print-sheet .billing-invoice-items th:nth-child(n+3),
-  body.admin-billing-printing .billing-print-sheet .billing-invoice-items td:nth-child(n+3) { text-align: right; }
-  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th:nth-child(1) { width: 17%; }
-  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th:nth-child(2) { width: 17%; }
-  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th:nth-child(3) { width: 10%; }
-  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th:nth-child(4),
-  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th:nth-child(5),
-  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th:nth-child(6) { width: 14%; }
-  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th:nth-child(7) { width: 14%; }
-  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th:nth-child(n+4),
-  body.admin-billing-printing .billing-print-sheet .billing-transactions-table td:nth-child(n+4) { text-align: right; }
-  body.admin-billing-printing .billing-print-sheet .billing-report-print-table { font-size: 6.5pt; }
+  body.admin-billing-printing .billing-print-sheet .billing-invoice-items th:nth-child(2),
+  body.admin-billing-printing .billing-print-sheet .billing-invoice-items td:nth-child(2) { width: 8%; text-align: center; }
+  body.admin-billing-printing .billing-print-sheet .billing-invoice-items th:nth-child(3),
+  body.admin-billing-printing .billing-print-sheet .billing-invoice-items td:nth-child(3) { width: 22%; text-align: right; }
+  body.admin-billing-printing .billing-print-sheet .billing-invoice-items th:nth-child(4),
+  body.admin-billing-printing .billing-print-sheet .billing-invoice-items td:nth-child(4) { width: 24%; text-align: right; }
+  body.admin-billing-printing .billing-print-sheet .billing-transactions-table { table-layout: fixed; }
+  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th:nth-child(1) { width: 24%; }
+  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th:nth-child(2) { width: 27%; }
+  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th:nth-child(3) { width: 13%; }
+  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th:nth-child(4) { width: 19%; text-align: right; }
+  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th:nth-child(5) { width: 17%; }
+  body.admin-billing-printing .billing-print-sheet .billing-transactions-table td:nth-child(4) { text-align: right; }
+  body.admin-billing-printing .billing-print-sheet .billing-report-print-table { font-size: 8pt; }
   body.admin-billing-printing .billing-print-sheet .billing-report-print-table th,
   body.admin-billing-printing .billing-print-sheet .billing-report-print-table td { padding: 5px 4px; }
   body.admin-billing-printing .billing-print-sheet .billing-report-print-table th:nth-child(1) { width: 12%; }
@@ -1646,6 +1672,31 @@ html[data-theme="dark"] .billing-invoice-table tbody tr:hover { background: #392
   }
   body.admin-billing-printing .billing-print-sheet { background: #fff !important; }
   body.admin-billing-printing .billing-print-sheet th { background: #eee !important; }
+  body.admin-billing-printing .billing-print-sheet .billing-invoice-items th,
+  body.admin-billing-printing .billing-print-sheet .billing-report-print-table th,
+  body.admin-billing-printing .billing-print-sheet .billing-transactions-table th {
+    background: #F5D8CC !important;
+    color: #541027 !important;
+    border-color: #E7DCD7 !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  body.admin-billing-printing .billing-print-sheet .print-brand-header {
+    background: #541027 !important;
+    color: #FFFCF8 !important;
+    border-color: #B8955A !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  body.admin-billing-printing .billing-print-sheet .print-brand-header * { color: #FFFCF8 !important; }
+  body.admin-billing-printing .billing-print-sheet .print-brand-footer {
+    background: #3D0B1C !important;
+    color: #FFFCF8 !important;
+    border-color: #B8955A !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  body.admin-billing-printing .billing-print-sheet .print-brand-footer * { color: #FFFCF8 !important; }
   body.admin-billing-printing .billing-print-sheet .label-meta b { border: 2px solid #111 !important; }
 
   body.admin-billing-printing .billing-print-sheet.is-label.thermal-4x6 {
@@ -1654,6 +1705,15 @@ html[data-theme="dark"] .billing-invoice-table tbody tr:hover { background: #392
     height: 6in;
     min-height: 6in;
     padding: .22in !important;
+    border: 1.5pt solid #17120f;
+    overflow: hidden !important;
+  }
+  body.admin-billing-printing .billing-print-sheet.is-label.thermal-100x150 {
+    page: thermal-label-100x150;
+    width: 100mm !important;
+    height: 150mm;
+    min-height: 150mm;
+    padding: 5mm !important;
     border: 1.5pt solid #17120f;
     overflow: hidden !important;
   }
@@ -1672,11 +1732,30 @@ html[data-theme="dark"] .billing-invoice-table tbody tr:hover { background: #392
   }
   body.admin-billing-printing .billing-print-sheet.is-label .label-to strong { font-size: 20pt; }
   body.admin-billing-printing .billing-print-sheet.is-label .label-meta b { font-size: 14pt; }
-  body.admin-billing-printing .billing-print-sheet.is-label .billing-print-footer { display: none; }
+  body.admin-billing-printing .billing-print-sheet.is-label .print-brand-header { min-height: 0 !important; }
+  body.admin-billing-printing .billing-print-sheet.is-label .print-brand-footer { margin-top: 8px !important; }
   body.admin-billing-printing .billing-print-sheet.is-transaction-report { page: billing-landscape; }
   body.admin-billing-printing .billing-print-sheet.is-transaction-report table { font-size: 7.5pt; }
   body.admin-billing-printing .billing-print-sheet.is-gst-report .billing-print-metrics { margin-top: 12px; }
-  body.admin-billing-printing .billing-print-sheet.is-gst-report .billing-report-print-table { font-size: 6.5pt; }
+  body.admin-billing-printing .billing-print-sheet.is-gst-report .billing-report-print-table { font-size: 8pt; }
+  body.admin-billing-printing .billing-print-sheet.is-gst-report .billing-report-print-table th,
+  body.admin-billing-printing .billing-print-sheet.is-gst-report .billing-report-print-table td { padding: 6px 5px; }
+  body.admin-billing-printing .billing-print-sheet.is-gst-report .billing-print-chart {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 12px 0;
+    padding: 10px 12px;
+    border: 1px solid #888 !important;
+    break-inside: avoid;
+  }
+  body.admin-billing-printing .billing-print-sheet.is-gst-report .billing-print-chart-row > span { display: flex; justify-content: space-between; gap: 8px; font-size: 8pt; }
+  body.admin-billing-printing .billing-print-sheet.is-gst-report .billing-print-chart-track { height: 7px; background: #e5e5e5 !important; }
+  body.admin-billing-printing .billing-print-sheet.is-gst-report .billing-print-chart-bar { display: block; height: 100%; background: #541027 !important; }
+  body.admin-billing-printing .billing-print-sheet.is-gst-report .billing-print-chart-row:nth-child(2) .billing-print-chart-bar { background: #B8955A !important; }
+  body.admin-billing-printing .billing-print-sheet.is-gst-report .billing-print-chart-row:nth-child(3) .billing-print-chart-bar { background: #3D0B1C !important; }
+  body.admin-billing-printing .billing-print-sheet.is-gst-report .billing-print-chart-track,
+  body.admin-billing-printing .billing-print-sheet.is-gst-report .billing-print-chart-bar { print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important; }
   .billing-workspace, .admin-shell, .admin-main, .admin-content { overflow: visible !important; }
 }
 

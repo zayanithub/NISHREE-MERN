@@ -1,4 +1,5 @@
 import StoreSettings from "../models/StoreSettings.js";
+import Coupon from "../models/Coupon.js";
 import { COD_ORDER_LIMIT, RETURN_EXCHANGE_WINDOW_DAYS } from "./businessPolicy.js";
 
 export const defaultStoreDetails = Object.freeze({
@@ -255,6 +256,33 @@ Address: 44/41, Pillaiyar Kovil 1st Street, Mambakkam, Chennai, Tamil Nadu 60012
   }),
 });
 
+export const defaultCountdownSaleBanner = Object.freeze({
+  enabled: false,
+  title: "",
+  message: "",
+  endsAt: "",
+  endedMessage: "This offer has ended.",
+  code: "",
+  actionLabel: "",
+  actionHref: "",
+});
+
+export const defaultWelcomeOfferModal = Object.freeze({
+  enabled: false,
+  openAfterMs: 5000,
+  scrollTriggerEnabled: true,
+  scrollDepthPercent: 30,
+  secondPageTriggerEnabled: true,
+  exitIntentTriggerEnabled: true,
+  frequencyDays: 7,
+  firstTimeBuyersOnly: true,
+  title: "A little welcome, from us",
+  description: "Join our list and choose a first-order offer.",
+  image: "/homepage-images/hero-traditional-portrait.webp",
+  perks: [],
+  revision: 1,
+});
+
 const previousDefaultPolicyContent = {
   terms: "",
   privacy: "",
@@ -285,22 +313,150 @@ const publicFields = (settings = {}) => {
           },
       ])
     ),
+    countdownSaleBanner: {
+      ...defaultCountdownSaleBanner,
+      ...(configured.countdownSaleBanner || {}),
+    },
     codLimit: COD_ORDER_LIMIT,
     returnWindowDays: RETURN_EXCHANGE_WINDOW_DAYS,
     exchangeWindowDays: RETURN_EXCHANGE_WINDOW_DAYS,
   };
 };
 
-export const getPublicStoreDetails = async () =>
-  publicFields(await StoreSettings.findOne({ key: "main" }).lean());
+const availableCouponsForIds = async (ids) => {
+  const couponIds = [...new Set((ids || []).map(String).filter((id) => /^[a-f\d]{24}$/i.test(id)))];
+  if (!couponIds.length) return [];
+  const now = new Date();
+  return Coupon.find({
+    _id: { $in: couponIds },
+    isActive: true,
+    startsAt: { $lte: now },
+    expiresAt: { $gt: now },
+    $or: [
+      { usageLimit: null },
+      { $expr: { $lt: [{ $ifNull: ["$usageCount", 0] }, "$usageLimit"] } },
+    ],
+  }).select("_id code").lean();
+};
 
-export const getAdminStoreDetails = getPublicStoreDetails;
+const adminWelcomeOffer = (settings) => ({
+  ...defaultWelcomeOfferModal,
+  ...(settings?.welcomeOfferModal || {}),
+  openAfterMs: settings?.welcomeOfferModal?.openAfterMs >= 1000
+    ? settings.welcomeOfferModal.openAfterMs
+    : defaultWelcomeOfferModal.openAfterMs,
+  perks: (settings?.welcomeOfferModal?.perks || []).map((perk) => ({
+    couponId: String(perk.couponId),
+    title: perk.title,
+    detail: perk.detail,
+  })),
+});
+
+export const getPublicStoreDetails = async () => {
+  const settings = await StoreSettings.findOne({ key: "main" }).lean();
+  const details = publicFields(settings);
+  const welcomeOffer = adminWelcomeOffer(settings);
+  const availableCoupons = await availableCouponsForIds(welcomeOffer.perks.map((perk) => perk.couponId));
+  const availableCouponIds = new Set(availableCoupons.map((coupon) => String(coupon._id)));
+  const perks = welcomeOffer.perks
+    .filter((perk) => availableCouponIds.has(perk.couponId))
+    .map((perk) => ({ id: perk.couponId, title: perk.title, detail: perk.detail }));
+
+  return {
+    ...details,
+    welcomeOfferModal: {
+      enabled: welcomeOffer.enabled && perks.length > 0,
+      openAfterMs: welcomeOffer.openAfterMs,
+      scrollTriggerEnabled: welcomeOffer.scrollTriggerEnabled,
+      scrollDepthPercent: welcomeOffer.scrollDepthPercent,
+      secondPageTriggerEnabled: welcomeOffer.secondPageTriggerEnabled,
+      exitIntentTriggerEnabled: welcomeOffer.exitIntentTriggerEnabled,
+      frequencyDays: welcomeOffer.frequencyDays,
+      firstTimeBuyersOnly: welcomeOffer.firstTimeBuyersOnly,
+      title: welcomeOffer.title,
+      description: welcomeOffer.description,
+      image: welcomeOffer.image,
+      perks,
+      revision: welcomeOffer.revision,
+    },
+  };
+};
+
+const adminFields = (settings) => ({
+  ...publicFields(settings),
+  welcomeOfferModal: adminWelcomeOffer(settings),
+});
+
+export const getAdminStoreDetails = async () => {
+  const settings = await StoreSettings.findOne({ key: "main" }).lean();
+  return adminFields(settings);
+};
+
+export const resolveWelcomeOfferPerk = async (perkId, offerRevision) => {
+  const settings = await StoreSettings.findOne({ key: "main" }).lean();
+  const welcomeOffer = adminWelcomeOffer(settings);
+  if (Number(offerRevision) !== Number(welcomeOffer.revision)) {
+    const error = new Error("This welcome offer has changed. Refresh the page and choose an available offer.");
+    error.statusCode = 409;
+    throw error;
+  }
+  if (!welcomeOffer.enabled) {
+    const error = new Error("The welcome offer is no longer available.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const perk = welcomeOffer.perks.find((item) => item.couponId === String(perkId));
+  if (!perk) {
+    const error = new Error("Choose a currently available welcome offer.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const [coupon] = await availableCouponsForIds([perk.couponId]);
+  if (!coupon) {
+    const error = new Error("This welcome offer has expired or reached its usage limit.");
+    error.statusCode = 400;
+    throw error;
+  }
+  return { code: coupon.code, title: perk.title };
+};
 
 export const updateStoreDetails = async (body, adminId) => {
+  if (body.welcomeOfferModal?.enabled) {
+    const requestedIds = body.welcomeOfferModal.perks.map((perk) => perk.couponId);
+    const validCoupons = await availableCouponsForIds(requestedIds);
+    if (validCoupons.length !== new Set(requestedIds).size) {
+      const error = new Error("Every published welcome offer must use a unique, currently active coupon.");
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+
+  const update = { ...body, updatedBy: adminId };
+  if (body.welcomeOfferModal) {
+    const previousSettings = await StoreSettings.findOne({ key: "main" }).lean();
+    const previousOffer = adminWelcomeOffer(previousSettings);
+    const campaignDetails = ({ enabled, title, description, image, perks }) => JSON.stringify({
+      enabled,
+      title,
+      description,
+      image,
+      perks: perks.map(({ couponId, title: perkTitle, detail }) => ({ couponId, title: perkTitle, detail })),
+    });
+    const campaignChanged = campaignDetails(body.welcomeOfferModal) !== campaignDetails(previousOffer);
+    update.welcomeOfferModal = {
+      ...body.welcomeOfferModal,
+      revision: campaignChanged
+        ? Math.max(Date.now(), Number(previousOffer.revision || 0) + 1)
+        : previousOffer.revision,
+    };
+  }
+
   const settings = await StoreSettings.findOneAndUpdate(
     { key: "main" },
-    { $set: { ...body, updatedBy: adminId } },
+    { $set: update },
     { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true },
   ).lean();
-  return publicFields(settings);
+  return adminFields(settings);
 };

@@ -29,6 +29,48 @@ const policySchema = new mongoose.Schema(
   { _id: false }
 );
 
+const countdownSaleBannerSchema = new mongoose.Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    title: { type: String, trim: true, maxlength: 80, default: "" },
+    message: { type: String, trim: true, maxlength: 180, default: "" },
+    endsAt: { type: String, trim: true, default: "" },
+    endedMessage: { type: String, trim: true, maxlength: 120, default: "This offer has ended." },
+    code: { type: String, trim: true, uppercase: true, maxlength: 32, default: "" },
+    actionLabel: { type: String, trim: true, maxlength: 40, default: "" },
+    actionHref: { type: String, trim: true, maxlength: 500, default: "" },
+  },
+  { _id: false }
+);
+
+const welcomeOfferPerkSchema = new mongoose.Schema(
+  {
+    couponId: { type: String, trim: true, match: /^[a-f\d]{24}$/i, required: true },
+    title: { type: String, trim: true, maxlength: 60, required: true },
+    detail: { type: String, trim: true, maxlength: 100, required: true },
+  },
+  { _id: false }
+);
+
+const welcomeOfferModalSchema = new mongoose.Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    openAfterMs: { type: Number, min: 1000, max: 120000, default: 5000, validate: Number.isInteger },
+    scrollTriggerEnabled: { type: Boolean, default: true },
+    scrollDepthPercent: { type: Number, min: 1, max: 100, default: 30, validate: Number.isInteger },
+    secondPageTriggerEnabled: { type: Boolean, default: true },
+    exitIntentTriggerEnabled: { type: Boolean, default: true },
+    frequencyDays: { type: Number, min: 1, max: 365, default: 7, validate: Number.isInteger },
+    firstTimeBuyersOnly: { type: Boolean, default: true },
+    title: { type: String, trim: true, maxlength: 90, default: "A little welcome, from us" },
+    description: { type: String, trim: true, maxlength: 240, default: "Join our list and choose a first-order offer." },
+    image: { type: String, trim: true, maxlength: 500, default: "/homepage-images/hero-traditional-portrait.webp" },
+    perks: { type: [welcomeOfferPerkSchema], default: [], validate: [(perks) => perks.length <= 3, "Choose up to three welcome offers."] },
+    revision: { type: Number, min: 1, default: 1 },
+  },
+  { _id: false }
+);
+
 const storeSettingsSchema = new mongoose.Schema(
   {
     key: {
@@ -86,6 +128,16 @@ const storeSettingsSchema = new mongoose.Schema(
       type: policySchema,
       default: () => ({}),
     },
+    countdownSaleBanner: {
+      type: countdownSaleBannerSchema,
+      default: () => ({}),
+    },
+    welcomeOfferModal: {
+      type: welcomeOfferModalSchema,
+      default: () => ({}),
+    },
+    welcomeOfferImagePublicId: { type: String, trim: true, default: "" },
+    welcomeOfferImageCleanupQueue: { type: [String], default: [] },
     currency: {
       type: String,
       enum: ["INR"],

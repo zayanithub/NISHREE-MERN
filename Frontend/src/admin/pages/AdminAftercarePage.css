@@ -408,6 +408,129 @@ html[data-theme="dark"] .admin-shell .admin-aftercare-workspace {
 .aftercare-empty-state h2 { margin: 0; color: var(--aftercare-text); font-size: 15px; }
 .aftercare-empty-state p { max-width: 420px; margin: 0 0 4px; color: var(--aftercare-muted); font-size: 10px; line-height: 1.6; }
 .aftercare-empty-state .admin-button-secondary { display: inline-flex; align-items: center; gap: 6px; }
+
+.aftercare-card-document-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.aftercare-record-print { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.aftercare-print-document { display: none; }
+.aftercare-print-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin: 22px 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--print-border); }
+.aftercare-print-heading > div:first-child > span { color: var(--print-gold); font-size: 8pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.aftercare-print-heading h1 { margin: 5px 0 0; color: var(--print-maroon); font: 24pt/1.15 Georgia, 'Times New Roman', serif; }
+.aftercare-print-reference { display: grid; gap: 5px; text-align: right; }
+.aftercare-print-reference strong { color: var(--print-maroon); font-size: 11pt; overflow-wrap: anywhere; }
+.aftercare-print-reference span { color: var(--print-muted); font-size: 9pt; }
+.aftercare-print-reference .aftercare-print-status { justify-self: end; padding: 4px 8px; border: 1px solid var(--print-gold); border-radius: 20px; color: var(--print-maroon); font-size: 8pt; font-weight: 700; text-transform: uppercase; }
+.aftercare-print-status.is-approved,
+.aftercare-print-status.is-processed,
+.aftercare-print-status.is-completed { border-color: #52745c; background: #edf4ed; color: #31583a; }
+.aftercare-print-status.is-rejected,
+.aftercare-print-status.is-failed,
+.aftercare-print-status.is-cancelled { border-color: #9c4b4b; background: #fbefed; color: #762f2f; }
+.aftercare-print-status.is-requested,
+.aftercare-print-status.is-pending,
+.aftercare-print-status.is-under_review { border-color: var(--print-gold); background: var(--print-ivory); color: var(--print-maroon); }
+.aftercare-print-panel { margin: 16px 0 0; padding: 12px 14px; border: 1px solid var(--print-border); break-inside: avoid; }
+.aftercare-print-panel h2 { margin: 0 0 4px; padding-bottom: 7px; border-bottom: 1px solid var(--print-border); color: var(--print-maroon); font-size: 9pt; letter-spacing: .09em; text-transform: uppercase; }
+.aftercare-print-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.aftercare-print-field { display: grid; gap: 4px; min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--print-border); break-inside: avoid; overflow-wrap: anywhere; }
+.aftercare-print-field small { color: var(--print-muted); font-size: 8pt; text-transform: uppercase; letter-spacing: .06em; }
+.aftercare-print-field strong { color: var(--print-ink); font-size: 10pt; font-weight: 600; white-space: pre-wrap; }
+.aftercare-print-comparison { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 14px; margin: 18px 0 4px; break-inside: avoid; }
+.aftercare-print-comparison article { display: grid; align-content: start; gap: 7px; min-width: 0; padding: 14px; border: 1px solid var(--print-border); background: var(--print-ivory); overflow-wrap: anywhere; }
+.aftercare-print-comparison article > span { color: var(--print-muted); font-size: 8pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.aftercare-print-comparison article > strong { color: var(--print-maroon); font-size: 12pt; }
+.aftercare-print-comparison article > small { color: var(--print-muted); font-size: 8pt; }
+.aftercare-print-comparison-arrow { align-self: center; color: var(--print-gold); font-size: 20pt; }
+.aftercare-print-refund-summary { display: grid; justify-items: center; gap: 7px; margin: 18px 0 4px; padding: 18px; border: 1px solid var(--print-gold); background: var(--print-ivory); text-align: center; break-inside: avoid; }
+.aftercare-print-refund-summary > span { color: var(--print-maroon); font-size: 9pt; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.aftercare-print-refund-summary > strong { color: var(--print-maroon); font: 24pt/1.15 Georgia, 'Times New Roman', serif; }
+.aftercare-print-refund-summary > small { color: var(--print-muted); font-size: 8pt; }
+.aftercare-print-status-note { margin: 18px 0 0; padding: 10px 12px; border-left: 3px solid var(--print-gold); background: var(--print-peach); color: var(--print-ink); font-size: 9pt; }
+
+@media (max-width: 680px) {
+  .aftercare-card-document-actions { justify-content: flex-start; }
+  .aftercare-print-fields { grid-template-columns: 1fr; }
+  .aftercare-print-comparison { grid-template-columns: 1fr; }
+  .aftercare-print-comparison-arrow { transform: rotate(90deg); justify-self: center; }
+  .aftercare-print-heading { flex-direction: column; }
+  .aftercare-print-reference { text-align: left; }
+}
+
+@media print {
+  @page { size: A4 portrait; margin: 13mm; }
+  body.admin-aftercare-printing * { visibility: hidden !important; }
+  body.admin-aftercare-printing .admin-generic-print-brand,
+  body.admin-aftercare-printing .admin-generic-print-footer { display: none !important; }
+  body.admin-aftercare-printing .aftercare-print-document,
+  body.admin-aftercare-printing .aftercare-print-document * { visibility: visible !important; }
+  body.admin-aftercare-printing .aftercare-print-document {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--print-ivory) !important;
+    color: var(--print-ink) !important;
+    font: 10pt/1.5 Arial, Helvetica, sans-serif !important;
+    overflow: visible !important;
+  }
+  body.admin-aftercare-printing .aftercare-print-document .print-brand-header {
+    background: var(--print-maroon) !important;
+    color: var(--print-ivory) !important;
+    border-color: var(--print-gold) !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  body.admin-aftercare-printing .aftercare-print-document .print-brand-header * { color: var(--print-ivory) !important; }
+  body.admin-aftercare-printing .aftercare-print-document .print-brand-footer {
+    background: var(--print-burgundy) !important;
+    color: var(--print-ivory) !important;
+    border-color: var(--print-gold) !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  body.admin-aftercare-printing .aftercare-print-document .print-brand-footer * { color: var(--print-ivory) !important; }
+  body.admin-aftercare-printing .aftercare-print-heading > div:first-child > span { color: var(--print-gold) !important; }
+  body.admin-aftercare-printing .aftercare-print-heading h1,
+  body.admin-aftercare-printing .aftercare-print-reference strong { color: var(--print-maroon) !important; }
+  body.admin-aftercare-printing .aftercare-print-reference span,
+  body.admin-aftercare-printing .aftercare-print-field small { color: var(--print-muted) !important; }
+  body.admin-aftercare-printing .aftercare-print-panel h2,
+  body.admin-aftercare-printing .aftercare-print-comparison article > strong,
+  body.admin-aftercare-printing .aftercare-print-refund-summary > span,
+  body.admin-aftercare-printing .aftercare-print-refund-summary > strong { color: var(--print-maroon) !important; }
+  body.admin-aftercare-printing .aftercare-print-reference .aftercare-print-status { color: var(--print-maroon) !important; }
+  body.admin-aftercare-printing .aftercare-print-status.is-approved,
+  body.admin-aftercare-printing .aftercare-print-status.is-processed,
+  body.admin-aftercare-printing .aftercare-print-status.is-completed { color: #31583a !important; }
+  body.admin-aftercare-printing .aftercare-print-status.is-rejected,
+  body.admin-aftercare-printing .aftercare-print-status.is-failed,
+  body.admin-aftercare-printing .aftercare-print-status.is-cancelled { color: #762f2f !important; }
+  body.admin-aftercare-printing .aftercare-print-comparison article > span,
+  body.admin-aftercare-printing .aftercare-print-comparison article > small,
+  body.admin-aftercare-printing .aftercare-print-refund-summary > small { color: var(--print-muted) !important; }
+  body.admin-aftercare-printing .aftercare-print-field strong,
+  body.admin-aftercare-printing .aftercare-print-status-note { color: var(--print-ink) !important; }
+  body.admin-aftercare-printing .aftercare-print-heading { break-inside: avoid; }
+  body.admin-aftercare-printing .aftercare-print-panel,
+  body.admin-aftercare-printing .aftercare-print-field,
+  body.admin-aftercare-printing .aftercare-print-comparison,
+  body.admin-aftercare-printing .aftercare-print-refund-summary,
+  body.admin-aftercare-printing .aftercare-print-status-note { break-inside: auto; }
+  body.admin-aftercare-printing .aftercare-print-panel h2 { break-after: avoid; }
+  body.admin-aftercare-printing .aftercare-print-status-note {
+    background: var(--print-peach) !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  body.admin-aftercare-printing .aftercare-print-panel,
+  body.admin-aftercare-printing .aftercare-print-comparison article,
+  body.admin-aftercare-printing .aftercare-print-refund-summary { background: #fff !important; }
+  body.admin-aftercare-printing .aftercare-print-reference .aftercare-print-status,
+  body.admin-aftercare-printing .aftercare-print-refund-summary,
+  body.admin-aftercare-printing .aftercare-print-comparison article { print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important; }
+}
 .aftercare-loading-list { display: grid; gap: 12px; }
 .aftercare-loading-card { display: grid; gap: 11px; min-height: 168px; padding: 18px; border: 1px solid var(--aftercare-border); border-radius: 13px; background: var(--aftercare-surface); }
 .aftercare-loading-card span { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--aftercare-subtle), color-mix(in srgb, var(--aftercare-subtle) 55%, var(--aftercare-surface)), var(--aftercare-subtle)); background-size: 200% 100%; animation: aftercare-shimmer 1.3s linear infinite; }

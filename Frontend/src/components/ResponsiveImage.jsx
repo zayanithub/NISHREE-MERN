@@ -1,4 +1,5 @@
 import responsiveImageManifest from '../utils/responsiveImageManifest.json';
+import { getCloudinaryResponsiveSources } from '../utils/cloudinaryImage.js';
 
 function normalizeImagePath(value) {
   return String(value || '')
@@ -19,6 +20,18 @@ export default function ResponsiveImage({
   ...imageProps
 }) {
   const variants = responsiveImageManifest[normalizeImagePath(responsiveKey)];
+  const cloudinarySources = variants ? null : getCloudinaryResponsiveSources(src, imageProps.width);
+  if (!variants && cloudinarySources) {
+    return (
+      <img
+        src={cloudinarySources.src}
+        srcSet={cloudinarySources.srcSet}
+        alt={alt}
+        sizes={sizes}
+        {...imageProps}
+      />
+    );
+  }
   if (!variants) return <img src={src} alt={alt} sizes={sizes} {...imageProps} />;
 
   return (

@@ -1,37 +1,30 @@
 import multer from "multer";
-import path from "node:path";
+import {
+  MAX_WELCOME_OFFER_IMAGE_SIZE,
+  validateWelcomeOfferImageMetadata,
+} from "../service/welcomeOfferImageValidation.js";
 
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const MAX_IMAGES = 8;
-const allowedImageTypes = {
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".png": "image/png",
-  ".webp": "image/webp",
-};
 
 const imageUpload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: MAX_IMAGE_SIZE,
+    fileSize: MAX_WELCOME_OFFER_IMAGE_SIZE,
     files: MAX_IMAGES,
     fields: 10,
     parts: MAX_IMAGES + 10,
   },
   fileFilter: (_req, file, callback) => {
-    const extension = path.extname(file.originalname || "").toLowerCase();
-    if (allowedImageTypes[extension] !== file.mimetype) {
-      const error = new Error(
-        "Invalid image format. Only JPG, JPEG, PNG and WEBP images are allowed."
-      );
-      error.statusCode = 400;
+    try {
+      validateWelcomeOfferImageMetadata(file);
+      return callback(null, true);
+    } catch (error) {
       return callback(error);
     }
-    return callback(null, true);
   },
 });
 
-const handleUpload = (upload) => (req, res, next) => {
+const handleUpload = (upload, { maxImages = MAX_IMAGES } = {}) => (req, res, next) => {
   upload(req, res, (error) => {
     if (!error) return next();
 
@@ -43,12 +36,19 @@ const handleUpload = (upload) => (req, res, next) => {
         });
       }
       if (
-        error.code === "LIMIT_FILE_COUNT" ||
-        error.code === "LIMIT_UNEXPECTED_FILE"
+        error.code === "LIMIT_FILE_COUNT"
       ) {
         return res.status(400).json({
           success: false,
-          message: "Upload a maximum of 8 images per request.",
+          message: `Upload a maximum of ${maxImages} image${maxImages === 1 ? "" : "s"} per request.`,
+        });
+      }
+      if (error.code === "LIMIT_UNEXPECTED_FILE") {
+        return res.status(400).json({
+          success: false,
+          message: maxImages === 1
+            ? "Upload one image using the image field."
+            : `Upload a maximum of ${maxImages} images per request using the correct field.`,
         });
       }
       return res.status(400).json({
@@ -57,12 +57,14 @@ const handleUpload = (upload) => (req, res, next) => {
       });
     }
 
-    if (error.statusCode === 400) {
-      return res.status(400).json({ success: false, message: error.message });
+    if (error.statusCode === 400 || error.statusCode === 413) {
+      return res.status(error.statusCode).json({ success: false, message: error.message });
     }
     return next(error);
   });
 };
 
 export const uploadHomepageImages = handleUpload(imageUpload.array("images", MAX_IMAGES));
-export const replaceHomepageImage = handleUpload(imageUpload.single("image"));
+const uploadSingleImage = handleUpload(imageUpload.single("image"), { maxImages: 1 });
+export const replaceHomepageImage = uploadSingleImage;
+export const uploadWelcomeOfferImageFile = uploadSingleImage;

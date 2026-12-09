@@ -6,37 +6,36 @@ import {
   isTamilNadu,
 } from "../utils/indiaTax.js";
 
-test("Tamil Nadu prepaid orders split GST and add platform and local delivery fees", () => {
+test("Tamil Nadu prepaid orders extract included GST and add only local delivery", () => {
   assert.deepEqual(calculateIndiaOrderTotals({
-    taxableValue: 1000,
+    productAmount: 1000,
     state: "Tamil Nadu",
-    paymentMethod: "phonepe",
   }), {
-    taxableValue: 1000,
+    taxableValue: 952.38,
+    productAmount: 1000,
     gstRate: 5,
-    cgstAmount: 25,
-    sgstAmount: 25,
+    cgstAmount: 23.81,
+    sgstAmount: 23.81,
     igstAmount: 0,
-    taxAmount: 50,
+    taxAmount: 47.62,
     shippingAmount: 75,
     codFee: 0,
-    platformFee: 30,
-    totalAmount: 1155,
+    platformFee: 0,
+    totalAmount: 1075,
   });
 });
 
-test("interstate COD orders use IGST and do not charge the prepaid gateway fee", () => {
+test("interstate COD orders extract included IGST and do not add handling or gateway fees", () => {
   const result = calculateIndiaOrderTotals({
-    taxableValue: 1000,
+    productAmount: 1000,
     state: "Karnataka",
-    paymentMethod: "cod",
   });
-  assert.equal(result.igstAmount, 50);
+  assert.equal(result.igstAmount, 47.62);
   assert.equal(result.cgstAmount + result.sgstAmount, 0);
   assert.equal(result.shippingAmount, 90);
-  assert.equal(result.codFee, 65);
+  assert.equal(result.codFee, 0);
   assert.equal(result.platformFee, 0);
-  assert.equal(result.totalAmount, 1205);
+  assert.equal(result.totalAmount, 1090);
 });
 
 test("Tamil Nadu state aliases are normalized", () => {
@@ -65,11 +64,10 @@ test("production tax defaults remain blocked until the business configuration is
   );
 });
 
-test("configured delivery and handling rates are applied by the server calculation", () => {
+test("configured delivery rates are applied without adding legacy customer fees", () => {
   const result = calculateIndiaOrderTotals({
-    taxableValue: 2000,
+    productAmount: 2000,
     state: "Tamil Nadu",
-    paymentMethod: "cod",
     settings: {
       localMin: 70,
       localMax: 80,
@@ -78,7 +76,8 @@ test("configured delivery and handling rates are applied by the server calculati
     },
   });
   assert.equal(result.shippingAmount, 75);
-  assert.equal(result.codFee, 70);
+  assert.equal(result.taxAmount, 95.24);
+  assert.equal(result.codFee, 0);
   assert.equal(result.platformFee, 0);
-  assert.equal(result.totalAmount, 2245);
+  assert.equal(result.totalAmount, 2075);
 });

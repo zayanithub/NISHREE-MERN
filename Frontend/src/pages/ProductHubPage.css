@@ -1004,7 +1004,7 @@ html[data-theme="dark"] .product-hub-page .hub-primary-cta:hover:not(:disabled) 
   .product-hub-page .hub-intro-separator,
   .product-hub-page .hub-live-categories,
   .product-hub-page .hub-catalog-inner,
-  .product-hub-page .hub-live-product-grid > .product-card {
+  .product-hub-page .hub-live-product-grid > .product-card-reveal {
     animation: none;
   }
 }

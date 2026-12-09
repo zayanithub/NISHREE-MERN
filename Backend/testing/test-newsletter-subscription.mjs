@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import Coupon from "../models/Coupon.js";
 import Newsletter from "../models/Newsletter.js";
 import StoreSettings from "../models/StoreSettings.js";
 import { subscribeToNewsletterController } from "../controllers/newsletterController.js";
@@ -109,6 +110,86 @@ test("newsletter signup notifies the configured support inbox after saving conse
   assert.match(deliveredEmail.text, /reader@example\.test/);
   assert.match(deliveredEmail.text, /Consent: explicitly accepted/);
   assert.match(emailRequest.options.headers.get("idempotency-key"), /^newsletter-[a-f0-9]{64}$/);
+});
+
+test("welcome offer claim stores the server-selected coupon and returns it after consent", async (t) => {
+  const previousEnv = {
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    EMAIL_FROM: process.env.EMAIL_FROM,
+  };
+  process.env.RESEND_API_KEY = "re_welcome_test";
+  process.env.EMAIL_FROM = "onboarding@resend.dev";
+  t.after(() => {
+    for (const [key, value] of Object.entries(previousEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  const couponId = "65c2a164b71e234a652e0b10";
+  let storedSubscription;
+  t.mock.method(Newsletter, "findOneAndUpdate", async (...args) => {
+    storedSubscription = args;
+    return {};
+  });
+  t.mock.method(StoreSettings, "findOne", () => ({
+    lean: async () => ({
+      supportEmail: "store@example.test",
+      welcomeOfferModal: {
+        enabled: true,
+        revision: 1,
+        perks: [{ couponId, title: "A first-order saving", detail: "Use it at checkout." }],
+      },
+    }),
+  }));
+  t.mock.method(Coupon, "find", () => ({
+    select: () => ({ lean: async () => [{ _id: couponId, code: "NISHREE15" }] }),
+  }));
+  const emailRequests = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    emailRequests.push({ url, options });
+    return new Response(JSON.stringify({ id: "welcome-message-1" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  });
+  t.mock.method(console, "info", () => {});
+
+  let responseStatus;
+  let responseBody;
+  let nextError;
+  let welcomeClaimCookie;
+  const response = {
+    status(value) { responseStatus = value; return this; },
+    json(value) { responseBody = value; return this; },
+    cookie(name, value, options) { welcomeClaimCookie = { name, value, options }; return this; },
+  };
+  await subscribeToNewsletterController({
+    validatedBody: {
+      email: "Reader@Example.Test",
+      consent: true,
+      source: "welcome",
+      perkId: couponId,
+      offerRevision: 1,
+    },
+  }, response, (error) => { nextError = error; });
+
+  assert.equal(nextError, undefined);
+  assert.equal(responseStatus, 200);
+  assert.equal(responseBody.perkCode, "NISHREE15");
+  assert.equal(storedSubscription[1].$set.source, "welcome");
+  assert.equal(storedSubscription[1].$set.perkCode, "NISHREE15");
+  assert.equal(storedSubscription[1].$set.welcomeOfferRevision, 1);
+  assert.ok(storedSubscription[1].$set.welcomeOfferClaimedAt instanceof Date);
+  assert.equal(welcomeClaimCookie.name, "nishree-welcome-offer-claim");
+  assert.equal(welcomeClaimCookie.value, "1");
+  assert.equal(welcomeClaimCookie.options.httpOnly, true);
+  assert.equal(emailRequests.length, 2);
+  const customerEmail = JSON.parse(emailRequests[0].options.body);
+  assert.equal(customerEmail.to, "reader@example.test");
+  assert.match(customerEmail.text, /NISHREE15/);
+  assert.match(emailRequests[0].options.headers.get("idempotency-key"), /^welcome-offer-[a-f0-9]{64}$/);
+  assert.match(emailRequests[1].options.headers.get("idempotency-key"), /^newsletter-welcome-1-[a-f0-9]{64}$/);
 });
 
 test("newsletter signup reports notification failure after preserving the subscription", async (t) => {

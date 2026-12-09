@@ -66,26 +66,38 @@ export default function AdminShippingPage() {
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
+  const [orderError, setOrderError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [shipmentResult, orderResult] = await Promise.all([
+      const [shipmentResult, orderResult] = await Promise.allSettled([
         adminApi.shipments({ page: shipmentPage, limit: 20, status: statusFilter || undefined, trackingNumber: trackingFilter || undefined }),
         adminApi.eligibleShipmentOrders({ page: orderPage, limit: 20 }),
       ]);
-      const lastOrderPage = Math.max(1, orderResult?.pagination?.totalPages || 1);
-      if (orderPage > lastOrderPage) {
-        setOrderPage(lastOrderPage);
-        return;
+      if (shipmentResult.status === 'fulfilled') {
+        const result = shipmentResult.value;
+        const resultShipments = result?.shipments || [];
+        setShipments(resultShipments);
+        setShipmentPagination(result?.pagination || { page: shipmentPage, totalPages: 1, total: resultShipments.length });
+        setError('');
+      } else {
+        setError(shipmentResult.reason.response?.data?.message || 'Shipping details could not be loaded.');
       }
-      setShipments(shipmentResult?.shipments || []);
-      setOrders(orderResult?.orders || []);
-      setShipmentPagination(shipmentResult?.pagination || { page: shipmentPage, totalPages: 1, total: (shipmentResult?.shipments || []).length });
-      setOrderPagination(orderResult?.pagination || { page: orderPage, totalPages: 1, total: (orderResult?.orders || []).length });
-      setError('');
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Shipping details could not be loaded.');
+
+      if (orderResult.status === 'fulfilled') {
+        const result = orderResult.value;
+        const resultOrders = result?.orders || [];
+        const pagination = result?.pagination || { page: orderPage, totalPages: 1, total: resultOrders.length };
+        setOrders(resultOrders);
+        setOrderPagination(pagination);
+        setOrderError('');
+
+        const lastOrderPage = Math.max(1, pagination.totalPages || 1);
+        if (orderPage > lastOrderPage) setOrderPage(lastOrderPage);
+      } else {
+        setOrderError(orderResult.reason.response?.data?.message || 'Eligible orders could not be loaded.');
+      }
     } finally {
       setLoading(false);
     }
@@ -250,6 +262,7 @@ export default function AdminShippingPage() {
       </header>
       <div className="shipping-stock-note" role="note"><span><CircleAlert size={16} /></span><p><strong>Before you create it</strong> Confirmed orders move into processing and commit reserved stock when shipment creation begins. Online orders must be paid.</p></div>
       <form className="shipping-create-form" onSubmit={createShipment}>
+        {orderError && <div className="shipping-error shipping-order-error" role="alert"><span>Eligible orders could not be loaded: {orderError}</span><button type="button" onClick={() => void load()} disabled={loading}>Try again</button></div>}
         <label className="shipping-field shipping-order-field"><span>Eligible order <b>*</b></span><select value={draft.orderId} onChange={(event) => setDraftField('orderId', event.target.value)} required><option value="">Choose an order</option>{orders.map((order) => <option key={order._id} value={order._id}>{order.orderNumber} · {order.customerName} · {title(order.orderStatus)}</option>)}</select><small>Only confirmed or processing orders appear here.</small></label>
         {orderPagination.totalPages > 1 && <div className="shipping-order-pagination"><span>Page {orderPage} of {orderPagination.totalPages} · {orderPagination.total} eligible orders</span><div><button type="button" disabled={orderPage <= 1 || loading} onClick={() => setOrderPage((current) => Math.max(1, current - 1))}><ChevronLeft size={14} /> Previous</button><button type="button" disabled={orderPage >= orderPagination.totalPages || loading} onClick={() => setOrderPage((current) => current + 1)}>Next <ChevronRight size={14} /></button></div></div>}
         <label className="shipping-field"><span>Carrier</span><input value={draft.carrier} onChange={(event) => setDraftField('carrier', event.target.value)} maxLength={120} placeholder="Courier or delivery partner" /></label>
@@ -259,7 +272,7 @@ export default function AdminShippingPage() {
         <label className="shipping-field"><span>Estimated delivery</span><input type="date" value={draft.estimatedDeliveryAt} onChange={(event) => setDraftField('estimatedDeliveryAt', event.target.value)} /></label>
         <label className="shipping-field shipping-field-wide"><span>Delivery notes <small>Customer-visible</small></span><textarea value={draft.deliveryNotes} onChange={(event) => setDraftField('deliveryNotes', event.target.value)} maxLength={1000} rows={2} placeholder="Optional delivery information customers can see" /></label>
         <div className="shipping-create-footer">
-          <div>{!orders.length && !loading ? <p className="shipping-no-eligible">No confirmed or processing orders are currently eligible for shipment.</p> : <p>Carrier, tracking and delivery estimate can be added or updated later.</p>}</div>
+          <div>{!orders.length && !loading ? <p className="shipping-no-eligible">{orderError ? 'Order availability could not be checked.' : 'No confirmed or processing orders are currently eligible for shipment.'}</p> : <p>Carrier, tracking and delivery estimate can be added or updated later.</p>}</div>
           <button className="shipping-create-button" type="submit" disabled={saving || !draft.orderId}><Truck size={15} />{saving ? 'Creating shipment…' : 'Create shipment'}</button>
         </div>
       </form>

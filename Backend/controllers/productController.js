@@ -7,6 +7,7 @@ import {
   updateProductStatus as updateProductStatusService,
   deleteProduct as deleteProductService,
   getProductImageCompletionReport as getProductImageCompletionReportService,
+  getPublicCollectionStats as getPublicCollectionStatsService,
   getPublicProductFacets as getPublicProductFacetsService,
   getPublicBestSellingProducts as getPublicBestSellingProductsService,
 } from "../service/productService.js";
@@ -38,7 +39,9 @@ export const getPublicProducts = async (req, res, next) => {
       color,
       minPrice,
       maxPrice,
+      minRating,
       available,
+      onSale,
       isFeatured,
       tags,
       sort,
@@ -59,7 +62,9 @@ export const getPublicProducts = async (req, res, next) => {
       color,
       minPrice,
       maxPrice,
+      minRating,
       available,
+      onSale,
       isFeatured,
       tags,
       sort,
@@ -82,6 +87,19 @@ export const getPublicProductFacets = async (req, res, next) => {
       success: true,
       message: "Product filters retrieved successfully.",
       facets,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getPublicCollectionStats = async (req, res, next) => {
+  try {
+    const stats = await getPublicCollectionStatsService();
+    return res.status(200).json({
+      success: true,
+      message: "Collection statistics retrieved successfully.",
+      ...stats,
     });
   } catch (error) {
     return next(error);

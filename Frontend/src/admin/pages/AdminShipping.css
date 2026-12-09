@@ -251,6 +251,7 @@ html[data-theme="dark"] .admin-shell .admin-shipping-page .shipping-field > :is(
 .shipping-field > small { color: var(--shipping-muted); font-size: 9px; line-height: 1.4; }
 .shipping-order-field,
 .shipping-field-wide { grid-column: 1 / -1; }
+.shipping-create-form > .shipping-order-error { grid-column: 1 / -1; }
 .shipping-order-field > select { min-height: 43px; }
 .shipping-order-pagination {
   display: flex;

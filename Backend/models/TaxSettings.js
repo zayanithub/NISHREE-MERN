@@ -20,8 +20,6 @@ const taxSettingsSchema = new mongoose.Schema({
     interstateMin: { type: Number, default: 80, min: 0 },
     interstateMax: { type: Number, default: 100, min: 0 },
   },
-  codFee: { type: Number, default: 65, min: 0 },
-  platformFeeRate: { type: Number, default: 3, min: 0, max: 100 },
   invoicePrefix: { type: String, default: "INV", trim: true, uppercase: true },
 }, { timestamps: true, versionKey: false });
 

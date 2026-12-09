@@ -1,7 +1,16 @@
-import { AlertCircle, LoaderCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 
-export function LoadingState({ label = 'Gathering the collection…', compact = false }) {
-  return <div className={`loading-state${compact ? ' is-compact' : ''}`} role="status"><LoaderCircle size={18} aria-hidden="true" /><span>{label}</span></div>;
+export function LoadingState({ label = 'Gathering the collection…', compact = false, bars = 5 }) {
+  return <div className={`loading-state${compact ? ' is-compact' : ''}`} role="status" aria-live="polite">
+    <span className="loading-wave" aria-hidden="true">
+      {Array.from({ length: bars }, (_, index) => <span
+        className="loading-wave-bar"
+        key={index}
+        style={{ animationDelay: `${index * 0.1}s` }}
+      />)}
+    </span>
+    <span>{label}</span>
+  </div>;
 }
 
 export function ErrorState({ message, onRetry }) {

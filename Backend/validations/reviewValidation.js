@@ -26,6 +26,15 @@ const reviewFields = {
     .trim()
     .max(2000, "Comment cannot exceed 2000 characters")
     .optional(),
+  fit: z.number().int().min(0).max(5).optional(),
+  tags: z
+    .array(z.string().trim().min(1).max(40))
+    .max(3, "Choose no more than 3 review tags")
+    .refine((tags) => new Set(tags).size === tags.length, "Review tags must be unique")
+    .optional(),
+  recommend: z.boolean().nullable().optional(),
+  displayName: z.string().trim().max(80).optional(),
+  initialOnly: z.boolean().optional(),
   images: z.array(reviewImageSchema).max(5, "A review can include no more than 5 images").optional(),
 };
 

@@ -137,7 +137,7 @@ test("shipment candidates include confirmed and processing orders without existi
     shippingAddress: { $exists: true, $ne: null },
     _id: { $nin: shipmentOrderIds },
     $or: [
-      { paymentMethod: "razorpay", paymentStatus: "paid" },
+      { paymentMethod: { $in: ["razorpay", "phonepe"] }, paymentStatus: "paid" },
       { paymentMethod: "cod", paymentStatus: { $in: ["pending", "paid"] } },
     ],
   });

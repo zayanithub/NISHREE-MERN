@@ -149,6 +149,9 @@ test("admin middleware rejects customer tokens and requires an active database a
       }
     );
 
+  const unauthenticated = await runAdminMiddleware(undefined);
+  assert.equal(unauthenticated.statusCode, 401);
+
   const customerToken = signToken("user");
   const customer = await runAdminMiddleware(`Bearer ${customerToken}`);
   assert.equal(customer.statusCode, 403);

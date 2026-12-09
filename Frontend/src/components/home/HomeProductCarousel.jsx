@@ -17,7 +17,7 @@ export default function HomeProductCarousel({
   linkText = 'View the collection',
   id,
   revealDistance = 16,
-  revealInitialScale = 0.985,
+  revealInitialScale = 1,
 }) {
   const trackRef = useRef(null);
   const reduceMotion = useReducedMotionPreference();
@@ -68,18 +68,13 @@ export default function HomeProductCarousel({
       ) : products.length ? (
         <div className="home-carousel-viewport" ref={trackRef} tabIndex={0} role="region" aria-label={`${title} products`}>
           {products.map((product, index) => (
-            <Reveal
-              as="div"
+            <ProductCard
               className="home-carousel-product min-w-0"
               key={product._id || product.slug}
-              once
-              amount={0.12}
-              distance={12}
-              duration={0.35}
-              delay={reduceMotion ? 0 : Math.min(index * 0.055, 0.22)}
-            >
-              <ProductCard product={product} index={index} />
-            </Reveal>
+              product={product}
+              index={index}
+              revealDelay={reduceMotion ? 0 : Math.min(index * 0.055, 0.22)}
+            />
           ))}
         </div>
       ) : (

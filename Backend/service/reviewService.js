@@ -112,7 +112,7 @@ export const createCustomerReview = async (
     orderStatus: "delivered",
     "items.product": validatedProductId,
   })
-    .select("_id items.product items.productName")
+    .select("_id items.product items.productName items.variantName items.variantTitle")
     .lean();
 
   if (!order) {
@@ -130,11 +130,17 @@ export const createCustomerReview = async (
     const [review] = await ProductReview.create([{
       product: validatedProductId,
       productName: purchasedItem?.productName ?? "",
+      variantName: purchasedItem?.variantName ?? purchasedItem?.variantTitle ?? "",
       user: customerId,
       order: order._id,
       rating: data.rating,
       title: data.title ?? "",
       comment: data.comment ?? "",
+      fit: data.fit ?? 0,
+      tags: data.tags ?? [],
+      recommend: data.recommend ?? null,
+      displayName: data.displayName ?? "",
+      initialOnly: data.initialOnly ?? true,
       images,
       isVerifiedPurchase: true,
       status: "pending",
@@ -191,7 +197,7 @@ export const listPublicProductReviews = async (
   const skip = (page - 1) * limit;
   const [reviews, total] = await Promise.all([
     ProductReview.find(filter)
-      .select("user rating title comment images isVerifiedPurchase createdAt")
+      .select("user rating title comment fit tags recommend displayName images variantName isVerifiedPurchase createdAt")
       .populate("user", "name")
       .sort(sort)
       .skip(skip)
@@ -250,7 +256,7 @@ export const listCustomerReviews = async (userId, options = {}) => {
   const [reviews, total] = await Promise.all([
     ProductReview.find(filter)
       .populate("product", "name slug primaryImage basePrice salePrice currency")
-      .populate("order", "orderNumber orderStatus")
+      .populate("order", "orderNumber orderStatus deliveredAt")
       .sort({ createdAt: -1, _id: -1 })
       .skip(skip)
       .limit(limit)

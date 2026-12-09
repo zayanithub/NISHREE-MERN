@@ -1,5 +1,6 @@
-import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import CategoryCard from './CategoryCard';
+import ResponsiveImage from './ResponsiveImage';
 import './CollectionExperience.css';
 
 function CollectionBreadcrumb({ collection }) {
@@ -27,14 +28,14 @@ function SubcategoryGrid({ categories }) {
       </div>
       <div className="collection-category-grid">
         {categories.map((category) => (
-          <Link className="collection-category-card" to={`/collections/${category.slug}`} key={category.slug}>
-            <div className="collection-category-image">
-              <img src={category.image} alt="" loading="lazy" decoding="async" width="600" height="760" />
-              <span className="collection-category-arrow" aria-hidden="true"><ArrowRight size={17} /></span>
-            </div>
-            <span className="collection-category-name">{category.name}</span>
-            <span className="collection-category-description">{category.description}</span>
-          </Link>
+          <CategoryCard
+            key={category.slug}
+            variant="collection"
+            category={category}
+            to={`/collections/${category.slug}`}
+            image={category.image}
+            sizes="(max-width: 600px) 48vw, (max-width: 960px) 32vw, 24vw"
+          />
         ))}
       </div>
     </section>
@@ -48,14 +49,16 @@ export default function CollectionPage({ collection }) {
     <div className="collection-page-intro">
       <CollectionBreadcrumb collection={collection} />
       <section className="collection-banner" aria-labelledby="collection-title">
-        {collection.bannerImage && <img
+        {collection.bannerImage && <ResponsiveImage
           className="collection-banner-image"
           src={collection.bannerImage}
           alt=""
           fetchPriority="high"
+          loading="eager"
           decoding="async"
           width="1800"
           height="900"
+          sizes="100vw"
         />}
         <div className="collection-banner-shade" />
         <div className="collection-banner-copy">

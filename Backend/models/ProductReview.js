@@ -15,6 +15,13 @@ const productReviewSchema = new mongoose.Schema(
       default: "",
     },
 
+    variantName: {
+      type: String,
+      trim: true,
+      default: "",
+      maxlength: 120,
+    },
+
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -51,6 +58,43 @@ const productReviewSchema = new mongoose.Schema(
       trim: true,
       maxlength: 2000,
       default: "",
+    },
+
+    fit: {
+      type: Number,
+      min: 0,
+      max: 5,
+      default: 0,
+      validate: {
+        validator: Number.isInteger,
+        message: "Fit rating must be a whole number between 0 and 5.",
+      },
+    },
+
+    tags: {
+      type: [{ type: String, trim: true, maxlength: 40 }],
+      default: [],
+      validate: {
+        validator: (tags) => tags.length <= 3 && new Set(tags).size === tags.length,
+        message: "A review can include up to 3 unique tags.",
+      },
+    },
+
+    recommend: {
+      type: Boolean,
+      default: null,
+    },
+
+    displayName: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: "",
+    },
+
+    initialOnly: {
+      type: Boolean,
+      default: true,
     },
 
     images: {

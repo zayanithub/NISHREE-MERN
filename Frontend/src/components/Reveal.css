@@ -7,11 +7,11 @@
 .reveal {
   --reveal-x: 0px;
   --reveal-y: 20px;
-  --reveal-scale: 0.985;
+  --reveal-scale: 1;
   --reveal-blur: 0px;
   --reveal-duration: 0.85s;
   --reveal-delay: 0s;
-  --reveal-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --reveal-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --reveal-stagger: 0s;
   --reveal-child-distance: 14px;
 
@@ -24,26 +24,36 @@
 .reveal[data-reveal-ready='true']:not(.is-visible) {
   opacity: 0;
   transform: translate3d(var(--reveal-x), var(--reveal-y), 0) scale(var(--reveal-scale));
-  filter: blur(var(--reveal-blur));
   transition: none;
-  will-change: opacity, transform, filter;
+  will-change: opacity, transform;
 }
 
 .reveal[data-reveal-ready='true'] {
   transition:
     opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
-    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
-    filter var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
-    clip-path var(--reveal-duration) var(--reveal-ease) var(--reveal-delay);
+    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay);
   backface-visibility: hidden;
 }
 
 .reveal[data-reveal-ready='true'].is-visible {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
-  filter: blur(0);
-  clip-path: inset(0 0 0 0);
   will-change: auto;
+}
+
+.reveal--blur[data-reveal-ready='true']:not(.is-visible) {
+  filter: blur(var(--reveal-blur));
+}
+
+.reveal--blur[data-reveal-ready='true'] {
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
+    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
+    filter var(--reveal-duration) var(--reveal-ease) var(--reveal-delay);
+}
+
+.reveal--blur[data-reveal-ready='true'].is-visible {
+  filter: blur(0);
 }
 
 /* Purposeful presets: understated movement, gentle focus and editorial masking. */
@@ -72,7 +82,21 @@
   --reveal-y: 22px !important;
   --reveal-scale: 0.985 !important;
   --reveal-blur: 0px !important;
+}
+
+.reveal--editorial[data-reveal-ready='true']:not(.is-visible) {
   clip-path: inset(0 0 12% 0);
+}
+
+.reveal--editorial[data-reveal-ready='true'] {
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
+    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
+    clip-path var(--reveal-duration) var(--reveal-ease) var(--reveal-delay);
+}
+
+.reveal--editorial[data-reveal-ready='true'].is-visible {
+  clip-path: inset(0);
 }
 
 .reveal--mask-up {
@@ -80,7 +104,6 @@
   --reveal-y: 18px !important;
   --reveal-scale: 1 !important;
   --reveal-blur: 0px !important;
-  clip-path: inset(12% 0 0 0);
 }
 
 .reveal--mask-left {
@@ -88,7 +111,36 @@
   --reveal-y: 0px !important;
   --reveal-scale: 1 !important;
   --reveal-blur: 0px !important;
+}
+
+.reveal--mask-up[data-reveal-ready='true']:not(.is-visible) {
+  clip-path: inset(12% 0 0 0);
+}
+
+.reveal--mask-left[data-reveal-ready='true']:not(.is-visible) {
   clip-path: inset(0 0 0 12%);
+}
+
+.reveal--mask-up[data-reveal-ready='true'],
+.reveal--mask-left[data-reveal-ready='true'] {
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
+    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay),
+    clip-path var(--reveal-duration) var(--reveal-ease) var(--reveal-delay);
+}
+
+.reveal--mask-up[data-reveal-ready='true'].is-visible,
+.reveal--mask-left[data-reveal-ready='true'].is-visible {
+  clip-path: inset(0);
+}
+
+.reveal--product[data-reveal-ready='true'] .product-card-image-primary {
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path var(--reveal-duration) var(--reveal-ease) var(--reveal-delay);
+}
+
+.reveal--product[data-reveal-ready='true'].is-visible .product-card-image-primary {
+  clip-path: inset(0);
 }
 
 /* Stagger only direct children, keeping layout and DOM order untouched. */
@@ -120,14 +172,10 @@
 .reveal--stagger[data-reveal-ready='true'] > :nth-child(10) { --reveal-child-index: 9; }
 
 @media (max-width: 640px) {
-  .reveal {
-    --reveal-duration: 0.72s;
-  }
-
-  .reveal--editorial,
-  .reveal--mask-up,
-  .reveal--mask-left {
-    clip-path: none;
+  .reveal--editorial[data-reveal-ready='true'],
+  .reveal--mask-up[data-reveal-ready='true'],
+  .reveal--mask-left[data-reveal-ready='true'] {
+    clip-path: none !important;
   }
 }
 
@@ -135,7 +183,8 @@
   .reveal,
   .reveal[data-reveal-ready='true'],
   .reveal[data-reveal-ready='true']:not(.is-visible),
-  .reveal--stagger[data-reveal-ready='true'] > * {
+  .reveal--stagger[data-reveal-ready='true'] > *,
+  .reveal--product[data-reveal-ready='true'] .product-card-image-primary {
     opacity: 1 !important;
     transform: none !important;
     filter: none !important;

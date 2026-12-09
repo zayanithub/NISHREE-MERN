@@ -1,0 +1,242 @@
+.admin-shell .admin-countdown-banner-page {
+  display: grid;
+  gap: 16px;
+}
+
+.admin-shell .admin-countdown-banner-page > .admin-page-heading {
+  align-items: flex-start;
+}
+
+.admin-shell .countdown-admin-status {
+  display: inline-flex;
+  min-height: 34px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid var(--admin-line);
+  border-radius: 999px;
+  color: var(--admin-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-shell .countdown-admin-status.is-live {
+  border-color: color-mix(in srgb, #287452 35%, var(--admin-line));
+  background: color-mix(in srgb, #287452 9%, var(--admin-paper));
+  color: #287452;
+}
+
+.admin-shell .countdown-admin-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.admin-shell .countdown-admin-form,
+.admin-shell .countdown-admin-preview {
+  min-width: 0;
+  padding: clamp(16px, 2vw, 22px);
+}
+
+.admin-shell .countdown-admin-form .admin-settings-heading {
+  align-items: center;
+  gap: 16px;
+}
+
+.admin-shell .countdown-admin-form .admin-settings-heading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-shell .countdown-admin-form .admin-settings-heading > div > span {
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.admin-shell .countdown-admin-toggle {
+  display: inline-flex;
+  min-height: 38px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px;
+  border: 1px solid var(--admin-line);
+  color: var(--admin-ink);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.admin-shell .countdown-admin-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--admin-maroon);
+}
+
+.admin-shell .countdown-admin-form .admin-form-grid {
+  margin-top: 16px;
+}
+
+.admin-shell .countdown-admin-form .admin-form-grid > label > small {
+  color: var(--admin-muted);
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.admin-shell .countdown-admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 3px;
+}
+
+.admin-shell .countdown-admin-actions > span {
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.admin-shell .countdown-admin-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.admin-shell .countdown-admin-preview {
+  display: grid;
+  gap: 16px;
+}
+
+.admin-shell .countdown-admin-preview-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-shell .countdown-admin-preview-heading h2 {
+  margin: 0;
+  color: var(--admin-ink);
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.admin-shell .countdown-admin-preview-heading p {
+  margin: 5px 0 0;
+  color: var(--admin-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.admin-shell .countdown-admin-preview-heading > span {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  color: var(--admin-muted);
+  font-size: 9px;
+}
+
+.admin-shell .countdown-admin-preview-frame {
+  overflow: hidden;
+  border: 1px solid var(--admin-line);
+  background: var(--admin-paper);
+}
+
+.admin-shell .countdown-admin-preview-frame .countdown-sale-content {
+  gap: 7px 10px;
+  padding-inline: 10px;
+}
+
+.admin-shell .countdown-admin-preview-frame .countdown-sale-copy {
+  flex-basis: 100%;
+  font-size: 10px;
+}
+
+.admin-shell .countdown-admin-preview-frame .countdown-sale-unit {
+  min-width: 34px;
+}
+
+.admin-shell .countdown-admin-existing-bar {
+  display: grid;
+  min-height: 36px;
+  place-items: center;
+  background: var(--color-accent);
+  color: var(--color-primary);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.admin-shell .countdown-admin-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.admin-shell .countdown-admin-note svg {
+  flex: 0 0 auto;
+  color: var(--admin-maroon);
+}
+
+.admin-shell .countdown-admin-load-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--admin-line);
+  background: var(--admin-paper);
+  color: var(--admin-ink);
+  font-size: 11px;
+}
+
+.admin-shell .countdown-admin-load-error > svg {
+  flex: 0 0 auto;
+  color: var(--admin-maroon);
+}
+
+.admin-shell .countdown-admin-load-error > span {
+  flex: 1;
+}
+
+.admin-shell .countdown-admin-saving {
+  animation: countdown-admin-spin 1s linear infinite;
+}
+
+@keyframes countdown-admin-spin {
+  to { transform: rotate(360deg); }
+}
+
+html[data-theme="dark"] .admin-shell .countdown-admin-status.is-live {
+  border-color: color-mix(in srgb, #a6d7b3 35%, var(--admin-line));
+  background: color-mix(in srgb, #a6d7b3 10%, var(--admin-paper));
+  color: #a6d7b3;
+}
+
+@media (max-width: 900px) {
+  .admin-shell .countdown-admin-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-shell .countdown-admin-form .admin-settings-heading,
+  .admin-shell .countdown-admin-preview-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-shell .countdown-admin-form .admin-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-shell .countdown-admin-form .admin-field-wide {
+    grid-column: auto;
+  }
+}

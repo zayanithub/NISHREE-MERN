@@ -3,6 +3,7 @@ import { Router } from "express";
 import {
   getPublicProducts,
   getPublicProductBySlug,
+  getPublicCollectionStats,
   getPublicProductFacets,
   getPublicBestSellingProducts,
 } from "../controllers/productController.js";
@@ -22,6 +23,7 @@ const router = Router();
 
 router.get("/", getPublicProducts);
 
+router.get("/stats", getPublicCollectionStats);
 router.get("/facets", getPublicProductFacets);
 router.get("/best-sellers", getPublicBestSellingProducts);
 

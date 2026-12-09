@@ -66,34 +66,6 @@
 .luxury-orders-page .order-filter-tabs button.is-active { border-color: var(--account-sidebar); background: var(--account-sidebar); color: #fff8f2; }
 
 .luxury-orders-page .orders-results { min-height: 150px; }
-.luxury-orders-page .orders-list { gap: 13px; }
-.luxury-orders-page .luxury-order-card { overflow: hidden; border-color: var(--account-line); border-radius: 16px; background: var(--account-card); box-shadow: 0 7px 22px color-mix(in srgb, var(--account-sidebar) 5%, transparent); transition: transform var(--nishree-account-transition), border-color var(--nishree-account-transition), box-shadow var(--nishree-account-transition); }
-.luxury-orders-page .luxury-order-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--account-gold) 72%, var(--account-line)); box-shadow: var(--nishree-account-shadow-hover); }
-.luxury-orders-page .luxury-order-card > .order-card-header { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 18px; border-bottom: 1px solid var(--account-line); background: color-mix(in srgb, var(--account-pink) 35%, var(--account-card)); }
-.luxury-orders-page .order-card-header > div { display: grid; min-width: 0; gap: 5px; }
-.luxury-orders-page .order-card-header .eyebrow { color: var(--account-muted); font-size: 9px; font-weight: 700; letter-spacing: .12em; }
-.luxury-orders-page .order-card-header strong { color: var(--account-ink); font-size: 13px; font-weight: 750; }
-.luxury-orders-page .order-card-header .status-pill { min-height: 28px; padding: 0 11px; border: 1px solid var(--account-line); background: var(--account-card); color: var(--account-sidebar); font-size: 10px; }
-.luxury-orders-page .order-card-body { grid-template-columns: 78px minmax(160px, 1.35fr) minmax(100px, .7fr) minmax(110px, .75fr) minmax(104px, .62fr) auto; align-items: center; gap: 13px; padding: 17px 18px; }
-.luxury-orders-page .luxury-order-thumb { position: relative; width: 78px; height: 96px; display: grid; place-items: center; border-radius: 9px; background: var(--account-pink); color: var(--account-muted); }
-.luxury-orders-page .luxury-order-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.luxury-orders-page .order-image-fallback { display: none; }
-.luxury-orders-page .luxury-order-thumb[data-image-error="true"] .order-image-fallback { display: grid; position: absolute; inset: 0; place-items: center; color: var(--account-muted); }
-.luxury-orders-page .order-card-product { display: grid; min-width: 0; gap: 5px; }
-.luxury-orders-page .order-card-product-name { color: var(--account-ink); font-family: var(--serif, Georgia, serif); font-size: 17px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
-.luxury-orders-page .order-card-product > span { color: var(--account-muted); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
-.luxury-orders-page .order-card-status { display: grid; min-width: 0; justify-items: start; gap: 6px; }
-.luxury-orders-page .order-card-status > span:first-child,
-.luxury-orders-page .order-card-amount > span { color: var(--account-muted); font-size: 9px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
-.luxury-orders-page .account-status-badge { min-height: 28px; padding: 0 9px; font-size: 10px; }
-.luxury-orders-page .order-card-status time { color: var(--account-muted); font-size: 10px; line-height: 1.4; }
-.luxury-orders-page .account-status-payment-refunded { background: var(--account-info-soft); color: var(--account-info); }
-.luxury-orders-page .order-card-amount { display: grid; gap: 6px; }
-.luxury-orders-page .order-card-amount strong { color: var(--account-ink); font-size: 14px; font-weight: 750; }
-.luxury-orders-page .order-card-actions { display: grid; min-width: 125px; justify-items: stretch; gap: 4px; }
-.luxury-orders-page .order-card-actions .button { min-height: 42px; justify-content: center; padding-inline: 11px; font-size: 11px; white-space: nowrap; }
-.luxury-orders-page .order-view-link { min-height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; color: var(--account-muted); font-size: 11px; font-weight: 700; }
-.luxury-orders-page .order-view-link:hover { color: var(--account-accent); }
 
 .luxury-orders-page .orders-pagination { min-height: 46px; margin-top: 20px; }
 .luxury-orders-page .orders-page-numbers { display: flex; align-items: center; gap: 4px; }
@@ -122,6 +94,7 @@
 .account-route-content .order-detail-page .order-print-button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid var(--account-line); border-radius: 10px; background: var(--account-card); color: var(--account-ink); font-size: 11px; font-weight: 650; cursor: pointer; transition: border-color var(--nishree-account-transition), color var(--nishree-account-transition), background-color var(--nishree-account-transition); }
 .account-route-content .order-detail-page .order-print-button:hover { border-color: var(--account-accent); color: var(--account-accent); }
 .account-route-content .order-detail-page .order-print-actions .icon-button { min-width: 40px; min-height: 40px; border: 1px solid var(--account-line); border-radius: 10px; background: var(--account-card); color: var(--account-muted); }
+.account-route-content .order-detail-page .order-confirmation-print-actions { margin: -8px 0 18px; padding: 0; border-top: 0; }
 
 .account-route-content .order-detail-page .order-detail-columns { grid-template-columns: minmax(0, 1.55fr) minmax(290px, .8fr); gap: 19px; align-items: start; }
 .account-route-content .order-detail-page .order-detail-main { gap: 15px; }
@@ -138,7 +111,6 @@
 .account-route-content .order-detail-page .shipment-destination { gap: 13px; margin: 16px 0; padding: 13px; border: 1px solid var(--account-line); border-radius: 13px; background: color-mix(in srgb, var(--account-pink) 28%, var(--account-card)); }
 .account-route-content .order-detail-page .shipment-map-preview { min-height: 130px; border-radius: 10px; background-color: color-mix(in srgb, var(--account-pink) 62%, var(--account-card)); }
 .account-route-content .order-detail-page .shipment-map-label { color: var(--account-sidebar); }
-.account-route-content .order-detail-page .shipment-map-no-live { color: var(--account-muted); }
 .account-route-content .order-detail-page .shipment-destination-details { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .account-route-content .order-detail-page .shipment-destination-kicker { color: var(--account-muted); font-size: 10px; }
 .account-route-content .order-detail-page .shipment-destination-details strong { color: var(--account-ink); font-size: 13px; }
@@ -147,6 +119,17 @@
 .account-route-content .order-detail-page .shipment-map-disclaimer { margin: 0; font-size: 10px; }
 .account-route-content .order-detail-page .shipment-map-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .account-route-content .order-detail-page .shipment-map-actions a { display: inline-flex; min-height: 38px; align-items: center; gap: 6px; white-space: nowrap; }
+.account-route-content .order-detail-page .shipment-map-controls { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; }
+.account-route-content .order-detail-page .shipment-map-controls button { min-height: 38px; padding: 0 9px; border: 0; background: transparent; color: var(--account-muted); font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; }
+.account-route-content .order-detail-page .shipment-map-controls button:hover { color: var(--account-ink); }
+.account-route-content .order-detail-page .shipment-map-preview { height: clamp(190px, 24vw, 250px); min-height: 0; border-radius: 11px; }
+.account-route-content .order-detail-page .shipment-map-preview iframe { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; border: 0; }
+.account-route-content .order-detail-page .shipment-map-consent { position: absolute; z-index: 3; bottom: 13px; left: 13px; display: flex; width: min(390px, calc(100% - 26px)); align-items: center; justify-content: space-between; gap: 14px; padding: 13px 14px; border: 1px solid var(--account-line); border-radius: 11px; background: var(--account-card); box-shadow: 0 8px 22px color-mix(in srgb, var(--account-sidebar) 18%, transparent); }
+.account-route-content .order-detail-page .shipment-map-consent p { margin: 0; color: var(--account-muted); font-size: 11px; line-height: 1.5; }
+.account-route-content .order-detail-page .shipment-map-consent button { min-height: 38px; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid var(--account-sidebar); border-radius: 9px; background: var(--account-sidebar); color: #fff8f2; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.account-route-content .order-detail-page .shipment-map-consent button:hover { border-color: var(--account-accent); background: var(--account-accent); }
+.account-route-content .order-detail-page .shipment-map-consent button:focus-visible,
+.account-route-content .order-detail-page .shipment-map-controls button:focus-visible { outline: 2px solid var(--account-accent); outline-offset: 3px; }
 .account-route-content .order-detail-page .shipment-order-no-events { margin: 14px 0 0; padding: 11px 12px; border: 1px solid var(--account-line); border-radius: 10px; background: var(--account-bg); }
 .account-route-content .order-detail-page .shipment-current-status { padding: 14px; border-color: var(--account-line); border-radius: 13px; background: color-mix(in srgb, var(--account-pink) 35%, var(--account-card)); }
 .account-route-content .order-detail-page .shipment-current-status.is-delivered { border-color: color-mix(in srgb, var(--account-success) 35%, var(--account-line)); background: var(--account-success-soft); }
@@ -243,12 +226,6 @@
 .account-route-content .order-detail-page .order-help-link { color: var(--account-accent); }
 
 @media (max-width: 1240px) {
-  .luxury-orders-page .order-card-body { grid-template-columns: 72px minmax(0, 1.2fr) minmax(110px, .7fr) minmax(110px, .7fr); }
-  .luxury-orders-page .luxury-order-thumb { width: 72px; height: 90px; }
-  .luxury-orders-page .order-card-amount { grid-column: 2; grid-row: 2; }
-  .luxury-orders-page .order-card-actions { grid-column: 3 / -1; grid-row: 2; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .luxury-orders-page .order-card-status.order-payment-status { grid-column: 3; grid-row: 1; }
-  .luxury-orders-page .order-card-status.order-delivery-status { grid-column: 4; grid-row: 1; }
   .account-route-content .order-detail-page .order-detail-columns { grid-template-columns: minmax(0, 1fr); }
   .account-route-content .order-detail-page .order-detail-summary { position: static; }
   .account-route-content .order-detail-page .shipment-progress { grid-template-columns: 1fr; gap: 0; margin: 18px 0; }
@@ -276,17 +253,6 @@
   .luxury-orders-page .orders-summary-card > span:last-child { font-size: 10px; }
   .luxury-orders-page .order-filter-tabs { margin-right: -4px; padding-bottom: 3px; }
   .luxury-orders-page .order-filter-tabs button { min-height: 38px; padding-inline: 12px; }
-  .luxury-orders-page .luxury-order-card > .order-card-header { align-items: flex-start; padding: 12px 13px; }
-  .luxury-orders-page .order-card-body { grid-template-columns: 67px minmax(0, 1fr); gap: 11px 12px; padding: 13px; }
-  .luxury-orders-page .luxury-order-thumb { width: 67px; height: 83px; grid-column: 1; grid-row: 1; }
-  .luxury-orders-page .order-card-product { grid-column: 2; grid-row: 1; align-self: center; }
-  .luxury-orders-page .order-card-product-name { font-size: 16px; }
-  .luxury-orders-page .order-card-status.order-payment-status { grid-column: 1; grid-row: 2; }
-  .luxury-orders-page .order-card-status.order-delivery-status { grid-column: 2; grid-row: 2; }
-  .luxury-orders-page .order-card-amount { grid-column: 1; grid-row: 3; align-self: center; }
-  .luxury-orders-page .order-card-actions { min-width: 0; grid-column: 2; grid-row: 3; grid-template-columns: minmax(0, 1fr); }
-  .luxury-orders-page .order-card-actions .button { width: 100%; }
-  .luxury-orders-page .order-view-link { min-height: 32px; }
   .luxury-orders-page .orders-pagination { flex-wrap: wrap; justify-content: center; }
   .luxury-orders-page .orders-pagination > .button { min-height: 42px; }
 
@@ -305,7 +271,9 @@
   .account-route-content .order-detail-page .shipment-panel-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
   .account-route-content .order-detail-page .shipment-panel-heading h2 { font-size: 22px; }
   .account-route-content .order-detail-page .shipment-destination { grid-template-columns: minmax(0, 1fr); padding: 10px; }
-  .account-route-content .order-detail-page .shipment-map-preview { min-height: 116px; }
+  .account-route-content .order-detail-page .shipment-map-preview { height: 190px; min-height: 0; }
+  .account-route-content .order-detail-page .shipment-map-consent { align-items: flex-start; flex-direction: column; gap: 9px; padding: 11px; }
+  .account-route-content .order-detail-page .shipment-map-consent button { min-height: 36px; }
   .account-route-content .order-detail-page .shipment-map-actions { align-items: flex-start; flex-direction: column; }
   .account-route-content .order-detail-page .order-detail-item { grid-template-columns: 62px minmax(0, 1fr); gap: 9px 11px; }
   .account-route-content .order-detail-page .order-detail-image { width: 62px; height: 78px; grid-column: 1; grid-row: 1 / span 2; }
@@ -321,10 +289,7 @@
 @media (max-width: 420px) {
   .luxury-orders-page .orders-summary-card { grid-template-columns: minmax(0, 1fr); }
   .luxury-orders-page .orders-summary-icon { grid-row: auto; }
-  .luxury-orders-page .luxury-order-card > .order-card-header { gap: 8px; }
-  .luxury-orders-page .order-card-header .eyebrow { font-size: 8px; letter-spacing: .08em; }
-  .luxury-orders-page .order-card-header strong { font-size: 12px; }
-  .luxury-orders-page .order-card-header .status-pill { min-height: 26px; padding-inline: 8px; font-size: 9px; }
+
   .luxury-orders-page .account-status-badge { min-height: 26px; padding-inline: 7px; font-size: 9px; white-space: normal; overflow-wrap: anywhere; }
   .luxury-orders-page .orders-page-numbers { gap: 0; }
   .luxury-orders-page .orders-page-numbers button { width: 34px; min-height: 36px; }
@@ -349,5 +314,1588 @@
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
+  }
+}
+
+.orders-history-page {
+  --orders-accent: var(--account-sidebar);
+  --orders-surface: var(--account-card);
+  --orders-ground: var(--account-bg);
+}
+
+.orders-history-page .orders-page-header {
+  align-items: flex-end;
+  margin-bottom: 25px;
+}
+
+.orders-history-page .orders-page-header h1 {
+  margin: 0 0 7px;
+  font-family: var(--serif, Georgia, serif);
+  font-size: clamp(36px, 4vw, 48px);
+  font-weight: 500;
+  letter-spacing: -.04em;
+}
+
+.orders-history-page .orders-page-header h1 em {
+  font-weight: 400;
+}
+
+.orders-history-page .orders-page-header p {
+  max-width: 48ch;
+  font-size: 13px;
+}
+
+.orders-history-page .orders-page-header > .text-link {
+  border-color: color-mix(in srgb, var(--account-accent) 32%, var(--account-line));
+  background: color-mix(in srgb, var(--account-accent) 8%, var(--orders-surface));
+  color: var(--account-accent);
+  transition: transform var(--nishree-account-transition), border-color var(--nishree-account-transition), background-color var(--nishree-account-transition);
+}
+
+.orders-history-page .orders-page-header > .text-link:hover {
+  transform: translateY(-1px);
+  border-color: var(--account-accent);
+  background: color-mix(in srgb, var(--account-accent) 13%, var(--orders-surface));
+  color: var(--account-accent);
+}
+
+.orders-history-page .orders-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 0 32px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.orders-history-page .orders-summary-card {
+  display: grid;
+  min-width: 0;
+  min-height: 122px;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  grid-template-rows: auto 1fr auto;
+  align-content: stretch;
+  gap: 5px 10px;
+  padding: 17px 18px;
+  border: 1px solid var(--account-line);
+  border-radius: 16px;
+  background: var(--orders-surface);
+  box-shadow: var(--nishree-account-shadow);
+}
+
+.orders-history-page .orders-summary-card:hover {
+  transform: none;
+  border-color: var(--account-line);
+  box-shadow: var(--nishree-account-shadow);
+}
+
+.orders-history-page .orders-summary-icon {
+  display: grid;
+  width: 35px;
+  height: 35px;
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  place-items: center;
+  justify-self: end;
+  border-radius: 11px;
+}
+
+.orders-history-page .orders-summary-icon.is-total {
+  background: color-mix(in srgb, var(--account-accent) 12%, var(--orders-surface));
+  color: var(--account-accent);
+}
+
+.orders-history-page .orders-summary-icon.is-active {
+  background: var(--account-info-soft);
+  color: var(--account-info);
+}
+
+.orders-history-page .orders-summary-icon.is-received {
+  background: var(--account-success-soft);
+  color: var(--account-success);
+}
+
+.orders-history-page .orders-summary-card .orders-summary-label {
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--account-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.orders-history-page .orders-summary-card strong {
+  grid-column: 1;
+  grid-row: 2;
+  color: var(--account-ink);
+  font-size: clamp(28px, 3vw, 32px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.orders-history-page .orders-summary-card > span:last-child {
+  grid-column: 1;
+  grid-row: 3;
+  color: var(--account-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.orders-history-page .orders-summary-error,
+.orders-history-page .orders-on-the-way-error,
+.orders-history-page .orders-count-error {
+  margin: -17px 0 20px;
+  color: var(--account-error);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.orders-history-page .orders-summary-error button,
+.orders-history-page .orders-on-the-way-error button,
+.orders-history-page .orders-count-error button {
+  min-height: 32px;
+  margin-left: 5px;
+  padding: 0 10px;
+  border: 1px solid var(--account-line);
+  border-radius: 999px;
+  background: var(--account-card);
+  color: var(--account-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.orders-history-page .orders-on-the-way {
+  margin-bottom: 34px;
+}
+
+.orders-history-page .orders-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 13px;
+}
+
+.orders-history-page .orders-section-heading h2 {
+  margin: 0;
+  color: var(--account-ink);
+  font-family: var(--serif, Georgia, serif);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -.025em;
+}
+
+.orders-history-page .orders-section-heading p {
+  margin: 4px 0 0;
+  color: var(--account-muted);
+  font-size: 11px;
+}
+
+.orders-history-page .orders-section-heading > span {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--account-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--account-accent) 7%, var(--orders-surface));
+  color: var(--account-accent);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.orders-history-page .orders-journey-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.orders-history-page .orders-journey-card {
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--account-line);
+  border-radius: 16px;
+  background: var(--orders-surface);
+  box-shadow: 0 4px 17px color-mix(in srgb, var(--account-sidebar) 5%, transparent);
+}
+
+.orders-history-page .orders-journey-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.orders-history-page .orders-journey-number {
+  color: var(--account-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.orders-history-page .orders-journey-heading h3 {
+  margin: 4px 0 0;
+  color: var(--account-ink);
+  font-family: var(--serif, Georgia, serif);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.orders-history-page .orders-progress-track {
+  height: 5px;
+  margin: 18px 0 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--account-line);
+}
+
+.orders-history-page .orders-progress-track span {
+  display: block;
+  width: var(--orders-progress-width);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--orders-accent);
+  animation: orders-progress-grow 800ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes orders-progress-grow {
+  from { width: 0; }
+  to { width: var(--orders-progress-width); }
+}
+
+.orders-history-page .orders-progress-labels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  color: var(--account-muted);
+  font-size: 9px;
+  list-style: none;
+}
+
+.orders-history-page .orders-progress-labels li:nth-child(2),
+.orders-history-page .orders-progress-labels li:nth-child(3) {
+  text-align: center;
+}
+
+.orders-history-page .orders-progress-labels li:last-child {
+  text-align: right;
+}
+
+.orders-history-page .orders-progress-labels li.is-current {
+  color: var(--account-ink);
+  font-weight: 750;
+}
+
+.orders-history-page .orders-progress-labels li.is-complete {
+  color: var(--account-accent);
+}
+
+.orders-history-page .orders-journey-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 13px;
+  border-top: 1px solid var(--account-line);
+}
+
+.orders-history-page .orders-journey-products {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.orders-history-page .orders-journey-image {
+  display: grid;
+  width: 36px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  margin-right: -8px;
+  border: 1px solid var(--account-line);
+  border-radius: 9px;
+  background: var(--account-pink);
+  color: var(--account-muted);
+}
+
+.orders-history-page .orders-journey-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.orders-history-page .orders-journey-more {
+  z-index: 1;
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+  place-items: center;
+  margin-right: 8px;
+  border: 2px solid var(--orders-surface);
+  border-radius: 50%;
+  background: var(--orders-accent);
+  color: #fff8f2;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.orders-history-page .orders-journey-total {
+  min-width: 0;
+  margin-left: 17px;
+  overflow: hidden;
+  color: var(--account-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orders-history-page .orders-journey-link {
+  display: inline-flex;
+  min-height: 38px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 0 11px;
+  border: 1px solid var(--account-sidebar);
+  border-radius: 999px;
+  background: var(--account-sidebar);
+  color: #fff8f2;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color var(--nishree-account-transition), border-color var(--nishree-account-transition), transform var(--nishree-account-transition);
+}
+
+.orders-history-page .orders-journey-link:hover {
+  transform: translateY(-1px);
+  border-color: var(--account-gold);
+  background: var(--account-gold);
+  color: var(--account-sidebar-deep);
+}
+
+.orders-history-page .orders-journey-skeleton,
+.orders-history-page .orders-no-journey {
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  gap: 9px;
+  padding: 16px;
+  border: 1px solid var(--account-line);
+  border-radius: 14px;
+  background: var(--orders-surface);
+  color: var(--account-muted);
+  font-size: 11px;
+}
+
+.orders-history-page .orders-no-journey svg {
+  flex: 0 0 auto;
+  color: var(--account-success);
+}
+
+.orders-history-page .orders-history-section {
+  min-width: 0;
+}
+
+.orders-history-page .orders-history-heading {
+  margin-bottom: 15px;
+}
+
+.orders-history-page .orders-controls {
+  gap: 9px;
+  margin-bottom: 13px;
+}
+
+.orders-history-page .orders-toolbar {
+  grid-template-columns: minmax(0, 1fr) minmax(175px, .34fr);
+  gap: 9px;
+}
+
+.orders-history-page .orders-search,
+.orders-history-page .orders-sort-control {
+  min-height: 48px;
+  border-radius: 999px;
+}
+
+.orders-history-page .orders-search input,
+.orders-history-page .orders-sort-control select {
+  min-height: 45px;
+}
+
+.orders-history-page .orders-date-controls {
+  gap: 8px;
+}
+
+.orders-history-page .order-filter-tabs {
+  display: flex;
+  gap: 7px;
+  margin: 0 0 16px;
+  padding: 0 0 4px;
+  overflow-x: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  scrollbar-width: thin;
+}
+
+.orders-history-page .order-filter-tabs button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--account-line);
+  border-radius: 999px;
+  background: var(--orders-surface);
+  color: var(--account-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.orders-history-page .order-filter-tabs button:hover {
+  border-color: color-mix(in srgb, var(--account-accent) 45%, var(--account-line));
+  background: var(--account-pink);
+  color: var(--account-ink);
+}
+
+.orders-history-page .order-filter-tabs button.is-active {
+  border-color: var(--orders-accent);
+  background: var(--orders-accent);
+  color: #fff8f2;
+}
+
+.orders-history-page .orders-filter-count {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--account-muted) 10%, var(--orders-surface));
+  color: inherit;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.orders-history-page .order-filter-tabs button.is-active .orders-filter-count {
+  background: color-mix(in srgb, #fff8f2 17%, transparent);
+}
+
+.orders-history-page .orders-count-error {
+  margin: -9px 0 13px;
+}
+
+.orders-history-page .orders-results {
+  min-height: 80px;
+}
+
+@media (max-width: 900px) {
+  .orders-history-page .orders-journey-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1023px) {
+  .orders-history-page .orders-summary-grid {
+    gap: 11px;
+    margin-bottom: 28px;
+  }
+
+  .orders-history-page .orders-summary-card {
+    min-height: 112px;
+    grid-template-columns: minmax(0, 1fr) 32px;
+    padding: 15px;
+  }
+
+  .orders-history-page .orders-summary-icon {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media (max-width: 760px) {
+  .orders-history-page .orders-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .orders-history-page .orders-page-header h1 {
+    font-size: clamp(34px, 9vw, 43px);
+  }
+
+  .orders-history-page .orders-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+    margin-bottom: 24px;
+  }
+
+  .orders-history-page .orders-summary-card {
+    min-height: 76px;
+    grid-template-columns: minmax(0, 1fr) auto 29px;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 3px 12px;
+    padding: 11px 14px;
+    border-radius: 14px;
+  }
+
+  .orders-history-page .orders-summary-icon {
+    width: 28px;
+    height: 28px;
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .orders-history-page .orders-summary-card .orders-summary-label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .orders-history-page .orders-summary-card strong {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-width: 0;
+    align-self: center;
+    font-size: clamp(23px, 6vw, 27px);
+    text-align: right;
+  }
+
+  .orders-history-page .orders-summary-card > span:last-child {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .orders-history-page .orders-summary-card .orders-summary-label,
+  .orders-history-page .orders-summary-card > span:last-child {
+    font-size: 11px;
+  }
+
+  .orders-history-page .orders-section-heading h2 {
+    font-size: 23px;
+  }
+
+  .orders-history-page .orders-section-heading > span {
+    padding-inline: 9px;
+    font-size: 10px;
+  }
+
+  .orders-history-page .orders-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (max-width: 420px) {
+    .orders-history-page .orders-summary-grid {
+      gap: 8px;
+    }
+
+    .orders-history-page .orders-summary-card {
+      min-height: 72px;
+      grid-template-columns: minmax(0, 1fr) auto 26px;
+      gap: 3px 9px;
+      padding: 10px 12px;
+    }
+
+    .orders-history-page .orders-summary-icon {
+      width: 26px;
+      height: 26px;
+    }
+
+    .orders-history-page .orders-summary-icon svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .orders-history-page .orders-summary-card .orders-summary-label,
+    .orders-history-page .orders-summary-card > span:last-child {
+      font-size: 10px;
+    }
+
+    .orders-history-page .orders-summary-card strong {
+      font-size: clamp(22px, 7vw, 25px);
+    }
+  }
+
+  .orders-history-page .orders-date-controls {
+    flex-wrap: wrap;
+  }
+
+  .orders-history-page .orders-date-controls > label {
+    flex: 1 1 140px;
+    justify-content: space-between;
+  }
+
+  .orders-history-page .orders-result-count {
+    width: 100%;
+    flex: 1 1 100%;
+    margin: 2px 0 0;
+    text-align: left;
+  }
+
+  .orders-history-page .orders-clear-filters {
+    margin-left: auto;
+  }
+
+  .orders-history-page .orders-journey-card {
+    padding: 14px;
+  }
+
+  .orders-history-page .orders-journey-heading h3 {
+    font-size: 16px;
+  }
+
+  .orders-history-page .orders-journey-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .orders-history-page .orders-journey-link {
+    align-self: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orders-history-page .orders-progress-track span {
+    animation: none;
+  }
+}
+
+.account-route-content .order-detail-page .tracking-page-heading {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 22px;
+}
+
+.account-route-content .order-detail-page .tracking-page-heading h1 {
+  margin: 0 0 7px;
+  color: var(--account-ink);
+  font-family: var(--serif, Georgia, serif);
+  font-size: clamp(34px, 4vw, 46px);
+  font-weight: 500;
+  letter-spacing: -.035em;
+  line-height: 1.08;
+}
+
+.account-route-content .order-detail-page .tracking-page-heading p {
+  max-width: 54ch;
+  margin: 0;
+  color: var(--account-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.account-route-content .order-detail-page .tracking-page-heading .order-print-actions {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  padding: 0;
+  border: 0;
+}
+
+.account-route-content .order-detail-page .tracking-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(290px, .8fr);
+  align-items: start;
+  gap: 19px;
+  margin-bottom: 20px;
+}
+
+.account-route-content .order-detail-page .tracking-main {
+  min-width: 0;
+}
+
+.account-route-content .order-detail-page .tracking-order-switcher {
+  min-width: 0;
+  margin-bottom: 18px;
+}
+
+.account-route-content .order-detail-page .tracking-switcher-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 11px;
+}
+
+.account-route-content .order-detail-page .tracking-switcher-heading h2 {
+  margin: 0;
+  color: var(--account-ink);
+  font-family: var(--serif, Georgia, serif);
+  font-size: 21px;
+  font-weight: 500;
+}
+
+.account-route-content .order-detail-page .tracking-switcher-heading > a,
+.account-route-content .order-detail-page .tracking-request-confirmation a {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 5px;
+  color: var(--account-accent);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.account-route-content .order-detail-page .tracking-order-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.account-route-content .order-detail-page .tracking-order-card {
+  display: grid;
+  min-width: 0;
+  min-height: 94px;
+  grid-template-columns: auto minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid var(--account-line);
+  border-radius: 14px;
+  background: var(--account-card);
+  color: var(--account-ink);
+  text-decoration: none;
+  transition: border-color var(--nishree-account-transition), background-color var(--nishree-account-transition), box-shadow var(--nishree-account-transition);
+}
+
+.account-route-content .order-detail-page .tracking-order-card:hover {
+  border-color: color-mix(in srgb, var(--account-accent) 48%, var(--account-line));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--account-sidebar) 8%, transparent);
+}
+
+.account-route-content .order-detail-page .tracking-order-card.is-selected {
+  border-color: var(--account-sidebar);
+  background: color-mix(in srgb, var(--account-pink) 48%, var(--account-card));
+  box-shadow: inset 0 0 0 1px var(--account-sidebar);
+}
+
+.account-route-content .order-detail-page .tracking-order-thumbnails {
+  display: flex;
+  align-items: center;
+  padding-left: 4px;
+}
+
+.account-route-content .order-detail-page .tracking-order-thumbnail {
+  position: relative;
+  display: grid;
+  width: 36px;
+  height: 48px;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  margin-left: -4px;
+  border: 1px solid var(--account-line);
+  border-radius: 7px;
+  background: var(--account-pink);
+  color: var(--account-muted);
+}
+
+.account-route-content .order-detail-page .tracking-order-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.account-route-content .order-detail-page .tracking-order-thumbnail-more {
+  z-index: 1;
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+  place-items: center;
+  margin-left: -5px;
+  border: 2px solid var(--account-card);
+  border-radius: 50%;
+  background: var(--account-sidebar);
+  color: #fff8f2;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.account-route-content .order-detail-page .tracking-order-copy {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: 4px;
+}
+
+.account-route-content .order-detail-page .tracking-order-copy > strong {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--account-ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-route-content .order-detail-page .tracking-order-copy > span:nth-child(2) {
+  color: var(--account-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-route-content .order-detail-page .tracking-order-status {
+  display: inline-flex;
+  min-height: 23px;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.account-route-content .order-detail-page .tracking-order-status.is-on-the-way {
+  background: var(--account-info-soft);
+  color: var(--account-info);
+}
+
+.account-route-content .order-detail-page .tracking-order-status.is-preparing {
+  background: var(--account-warning-soft);
+  color: var(--account-warning);
+}
+
+.account-route-content .order-detail-page .tracking-order-status.is-delivered {
+  background: var(--account-success-soft);
+  color: var(--account-success);
+}
+
+.account-route-content .order-detail-page .tracking-order-arrow {
+  color: var(--account-muted);
+}
+
+.account-route-content .order-detail-page .tracking-orders-empty,
+.account-route-content .order-detail-page .tracking-orders-error {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--account-line);
+  border-radius: 12px;
+  background: var(--account-card);
+  color: var(--account-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.account-route-content .order-detail-page .tracking-orders-empty a,
+.account-route-content .order-detail-page .tracking-orders-error button {
+  color: var(--account-accent);
+  font: inherit;
+  font-weight: 700;
+}
+
+.account-route-content .order-detail-page .tracking-orders-error {
+  color: var(--account-error);
+}
+
+.account-route-content .order-detail-page .tracking-orders-error button {
+  min-height: 34px;
+  margin-left: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--account-line);
+  border-radius: 999px;
+  background: var(--account-card);
+  cursor: pointer;
+}
+
+.account-route-content .order-detail-page .tracking-side-stack {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.account-route-content .order-detail-page .tracking-side-panel,
+.account-route-content .order-detail-page .order-detail-summary {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--account-line);
+  border-radius: 16px;
+  background: var(--account-card);
+  box-shadow: var(--nishree-account-shadow);
+}
+
+.account-route-content .order-detail-page .tracking-side-panel h2,
+.account-route-content .order-detail-page .order-detail-summary h2 {
+  margin: 0 0 8px;
+  color: var(--account-ink);
+  font-family: var(--serif, Georgia, serif);
+  font-size: 21px;
+  font-weight: 500;
+}
+
+.account-route-content .order-detail-page .tracking-side-panel > p {
+  margin: 0 0 14px;
+  color: var(--account-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.account-route-content .order-detail-page .tracking-delivery-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin: 15px 0 13px;
+  padding: 4px;
+  border: 1px solid var(--account-line);
+  border-radius: 999px;
+  background: var(--account-bg);
+}
+
+.account-route-content .order-detail-page .tracking-delivery-modes button {
+  min-height: 38px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--account-muted);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.account-route-content .order-detail-page .tracking-delivery-modes button[aria-pressed="true"] {
+  background: var(--account-sidebar);
+  color: #fff8f2;
+}
+
+.account-route-content .order-detail-page .tracking-delivery-request-form {
+  display: grid;
+  gap: 11px;
+}
+
+.account-route-content .order-detail-page .tracking-delivery-request-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--account-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.account-route-content .order-detail-page .tracking-delivery-request-form input {
+  width: 100%;
+  min-height: 43px;
+  padding: 0 11px;
+  border: 1px solid var(--account-line);
+  border-radius: 9px;
+  background: var(--account-bg);
+  color: var(--account-ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.account-route-content .order-detail-page .tracking-delivery-request-form input:focus-visible,
+.account-route-content .order-detail-page .tracking-notification-switch input:focus-visible {
+  outline: 2px solid var(--account-accent);
+  outline-offset: 3px;
+}
+
+.account-route-content .order-detail-page .tracking-delivery-request-form .button {
+  min-height: 43px;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.account-route-content .order-detail-page .tracking-form-error,
+.account-route-content .order-detail-page .tracking-preferences-error {
+  margin: 0;
+  color: var(--account-error);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.account-route-content .order-detail-page .tracking-options-unavailable a,
+.account-route-content .order-detail-page .tracking-preferences-error button {
+  color: var(--account-accent);
+  font-weight: 700;
+}
+
+.account-route-content .order-detail-page .tracking-request-confirmation {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid color-mix(in srgb, var(--account-success) 30%, var(--account-line));
+  border-radius: 12px;
+  background: var(--account-success-soft);
+  color: var(--account-success);
+}
+
+.account-route-content .order-detail-page .tracking-request-confirmation > svg {
+  margin-top: 1px;
+}
+
+.account-route-content .order-detail-page .tracking-request-confirmation strong {
+  color: var(--account-ink);
+  font-size: 12px;
+}
+
+.account-route-content .order-detail-page .tracking-request-confirmation p {
+  margin: 5px 0;
+  color: var(--account-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.account-route-content .order-detail-page .tracking-preferences-error button {
+  display: block;
+  min-height: 34px;
+  margin-top: 7px;
+  padding: 0 10px;
+  border: 1px solid var(--account-line);
+  border-radius: 999px;
+  background: var(--account-card);
+  cursor: pointer;
+}
+
+.account-route-content .order-detail-page .tracking-notification-switches {
+  display: grid;
+  border-top: 1px solid var(--account-line);
+}
+
+.account-route-content .order-detail-page .tracking-notification-switch {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--account-line);
+  cursor: pointer;
+}
+
+.account-route-content .order-detail-page .tracking-notification-switch > span {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.account-route-content .order-detail-page .tracking-notification-switch strong {
+  color: var(--account-ink);
+  font-size: 11px;
+}
+
+.account-route-content .order-detail-page .tracking-notification-switch small {
+  overflow-wrap: anywhere;
+  color: var(--account-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.account-route-content .order-detail-page .tracking-notification-switch input {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  flex: 0 0 auto;
+  appearance: none;
+  border: 1px solid var(--account-line);
+  border-radius: 999px;
+  background: var(--account-line);
+  cursor: pointer;
+  transition: background-color var(--nishree-account-transition), border-color var(--nishree-account-transition);
+}
+
+.account-route-content .order-detail-page .tracking-notification-switch input::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--account-card);
+  content: "";
+  transition: transform var(--nishree-account-transition);
+}
+
+.account-route-content .order-detail-page .tracking-notification-switch input:checked {
+  border-color: var(--account-sidebar);
+  background: var(--account-sidebar);
+}
+
+.account-route-content .order-detail-page .tracking-notification-switch input:checked::after {
+  transform: translateX(18px);
+}
+
+.account-route-content .order-detail-page .tracking-notification-switch input:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.account-route-content .order-detail-page .order-detail-summary {
+  position: static;
+  top: auto;
+}
+
+.account-route-content .order-detail-page .order-detail-summary > h2 {
+  margin-bottom: 12px;
+}
+
+.account-route-content .order-detail-page .tracking-service-type {
+  margin: 9px 0;
+  color: var(--account-muted);
+  font-size: 11px;
+}
+
+.account-route-content .order-detail-page .tracking-route-map {
+  display: block;
+  margin: 15px 0;
+  padding: 15px 0;
+  border-top: 1px solid var(--account-line);
+  border-bottom: 1px solid var(--account-line);
+  background: transparent;
+}
+
+.account-route-content .order-detail-page .tracking-route-map.is-pre-shipment .tracking-route-canvas .shipment-map-road {
+  stroke: color-mix(in srgb, var(--account-sidebar) 34%, var(--account-card));
+  stroke-dasharray: 4 7;
+  stroke-width: 4;
+}
+
+.account-route-content .order-detail-page .tracking-route-map.is-pre-shipment .tracking-route-stop.is-current {
+  fill: var(--account-sidebar);
+  stroke: var(--account-card);
+  stroke-width: 2;
+}
+
+.account-route-content .order-detail-page .tracking-route-map.is-pre-shipment .tracking-route-stop.is-destination {
+  fill: var(--account-card);
+  stroke: var(--account-accent);
+  stroke-width: 2;
+}
+
+.account-route-content .order-detail-page .parcel-route-stages li.is-next::before {
+  background: var(--account-line);
+}
+
+.account-route-content .order-detail-page .tracking-route-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
+.account-route-content .order-detail-page .tracking-route-heading h3 {
+  margin: 0;
+  color: var(--account-ink);
+  font-family: var(--serif, Georgia, serif);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.account-route-content .order-detail-page .tracking-route-heading p {
+  margin: 4px 0 0;
+  color: var(--account-muted);
+  font-size: 11px;
+}
+
+.account-route-content .order-detail-page .tracking-route-heading p strong {
+  color: var(--account-ink);
+  font-weight: 650;
+}
+
+.account-route-content .order-detail-page .tracking-route-heading-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.account-route-content .order-detail-page .tracking-route-heading-meta > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--account-muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.account-route-content .order-detail-page .tracking-route-status {
+  display: inline-flex;
+  min-height: 27px;
+  align-items: center;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--account-sidebar) 24%, var(--account-line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--account-pink) 70%, var(--account-card));
+  color: var(--account-sidebar);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.account-route-content .order-detail-page .tracking-route-canvas {
+  position: relative;
+  overflow: hidden;
+  height: clamp(150px, 20vw, 210px);
+  min-height: 0;
+  border: 1px solid var(--account-line);
+  border-radius: 10px;
+  background-color: var(--account-pink);
+  background-image: linear-gradient(34deg, transparent 47%, color-mix(in srgb, var(--account-card) 75%, transparent) 48%, color-mix(in srgb, var(--account-card) 75%, transparent) 51%, transparent 52%), repeating-linear-gradient(0deg, transparent 0 29px, color-mix(in srgb, var(--account-sidebar) 7%, transparent) 30px), repeating-linear-gradient(90deg, transparent 0 39px, color-mix(in srgb, var(--account-sidebar) 7%, transparent) 40px);
+}
+
+.account-route-content .order-detail-page .tracking-route-canvas::before,
+.account-route-content .order-detail-page .tracking-route-canvas::after {
+  display: none;
+}
+
+.account-route-content .order-detail-page .tracking-route-canvas svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.account-route-content .order-detail-page .tracking-route-canvas .shipment-map-road {
+  fill: none;
+  stroke: color-mix(in srgb, var(--account-card) 85%, var(--account-line));
+  stroke-width: 10;
+}
+
+.account-route-content .order-detail-page .tracking-route-canvas .tracking-route-travelled {
+  fill: none;
+  stroke: var(--account-sidebar);
+  stroke-dasharray: 100;
+  stroke-linecap: round;
+  stroke-width: 3;
+  transition: stroke-dashoffset 800ms cubic-bezier(.16, 1, .3, 1);
+}
+
+.account-route-content .order-detail-page .tracking-route-map-note {
+  position: absolute;
+  right: 9px;
+  bottom: 8px;
+  padding: 4px 7px;
+  border: 1px solid color-mix(in srgb, var(--account-line) 75%, transparent);
+  border-radius: 999px;
+  background: var(--account-card);
+  color: var(--account-muted);
+  font-size: 9px;
+  line-height: 1.3;
+}
+
+.account-route-content .order-detail-page .tracking-route-stop {
+  fill: var(--account-card);
+  stroke: var(--account-muted);
+  stroke-width: 1.5;
+}
+
+.account-route-content .order-detail-page .tracking-route-stop.is-complete {
+  fill: var(--account-success);
+  stroke: var(--account-success);
+}
+
+.account-route-content .order-detail-page .tracking-route-stop.is-current {
+  fill: var(--account-card);
+  stroke: var(--account-sidebar);
+  stroke-width: 2;
+}
+
+.account-route-content .order-detail-page .tracking-route-pulse {
+  fill: color-mix(in srgb, var(--account-sidebar) 13%, transparent);
+  stroke: none;
+  animation: tracking-vehicle-pulse 2.2s ease-out infinite;
+}
+
+.account-route-content .order-detail-page .tracking-route-current-point {
+  fill: var(--account-sidebar);
+  stroke: var(--account-card);
+  stroke-width: 2;
+}
+
+.account-route-content .order-detail-page .parcel-route-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-route-content .order-detail-page .parcel-route-stages li {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 3px;
+  padding-top: 10px;
+  border-top: 1px solid var(--account-line);
+}
+
+.account-route-content .order-detail-page .parcel-route-stages li::before {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--account-muted);
+  content: "";
+}
+
+.account-route-content .order-detail-page .parcel-route-stages li.is-complete::before {
+  background: var(--account-success);
+}
+
+.account-route-content .order-detail-page .parcel-route-stages li.is-current::before {
+  width: 9px;
+  height: 9px;
+  top: -5px;
+  background: var(--account-sidebar);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--account-sidebar) 13%, transparent);
+}
+
+.account-route-content .order-detail-page .parcel-route-stage-label {
+  color: var(--account-muted);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.account-route-content .order-detail-page .parcel-route-stages strong {
+  color: var(--account-ink);
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.account-route-content .order-detail-page .parcel-route-stages time,
+.account-route-content .order-detail-page .parcel-route-stages small {
+  color: var(--account-muted);
+  font-size: 9px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-route-content .order-detail-page .parcel-route-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--account-line);
+}
+
+.account-route-content .order-detail-page .parcel-route-facts div {
+  min-width: 0;
+}
+
+.account-route-content .order-detail-page .parcel-route-facts dt {
+  margin-bottom: 4px;
+  color: var(--account-muted);
+  font-size: 9px;
+}
+
+.account-route-content .order-detail-page .parcel-route-facts dd {
+  margin: 0;
+  color: var(--account-ink);
+  font-size: 11px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.account-route-content .order-detail-page .parcel-route-facts div:nth-child(2) dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.account-route-content .order-detail-page .tracking-route-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-top: 9px;
+}
+
+.account-route-content .order-detail-page .tracking-route-caption > span {
+  display: inline-block;
+  color: var(--account-ink);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.account-route-content .order-detail-page .tracking-route-caption a {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 5px;
+  color: var(--account-accent);
+  font-size: 11px;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .account-route-content .order-detail-page .parcel-route-stages {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .account-route-content .order-detail-page .parcel-route-stages li {
+    padding: 0 0 9px 13px;
+    border-top: 0;
+    border-left: 1px solid var(--account-line);
+  }
+
+  .account-route-content .order-detail-page .parcel-route-stages li::before {
+    top: 3px;
+    left: -4px;
+  }
+
+  .account-route-content .order-detail-page .parcel-route-stages li.is-current::before {
+    top: 2px;
+    left: -5px;
+  }
+
+  .account-route-content .order-detail-page .parcel-route-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+
+.account-route-content .order-detail-page .shipment-progress.tracking-status-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 15px 0;
+}
+
+.account-route-content .order-detail-page .shipment-progress.tracking-status-list li {
+  grid-template-columns: 30px minmax(0, 1fr);
+  justify-items: stretch;
+  align-items: start;
+  gap: 0 11px;
+  min-height: 60px;
+  padding-bottom: 13px;
+  text-align: left;
+}
+
+.account-route-content .order-detail-page .shipment-progress.tracking-status-list li:not(:last-child)::after {
+  top: 30px;
+  right: auto;
+  bottom: 0;
+  left: 14px;
+  width: 1px;
+  height: auto;
+  background: var(--account-line);
+}
+
+.account-route-content .order-detail-page .shipment-progress.tracking-status-list li.is-complete:not(:last-child)::after {
+  background: var(--account-success);
+}
+
+.account-route-content .order-detail-page .shipment-progress.tracking-status-list .shipment-progress-marker {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.account-route-content .order-detail-page .shipment-progress.tracking-status-list .shipment-progress-copy {
+  grid-column: 2;
+}
+
+@keyframes tracking-vehicle-pulse {
+  0%, 100% { opacity: .5; transform: scale(.85); }
+  50% { opacity: .12; transform: scale(1.45); }
+}
+
+@media (max-width: 900px) {
+  .account-route-content .order-detail-page .tracking-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-route-content .order-detail-page .tracking-page-heading .order-print-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 700px) {
+  .account-route-content .order-detail-page .tracking-page-heading h1 {
+    font-size: clamp(32px, 8vw, 42px);
+  }
+
+  .account-route-content .order-detail-page .tracking-page-heading p {
+    font-size: 12px;
+  }
+
+  .account-route-content .order-detail-page .tracking-order-list {
+    display: flex;
+    overflow-x: auto;
+    margin: 0 -3px;
+    padding: 2px 3px 9px;
+    scroll-snap-type: x mandatory;
+    scrollbar-color: var(--account-line) transparent;
+    scrollbar-width: thin;
+  }
+
+  .account-route-content .order-detail-page .tracking-order-card {
+    flex: 0 0 min(84vw, 330px);
+    scroll-snap-align: start;
+  }
+
+  .account-route-content .order-detail-page .tracking-side-stack {
+    gap: 10px;
+  }
+
+  .account-route-content .order-detail-page .tracking-side-panel,
+  .account-route-content .order-detail-page .order-detail-summary {
+    padding: 16px;
+  }
+
+  .account-route-content .order-detail-page .tracking-route-canvas {
+    height: 180px;
+  }
+}
+
+@media (max-width: 420px) {
+  .account-route-content .order-detail-page .tracking-page-heading .order-print-button {
+    flex: 1 1 calc(50% - 6px);
+    padding-inline: 8px;
+    font-size: 10px;
+  }
+
+  .account-route-content .order-detail-page .tracking-page-heading .order-print-actions .icon-button {
+    flex: 0 0 42px;
+  }
+
+  .account-route-content .order-detail-page .tracking-route-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .account-route-content .order-detail-page .parcel-route-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-route-content .order-detail-page .tracking-route-map.is-pre-shipment .parcel-route-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .account-route-content .order-detail-page .tracking-route-caption {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-route-content .order-detail-page .tracking-route-pulse,
+  .account-route-content .order-detail-page .tracking-route-travelled {
+    animation: none;
+    transition: none;
   }
 }
